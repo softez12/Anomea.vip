@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db";
+import { getDb, ensureSchema, ensureAdminAccount } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -7,6 +7,11 @@ import { signToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
+    // Auto-initialize the database schema and admin account on first use,
+    // so login works out of the box without a manual setup step.
+    await ensureSchema();
+    await ensureAdminAccount();
+
     const { username, password } = await req.json();
 
     if (!username || !password) {
@@ -14,7 +19,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Find user
-    const [user] = await db
+    const [user] = await getDb()
       .select()
       .from(users)
       .where(eq(users.username, username));
@@ -52,6 +57,9 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Database is not available. Check that DATABASE_URL is configured." },
+      { status: 500 }
+    );
   }
 }

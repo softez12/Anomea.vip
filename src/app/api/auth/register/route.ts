@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db";
+import { getDb, ensureSchema } from "@/db";
 import { users, inviteCodes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -7,6 +7,9 @@ import { signToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
+    // Make sure the tables exist before doing anything else.
+    await ensureSchema();
+
     const { inviteCode, username, password } = await req.json();
 
     if (!inviteCode || !username || !password) {
@@ -22,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check invite code
-    const [invite] = await db
+    const [invite] = await getDb()
       .select()
       .from(inviteCodes)
       .where(eq(inviteCodes.code, inviteCode));
@@ -36,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check username taken
-    const [existingUser] = await db
+    const [existingUser] = await getDb()
       .select()
       .from(users)
       .where(eq(users.username, username));
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create user
-    const [newUser] = await db
+    const [newUser] = await getDb()
       .insert(users)
       .values({
         username,
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest) {
       .returning();
 
     // Mark invite as used
-    await db
+    await getDb()
       .update(inviteCodes)
       .set({ usedBy: newUser.id, usedAt: new Date() })
       .where(eq(inviteCodes.code, inviteCode));
@@ -82,6 +85,9 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     console.error("Register error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Database is not available. Check that DATABASE_URL is configured." },
+      { status: 500 }
+    );
   }
 }

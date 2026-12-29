@@ -55,6 +55,7 @@ export default function AdminClient({ username }: Props) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tab === "invites") fetchInvites();
     else fetchUsers();
   }, [tab, fetchInvites, fetchUsers]);
