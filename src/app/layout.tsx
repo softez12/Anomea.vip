@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "anomea.vip — A Closer Circle",
-  description: "Access by invitation only.",
+  title: "anomea.vip — Ближе к кругу",
+  description: "Закрытое сообщество. Доступ только по приглашению.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

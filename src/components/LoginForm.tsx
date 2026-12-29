@@ -15,7 +15,7 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      setError("All fields are required");
+      setError("Заполните все поля");
       return;
     }
     setLoading(true);
@@ -30,38 +30,39 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Login failed");
+        setError(data.error || "Не удалось войти");
       } else {
         onSuccess(data.isAdmin);
       }
     } catch {
-      setError("Network error. Please try again.");
+      setError("Ошибка соединения. Попробуйте ещё раз.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div>
+    <div className="fade-in">
       <h2
         className="text-white text-center font-extralight text-3xl mb-2"
         style={{ letterSpacing: "0.3em" }}
       >
-        SIGN IN
+        ВОЙТИ
       </h2>
       <p
         className="text-white/40 text-center text-xs font-light mb-8"
         style={{ letterSpacing: "0.15em" }}
       >
-        Welcome back to the circle
+        С возвращением в круг
       </p>
 
       <div className="mb-3">
         <input
           type="text"
-          placeholder="Username"
+          placeholder="Имя пользователя"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+          autoComplete="username"
           className="input-dark w-full rounded-xl px-4 py-4 text-sm"
         />
       </div>
@@ -69,10 +70,11 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
       <div className="mb-4">
         <input
           type="password"
-          placeholder="Password"
+          placeholder="Пароль"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+          autoComplete="current-password"
           className="input-dark w-full rounded-xl px-4 py-4 text-sm"
         />
       </div>
@@ -84,22 +86,32 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
       <button
         onClick={handleLogin}
         disabled={loading}
-        className="w-full bg-white text-black font-light text-xs tracking-[0.25em] uppercase py-4 rounded-xl hover:bg-white/90 transition-colors mb-4 disabled:opacity-60"
+        className="btn-primary w-full rounded-xl py-4 text-xs font-light tracking-[0.25em] uppercase mb-4 flex items-center justify-center gap-2"
       >
-        {loading ? "Signing In..." : "Sign In"}
+        {loading ? (
+          <>
+            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            Вход...
+          </>
+        ) : (
+          "Войти"
+        )}
       </button>
 
       <div className="flex items-center gap-4 mb-4">
         <div className="flex-1 h-px bg-white/10" />
-        <span className="text-white/30 text-xs tracking-[0.15em]">OR</span>
+        <span className="text-white/30 text-xs tracking-[0.15em]">ИЛИ</span>
         <div className="flex-1 h-px bg-white/10" />
       </div>
 
       <button
         onClick={onSwitchToRegister}
-        className="w-full border border-white/15 text-white/60 font-light text-xs tracking-[0.2em] uppercase py-4 rounded-xl hover:border-white/30 hover:text-white/80 transition-colors"
+        className="btn-ghost w-full rounded-xl py-4 text-xs font-light tracking-[0.2em] uppercase"
       >
-        Join With Invite Code
+        Присоединиться по коду
       </button>
     </div>
   );

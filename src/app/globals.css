@@ -4,10 +4,15 @@
   * {
     box-sizing: border-box;
   }
-  
+
   body {
     margin: 0;
     padding: 0;
+    background: #080808;
+  }
+
+  ::selection {
+    background: rgba(255, 255, 255, 0.2);
   }
 }
 
@@ -15,9 +20,9 @@
   .tracking-widest-xl {
     letter-spacing: 0.4em;
   }
-  
+
   .glass-card {
-    background: rgba(10, 10, 15, 0.75);
+    background: rgba(10, 10, 15, 0.72);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -28,7 +33,7 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     color: white;
     outline: none;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
   }
 
   .input-dark::placeholder {
@@ -37,5 +42,88 @@
 
   .input-dark:focus {
     border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .glow-white {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 40px -10px rgba(255, 255, 255, 0.25);
+  }
+
+  .btn-primary {
+    background: white;
+    color: black;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #f2f2f2;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 36px -12px rgba(255, 255, 255, 0.45);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-ghost {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.6);
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .btn-ghost:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  /* Entrance animations */
+  .fade-up {
+    animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .fade-in {
+    animation: fadeIn 0.9s ease both;
+  }
+
+  .delay-100 { animation-delay: 0.1s; }
+  .delay-200 { animation-delay: 0.2s; }
+  .delay-300 { animation-delay: 0.3s; }
+  .delay-400 { animation-delay: 0.4s; }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Slow-moving gradient glow for hero backgrounds */
+  .hero-glow {
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 10%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 85% 85%, rgba(168, 85, 247, 0.14), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 60% 50%, rgba(255, 255, 255, 0.05), transparent 60%);
+    animation: heroGlow 14s ease-in-out infinite alternate;
+  }
+
+  @keyframes heroGlow {
+    from { transform: scale(1) translate(0, 0); opacity: 0.9; }
+    to { transform: scale(1.15) translate(-2%, 2%); opacity: 1; }
   }
 }
