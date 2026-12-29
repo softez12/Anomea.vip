@@ -13,7 +13,8 @@ export async function GET() {
 
   await ensureSchema();
 
-  const codes = await getDb()
+  const db = await getDb();
+  const codes = await db
     .select({
       id: inviteCodes.id,
       code: inviteCodes.code,
@@ -35,16 +36,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const db = await getDb();
+
   const body = await req.json().catch(() => ({}));
   const count = body.count || 1;
 
   const newCodes = [];
   for (let i = 0; i < count; i++) {
     const code = `NXS-${uuidv4().split("-")[0].toUpperCase()}-${uuidv4().split("-")[1].toUpperCase()}`;
-    newCodes.push({ code, createdBy: session.userId });
+    newCodes.push({ id: uuidv4(), code, createdBy: session.userId });
   }
 
-  const inserted = await getDb().insert(inviteCodes).values(newCodes).returning();
+  const inserted = await db.insert(inviteCodes).values(newCodes).returning();
   return NextResponse.json({ codes: inserted });
 }
 
@@ -54,11 +57,13 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const db = await getDb();
+
   const { id } = await req.json();
   if (!id) {
     return NextResponse.json({ error: "ID required" }, { status: 400 });
   }
 
-  await getDb().delete(inviteCodes).where(eq(inviteCodes.id, id));
+  await db.delete(inviteCodes).where(eq(inviteCodes.id, id));
   return NextResponse.json({ success: true });
 }

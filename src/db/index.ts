@@ -1,53 +1,136 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { v4 as uuidv4 } from "uuid";
 import * as schema from "./schema";
 import { users } from "./schema";
 
-const databaseUrl = process.env.DATABASE_URL;
-
 /**
- * The database is initialized lazily. Importing this module must never throw,
- * otherwise `next build` (which imports every route at build time) fails and
- * the deployed site shows a blank/black screen.
+ * Dual-backend storage:
+ *  - If DATABASE_URL is set, use PostgreSQL (production).
+ *  - Otherwise fall back to an embedded SQLite database (PGLite) stored in
+ *    ./.data/pglite, so the site works out of the box with zero configuration.
+ *
+ * Everything is initialized lazily and importing this module never throws —
+ * otherwise `next build` fails and the deployed site shows a blank screen.
  */
 
+const usePostgres = Boolean(process.env.DATABASE_URL);
+
+/* ------------------------------------------------------------------ */
+/* PostgreSQL backend                                                  */
+/* ------------------------------------------------------------------ */
+
+let pool: import("pg").Pool | undefined;
+
 const globalForDb = globalThis as typeof globalThis & {
-  __arenaNextJsPostgresqlPool?: Pool;
+  __arenaNextJsPostgresqlPool?: import("pg").Pool;
 };
 
-let pool: Pool | undefined;
-
-export function getPool(): Pool {
-  if (!databaseUrl) {
-    throw new Error(
-      "DATABASE_URL is not configured. Set the DATABASE_URL environment variable."
-    );
+function getPool(): import("pg").Pool {
+  const existing = pool ?? globalForDb.__arenaNextJsPostgresqlPool;
+  if (existing) {
+    if (!pool) pool = existing;
+    return existing;
   }
-  if (!pool) {
-    pool =
-      globalForDb.__arenaNextJsPostgresqlPool ??
-      new Pool({ connectionString: databaseUrl });
-    if (process.env.NODE_ENV !== "production") {
-      globalForDb.__arenaNextJsPostgresqlPool = pool;
-    }
+  const client = new (require("pg").Pool)({
+    connectionString: process.env.DATABASE_URL!,
+  });
+  pool = client;
+  if (process.env.NODE_ENV !== "production") {
+    globalForDb.__arenaNextJsPostgresqlPool = client;
   }
-  return pool;
+  return client;
 }
 
-export function getDb() {
+/* ------------------------------------------------------------------ */
+/* Embedded backend (PGLite / SQLite)                                  */
+/* ------------------------------------------------------------------ */
+
+let pglite: import("@electric-sql/pglite").PGlite | undefined;
+
+async function getPglite(): Promise<import("@electric-sql/pglite").PGlite> {
+  if (pglite) {
+    return pglite;
+  }
+  const { PGlite } = require("@electric-sql/pglite");
+  const { mkdirSync, readFileSync } = require("fs");
+  const { join } = require("path");
+
+  const dataDir = process.env.PGLITE_DATA_DIR || join(process.cwd(), ".data", "pglite");
+  mkdirSync(dataDir, { recursive: true });
+  // A plain path makes PGLite auto-select its NodeFS filesystem adapter.
+  // Under Next.js bundling, `import.meta.url` inside the package resolves to
+  // a virtual /ROOT path, so preload the bundled assets (pglite.data,
+  // pglite.wasm, initdb.wasm) from the real node_modules location.
+  const pkgDist = join(process.cwd(), "node_modules", "@electric-sql", "pglite", "dist");
+  const instance = new PGlite(dataDir, {
+    fsBundle: new Blob([readFileSync(join(pkgDist, "pglite.data"))]),
+    pgliteWasmModule: new WebAssembly.Module(readFileSync(join(pkgDist, "pglite.wasm"))),
+    initdbWasmModule: new WebAssembly.Module(readFileSync(join(pkgDist, "initdb.wasm"))),
+  });
+  pglite = instance;
+  await instance.waitReady;
+  return instance;
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared API                                                         */
+/* ------------------------------------------------------------------ */
+
+export type AppDb =
+  | ReturnType<typeof makePostgresDb>
+  | ReturnType<typeof makePgliteDb>;
+
+function makePostgresDb() {
+  // Lazy import so the pg driver is only loaded when actually used.
+  const { drizzle } = require("drizzle-orm/node-postgres");
   return drizzle(getPool(), { schema });
 }
 
+function makePgliteDb(instance: import("@electric-sql/pglite").PGlite) {
+  const { drizzle } = require("drizzle-orm/pglite");
+  return drizzle(instance, { schema });
+}
+
+export async function getDb(): Promise<AppDb> {
+  if (usePostgres) {
+    return makePostgresDb();
+  }
+  return makePgliteDb(await getPglite());
+}
+
 /**
- * Creates the required tables if they do not exist yet. Safe to call on every
- * request — uses IF NOT EXISTS so the site works on a fresh database without a
- * manual migration step.
+ * Creates the required tables if they do not exist yet. Safe to call on
+ * every request. Uses a schema valid for the active backend.
  */
 export async function ensureSchema(): Promise<void> {
-  const client = getPool();
-  await client.query(`
+  if (usePostgres) {
+    const client = getPool();
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        username TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS invite_codes (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        code TEXT NOT NULL UNIQUE,
+        used_by UUID REFERENCES users(id),
+        used_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        created_by UUID REFERENCES users(id)
+      );
+    `);
+    return;
+  }
+
+  // PGLite is a full PostgreSQL compiled to WASM — same DDL works.
+  const pg = await getPglite();
+  await pg.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       username TEXT NOT NULL UNIQUE,
@@ -56,7 +139,7 @@ export async function ensureSchema(): Promise<void> {
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
   `);
-  await client.query(`
+  await pg.exec(`
     CREATE TABLE IF NOT EXISTS invite_codes (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       code TEXT NOT NULL UNIQUE,
@@ -77,13 +160,15 @@ export async function ensureAdminAccount(): Promise<void> {
   const adminUsername = process.env.ADMIN_USERNAME || "ShowYT";
   const adminPassword = process.env.ADMIN_PASSWORD || "ghj123";
 
-  const [existing] = await getDb()
+  const db = await getDb();
+  const [existing] = await db
     .select()
     .from(users)
     .where(eq(users.username, adminUsername));
 
   if (!existing) {
-    await getDb().insert(users).values({
+    await db.insert(users).values({
+      id: uuidv4(),
       username: adminUsername,
       password: await bcrypt.hash(adminPassword, 12),
       isAdmin: true,
@@ -94,7 +179,7 @@ export async function ensureAdminAccount(): Promise<void> {
   // Keep the configured credentials working even if the account was created
   // earlier with a different password.
   if (!(await bcrypt.compare(adminPassword, existing.password))) {
-    await getDb()
+    await db
       .update(users)
       .set({ password: await bcrypt.hash(adminPassword, 12) })
       .where(eq(users.username, adminUsername));

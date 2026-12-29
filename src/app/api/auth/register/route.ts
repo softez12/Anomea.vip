@@ -3,6 +3,7 @@ import { getDb, ensureSchema } from "@/db";
 import { users, inviteCodes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { v4 as uuidv4 } from "uuid";
 import { signToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Check invite code
-    const [invite] = await getDb()
+    const db = await getDb();
+    const [invite] = await db
       .select()
       .from(inviteCodes)
       .where(eq(inviteCodes.code, inviteCode));
@@ -39,7 +41,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check username taken
-    const [existingUser] = await getDb()
+    const [existingUser] = await db
       .select()
       .from(users)
       .where(eq(users.username, username));
@@ -52,9 +54,10 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create user
-    const [newUser] = await getDb()
+    const [newUser] = await db
       .insert(users)
       .values({
+        id: uuidv4(),
         username,
         password: hashedPassword,
         isAdmin: false,
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
       .returning();
 
     // Mark invite as used
-    await getDb()
+    await db
       .update(inviteCodes)
       .set({ usedBy: newUser.id, usedAt: new Date() })
       .where(eq(inviteCodes.code, inviteCode));

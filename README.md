@@ -32,6 +32,13 @@ it is synced back to the configured one.
 
 ## Deployment
 
+The site works **out of the box with zero configuration**: if no
+`DATABASE_URL` is set, it automatically uses an embedded PostgreSQL database
+(PGLite) stored in `.data/pglite`, so anyone can deploy and use it
+immediately — registration stays invite-only.
+
+For production with persistent data, connect a real database:
+
 1. Create a PostgreSQL database (Vercel Postgres, Neon, Supabase, …).
 2. Add the `DATABASE_URL` (and ideally `JWT_SECRET`) environment variables in
    your hosting project settings.

@@ -11,7 +11,8 @@ export async function GET() {
 
   await ensureSchema();
 
-  const allUsers = await getDb()
+  const db = await getDb();
+  const allUsers = await db
     .select({
       id: users.id,
       username: users.username,

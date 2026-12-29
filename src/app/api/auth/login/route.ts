@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Find user
-    const [user] = await getDb()
+    const db = await getDb();
+    const [user] = await db
       .select()
       .from(users)
       .where(eq(users.username, username));
