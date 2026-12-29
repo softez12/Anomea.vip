@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/db";
+import { getDb, ensureSchema } from "@/db";
 import { users } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 
@@ -9,7 +9,9 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const allUsers = await db
+  await ensureSchema();
+
+  const allUsers = await getDb()
     .select({
       id: users.id,
       username: users.username,

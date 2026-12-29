@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db";
+import { getDb, ensureSchema } from "@/db";
 import { inviteCodes, users } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { eq } from "drizzle-orm";
@@ -11,7 +11,9 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const codes = await db
+  await ensureSchema();
+
+  const codes = await getDb()
     .select({
       id: inviteCodes.id,
       code: inviteCodes.code,
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
     newCodes.push({ code, createdBy: session.userId });
   }
 
-  const inserted = await db.insert(inviteCodes).values(newCodes).returning();
+  const inserted = await getDb().insert(inviteCodes).values(newCodes).returning();
   return NextResponse.json({ codes: inserted });
 }
 
@@ -57,6 +59,6 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "ID required" }, { status: 400 });
   }
 
-  await db.delete(inviteCodes).where(eq(inviteCodes.id, id));
+  await getDb().delete(inviteCodes).where(eq(inviteCodes.id, id));
   return NextResponse.json({ success: true });
 }
