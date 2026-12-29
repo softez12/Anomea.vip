@@ -28,46 +28,67 @@ export default function HomeClient() {
           backgroundPosition: "center",
         }}
       />
+      {/* Animated gradient glow */}
+      <div className="hero-glow pointer-events-none absolute inset-0 z-0" />
       {/* Dark overlay */}
-      <div className="absolute inset-0 z-0 bg-black/40" />
+      <div className="absolute inset-0 z-0 bg-black/55" />
 
       {/* Top navigation */}
-      <nav className="relative z-10 flex items-center justify-between px-10 py-8">
-        <div
-          className="text-white font-light text-xl border border-white/40 w-9 h-9 flex items-center justify-center"
-          style={{ letterSpacing: "0.05em" }}
-        >
-          A
+      <nav className="relative z-10 flex items-center justify-between px-6 py-8 md:px-10">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center border border-white/40 text-white font-light text-lg"
+            style={{ letterSpacing: "0.05em" }}>
+            A
+          </div>
+          <span
+            className="text-white/80 text-xs font-light tracking-[0.3em] uppercase hidden sm:block"
+          >
+            anomea.vip
+          </span>
         </div>
         <button
           onClick={() => setView("login")}
-          className="text-white/70 hover:text-white text-xs font-light tracking-[0.25em] uppercase transition-colors"
+          className="btn-ghost rounded-full px-6 py-2.5 text-xs font-light tracking-[0.25em] uppercase transition-colors"
         >
-          Sign In
+          Войти
         </button>
       </nav>
 
       {/* Main content */}
-      <div className="relative z-10 flex min-h-[calc(100vh-100px)] items-center">
+      <div className="relative z-10 flex min-h-[calc(100vh-120px)] items-center">
         {/* Left side — branding */}
-        <div className="flex-1 flex flex-col items-center justify-center px-16 select-none">
+        <div className="fade-in hidden flex-1 flex-col items-center justify-center px-10 md:flex select-none">
+          <div className="mb-6 flex items-center gap-3">
+            <span className="h-px w-12 bg-white/30" />
+            <span
+              className="text-white/40 text-[10px] font-light"
+              style={{ letterSpacing: "0.4em" }}
+            >
+              Приглашение только
+            </span>
+            <span className="h-px w-12 bg-white/30" />
+          </div>
           <h1
-            className="text-white font-extralight text-5xl md:text-6xl mb-3"
-            style={{ letterSpacing: "0.35em" }}
+            className="text-white font-extralight text-5xl md:text-6xl mb-4"
+            style={{ letterSpacing: "0.3em" }}
           >
             anomea.vip
           </h1>
           <p
-            className="text-white/50 font-light text-xs"
+            className="text-white/55 font-light text-xs"
             style={{ letterSpacing: "0.35em" }}
           >
-            A CLOSER CIRCLE
+            БЛИЖЕ К КРУГУ
+          </p>
+          <p className="mt-8 max-w-xs text-center text-white/35 text-xs font-light leading-relaxed">
+            Закрытое сообщество людей, идей и возможностей.
+            Вход — только по приглашению.
           </p>
         </div>
 
         {/* Right side — form card */}
-        <div className="flex items-center justify-center px-6 md:px-16 py-10 w-full max-w-[520px]">
-          <div className="glass-card rounded-2xl w-full p-10">
+        <div className="flex w-full items-center justify-center px-4 py-10 md:px-16">
+          <div className="glass-card fade-up delay-200 rounded-3xl w-full max-w-[520px] p-8 md:p-12 glow-white">
             {view === "join" ? (
               <RegisterForm
                 onSuccess={() => handleSuccess(false)}
@@ -84,22 +105,22 @@ export default function HomeClient() {
       </div>
 
       {/* Bottom bar */}
-      <div className="relative z-10 flex items-center justify-between px-10 pb-8">
+      <div className="relative z-10 flex items-center justify-between px-6 py-8 md:px-10">
         <div className="flex items-center gap-8">
-          <span className="text-white/35 text-[10px] tracking-[0.2em] uppercase font-light">
-            People
+          <span className="text-white/30 text-[10px] tracking-[0.2em] uppercase font-light">
+            Люди
           </span>
-          <span className="w-8 h-px bg-white/20" />
-          <span className="text-white/35 text-[10px] tracking-[0.2em] uppercase font-light">
-            Ideas
+          <span className="w-8 h-px bg-white/15" />
+          <span className="text-white/30 text-[10px] tracking-[0.2em] uppercase font-light">
+            Идеи
           </span>
-          <span className="w-8 h-px bg-white/20" />
-          <span className="text-white/35 text-[10px] tracking-[0.2em] uppercase font-light">
-            Opportunities
+          <span className="w-8 h-px bg-white/15" />
+          <span className="text-white/30 text-[10px] tracking-[0.2em] uppercase font-light">
+            Возможности
           </span>
         </div>
-        <span className="text-white/35 text-[10px] tracking-[0.2em] uppercase font-light">
-          By Invitation Only
+        <span className="text-white/30 text-[10px] tracking-[0.2em] uppercase font-light">
+          Только по приглашению
         </span>
       </div>
     </div>
