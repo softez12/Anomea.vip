@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BuySubscriptionModal from "./BuySubscriptionModal";
 import { getPlan, formatPrice } from "@/lib/plans";
 
 interface Props {
   username: string;
+  isAdmin: boolean;
 }
 
 interface UpdateEntry {
@@ -26,15 +28,31 @@ interface SubscriptionInfo {
 }
 
 const TAG_STYLES: Record<string, string> = {
-  "Новое": "bg-violet-500/15 text-violet-300 border-violet-400/30",
-  "Улучшение": "bg-sky-500/15 text-sky-300 border-sky-400/30",
-  "Исправление": "bg-amber-500/15 text-amber-300 border-amber-400/30",
-  "Важное": "bg-rose-500/15 text-rose-300 border-rose-400/30",
+  Новое: "bg-violet-500/15 text-violet-300 border-violet-400/30",
+  Улучшение: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+  Исправление: "bg-amber-500/15 text-amber-300 border-amber-400/30",
+  Важное: "bg-rose-500/15 text-rose-300 border-rose-400/30",
 };
 
-export default function DashboardClient({ username }: Props) {
+const fmtDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+function pluralDays(n: number) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return "день";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня";
+  return "дней";
+}
+
+export default function DashboardClient({ username, isAdmin }: Props) {
   const router = useRouter();
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
   const [buyOpen, setBuyOpen] = useState(false);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [updatesLoading, setUpdatesLoading] = useState(true);
@@ -43,6 +61,8 @@ export default function DashboardClient({ username }: Props) {
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   // Captured once on mount so render stays pure.
   const [now] = useState(() => Date.now());
+
+  const hasAccess = isAdmin || Boolean(subscription);
 
   const fetchData = useCallback(async () => {
     try {
@@ -77,23 +97,38 @@ export default function DashboardClient({ username }: Props) {
     router.refresh();
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    if (!hasAccess) {
+      setBuyOpen(true);
+      return;
+    }
     setDownloading(true);
-    const link = document.createElement("a");
-    link.href = "/api/download";
-    link.download = "anomea.zip";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => setDownloading(false), 2500);
+    setDownloadError("");
+    try {
+      const res = await fetch("/api/download");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDownloadError(data.error || "Не удалось скачать файл");
+        if (res.status === 402) {
+          await fetchData();
+        }
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "anomea-welcome.txt";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      setDownloadError("Ошибка соединения. Попробуйте ещё раз.");
+    } finally {
+      setDownloading(false);
+    }
   };
-
-  const fmtDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString("ru-RU", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
 
   const memberDays = memberSince
     ? Math.max(0, Math.floor((now - new Date(memberSince).getTime()) / 86400000))
@@ -105,6 +140,38 @@ export default function DashboardClient({ username }: Props) {
     : 0;
 
   const visibleUpdates = showAllUpdates ? updates : updates.slice(0, 4);
+
+  // Download button: locked without an active subscription.
+  const downloadButton = (
+    <button
+      onClick={handleDownload}
+      disabled={downloading}
+      className={`w-full rounded-2xl py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3 transition-all ${
+        hasAccess ? "btn-primary" : "bg-white/5 text-white/40 border border-white/15 hover:bg-white/[0.08]"
+      }`}
+    >
+      {downloading ? (
+        "Скачивание..."
+      ) : hasAccess ? (
+        <>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="7,10 12,15 17,10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Скачать файл
+        </>
+      ) : (
+        <>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 018 0v4" />
+          </svg>
+          Скачивание закрыто
+        </>
+      )}
+    </button>
+  );
 
   return (
     <div className="relative min-h-screen w-full bg-[#07070b] text-white overflow-x-hidden">
@@ -135,27 +202,32 @@ export default function DashboardClient({ username }: Props) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            {subscription ? (
+            {hasAccess ? (
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-emerald-300">
                 <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Подписка активна · {subscription.daysLeft} дн.
+                {isAdmin ? "Администратор" : `Подписка · ${subscription?.daysLeft ?? 0} дн.`}
               </span>
             ) : (
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-amber-300">
                 Нет подписки
               </span>
             )}
-            <button
-              onClick={() => setBuyOpen(true)}
-              className="btn-gradient rounded-full px-5 py-2.5 text-[11px] font-medium tracking-[0.2em] uppercase flex items-center gap-2"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 01-8 0" />
-              </svg>
-              Купить подписку
-            </button>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="btn-ghost hidden sm:inline-flex rounded-full px-4 py-2.5 text-[11px] font-light tracking-[0.2em] uppercase"
+              >
+                Админ-панель
+              </Link>
+            )}
+            {!isAdmin && !hasAccess && (
+              <button
+                onClick={() => setBuyOpen(true)}
+                className="btn-gradient rounded-full px-5 py-2.5 text-[11px] font-medium tracking-[0.2em] uppercase"
+              >
+                Купить подписку
+              </button>
+            )}
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/40 to-fuchsia-500/40 border border-white/20 text-sm font-light">
                 {username.charAt(0).toUpperCase()}
@@ -179,31 +251,37 @@ export default function DashboardClient({ username }: Props) {
             <div className="relative shrink-0">
               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 blur-lg opacity-60" />
               <div className="relative h-24 w-24 rounded-full border border-white/25 bg-gradient-to-br from-violet-600/60 to-fuchsia-600/40 flex items-center justify-center">
-                <span className="text-white text-4xl font-extralight">
-                  {username.charAt(0).toUpperCase()}
-                </span>
+                <span className="text-white text-4xl font-extralight">{username.charAt(0).toUpperCase()}</span>
               </div>
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 border-2 border-[#0c0c14]">
+              <span
+                className={`absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#0c0c14] ${
+                  hasAccess ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              >
                 <span className="h-2 w-2 rounded-full bg-white" />
               </span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">
-                Личный кабинет · Член круга
+                {isAdmin ? "Администратор круга" : "Личный кабинет · Член круга"}
               </p>
-              <h1 className="text-3xl md:text-4xl font-extralight tracking-[0.12em] uppercase truncate">
-                {username}
-              </h1>
+              <h1 className="text-3xl md:text-4xl font-extralight tracking-[0.12em] uppercase truncate">{username}</h1>
               <p className="text-white/45 text-sm font-light mt-2">
                 {memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}
-                {memberDays > 0 && ` · ${memberDays} ${memberDays === 1 ? "день" : memberDays < 5 ? "дня" : "дней"} с нами`}
+                {memberDays > 0 && ` · ${memberDays} ${pluralDays(memberDays)} с нами`}
               </p>
               <div className="flex flex-wrap gap-2 mt-4">
                 <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-white/70">
                   Статус: активный
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-white/70">
-                  Доступ: полный
+                <span
+                  className={`rounded-full border px-3 py-1 text-[10px] tracking-[0.15em] uppercase ${
+                    hasAccess
+                      ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                      : "border-amber-400/30 bg-amber-500/10 text-amber-300"
+                  }`}
+                >
+                  {hasAccess ? "Доступ: полный" : "Доступ: ограничен"}
                 </span>
                 {subscription && (
                   <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-violet-200">
@@ -212,42 +290,22 @@ export default function DashboardClient({ username }: Props) {
                 )}
               </div>
             </div>
-            <div className="shrink-0 flex flex-col gap-3 w-full md:w-auto">
-              <button
-                onClick={handleDownload}
-                disabled={downloading}
-                className="btn-primary rounded-2xl px-7 py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3"
-              >
-                {downloading ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Скачивание...
-                  </>
-                ) : (
-                  <>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                      <polyline points="7,10 12,15 17,10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                    Скачать файл
-                  </>
-                )}
-              </button>
-              <button
-                onClick={() => setBuyOpen(true)}
-                className="btn-gradient rounded-2xl px-7 py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2"
-              >
-                {subscription ? "Продлить подписку" : "Купить подписку"}
-              </button>
+            <div className="shrink-0 flex flex-col gap-3 w-full md:w-60">
+              {downloadButton}
+              {!isAdmin && (
+                <button
+                  onClick={() => setBuyOpen(true)}
+                  className="btn-gradient w-full rounded-2xl py-4 text-xs font-medium tracking-[0.25em] uppercase"
+                >
+                  {subscription ? "Продлить подписку" : "Купить подписку"}
+                </button>
+              )}
             </div>
           </div>
+          {downloadError && <p className="relative text-red-400 text-xs mt-4">{downloadError}</p>}
         </section>
 
-        {/* Stats row — new in cabinet */}
+        {/* Stats row */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 fade-up delay-100">
           <div className="glass-card card-hover rounded-2xl p-5">
             <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Дней в круге</p>
@@ -257,25 +315,23 @@ export default function DashboardClient({ username }: Props) {
           <div className="glass-card card-hover rounded-2xl p-5">
             <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Обновлений</p>
             <p className="text-white text-3xl font-extralight">{updates.length}</p>
-            <p className="text-white/30 text-[11px] mt-1 font-light">в ленте круга</p>
+            <p className="text-white/30 text-[11px] mt-1 font-light">в апдейт-логе</p>
           </div>
           <div className="glass-card card-hover rounded-2xl p-5">
             <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Подписка</p>
-            <p className="text-white text-3xl font-extralight">
-              {subscription ? `${subscription.daysLeft}` : "—"}
-            </p>
+            <p className="text-white text-3xl font-extralight">{isAdmin ? "∞" : subscription ? subscription.daysLeft : "—"}</p>
             <p className="text-white/30 text-[11px] mt-1 font-light">
-              {subscription ? "дней осталось" : "не оформлена"}
+              {isAdmin ? "безлимитный доступ" : subscription ? `${pluralDays(subscription.daysLeft)} осталось` : "не оформлена"}
             </p>
           </div>
           <div className="glass-card card-hover rounded-2xl p-5">
             <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Статус</p>
             <p className="text-white text-lg font-light flex items-center gap-2 mt-1">
-              <span className="pulse-dot h-2 w-2 rounded-full bg-emerald-400" />
-              {subscription ? "Premium" : "Участник"}
+              <span className={`pulse-dot h-2 w-2 rounded-full ${hasAccess ? "bg-emerald-400" : "bg-amber-400"}`} />
+              {isAdmin ? "Админ" : subscription ? "Premium" : "Участник"}
             </p>
             <p className="text-white/30 text-[11px] mt-1 font-light">
-              {subscription ? "полный доступ" : "базовый доступ"}
+              {hasAccess ? "полный доступ" : "базовый доступ"}
             </p>
           </div>
         </section>
@@ -291,35 +347,36 @@ export default function DashboardClient({ username }: Props) {
                   <div>
                     <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-1.5">Подписка</p>
                     <h2 className="text-white text-xl font-extralight tracking-[0.15em] uppercase">
-                      {subscription ? "Ваш тариф" : "Нет активной подписки"}
+                      {isAdmin ? "Доступ администратора" : subscription ? "Ваш тариф" : "Нет активной подписки"}
                     </h2>
                   </div>
-                  <button
-                    onClick={() => setBuyOpen(true)}
-                    className="btn-gradient rounded-xl px-5 py-3 text-[11px] font-medium tracking-[0.2em] uppercase"
-                  >
-                    {subscription ? "Продлить" : "Купить подписку"}
-                  </button>
+                  {!isAdmin && (
+                    <button
+                      onClick={() => setBuyOpen(true)}
+                      className="btn-gradient rounded-xl px-5 py-3 text-[11px] font-medium tracking-[0.2em] uppercase"
+                    >
+                      {subscription ? "Продлить" : "Купить подписку"}
+                    </button>
+                  )}
                 </div>
 
-                {subscription ? (
+                {isAdmin ? (
+                  <p className="text-white/50 text-sm font-light">
+                    Вам доступны все материалы без подписки. Тарифы участникам выдаются в админ-панели.
+                  </p>
+                ) : subscription ? (
                   <>
                     <div className="flex items-end justify-between flex-wrap gap-2 mb-3">
-                      <p className="text-white text-2xl font-extralight">
-                        {plan ? plan.name : subscription.plan}
-                      </p>
+                      <p className="text-white text-2xl font-extralight">{plan ? plan.name : subscription.plan}</p>
                       <p className="text-white/45 text-sm font-light">
-                        до {fmtDate(subscription.expiresAt)} · осталось {subscription.daysLeft} дн.
+                        до {fmtDate(subscription.expiresAt)} · осталось {subscription.daysLeft} {pluralDays(subscription.daysLeft)}
                       </p>
                     </div>
                     <div className="h-2.5 rounded-full bg-white/10 overflow-hidden mb-5">
-                      <div
-                        className="progress-shine h-full rounded-full transition-all duration-700"
-                        style={{ width: `${progress}%` }}
-                      />
+                      <div className="progress-shine h-full rounded-full transition-all duration-700" style={{ width: `${progress}%` }} />
                     </div>
                     <div className="grid sm:grid-cols-3 gap-3">
-                      {["Доступ ко всем материалам", "Лента обновлений", "Закрытые рассылки"].map((f) => (
+                      {["Доступ ко всем материалам", "Скачивание файлов", "Закрытые рассылки"].map((f) => (
                         <div key={f} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-2">
                           <span className="text-emerald-300 text-sm">✓</span>
                           <span className="text-white/65 text-xs font-light">{f}</span>
@@ -329,11 +386,17 @@ export default function DashboardClient({ username }: Props) {
                   </>
                 ) : (
                   <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
-                    <p className="text-white/55 text-sm font-light mb-1">
-                      Оформите подписку, чтобы открыть максимум круга
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/5">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1.8">
+                        <rect x="4" y="11" width="16" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 018 0v4" />
+                      </svg>
+                    </div>
+                    <p className="text-white/60 text-sm font-light mb-1">
+                      Скачивание материалов откроется после оформления подписки
                     </p>
                     <p className="text-white/30 text-xs font-light mb-5">
-                      Тарифы от {formatPrice(299)} · активация мгновенная
+                      Тарифы от {formatPrice(299)} · активация сразу после оплаты
                     </p>
                     <button
                       onClick={() => setBuyOpen(true)}
@@ -351,9 +414,7 @@ export default function DashboardClient({ username }: Props) {
               <div className="flex items-center justify-between mb-7">
                 <div>
                   <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-1.5">Апдейт-лог</p>
-                  <h2 className="text-white text-xl font-extralight tracking-[0.15em] uppercase">
-                    Что нового в круге
-                  </h2>
+                  <h2 className="text-white text-xl font-extralight tracking-[0.15em] uppercase">Что нового в круге</h2>
                 </div>
                 <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-white/60">
                   {updates.length} записей
@@ -414,47 +475,25 @@ export default function DashboardClient({ username }: Props) {
 
           {/* Right column */}
           <div className="space-y-6">
-            {/* Download card */}
             <section className="glass-card fade-up delay-200 rounded-3xl p-7 border-shine">
               <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">Материалы</p>
-              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-3">
-                Скачать файл
-              </h2>
+              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-3">Скачать файл</h2>
               <p className="text-white/45 text-sm font-light leading-relaxed mb-6">
-                Исключительные материалы для участников круга — доступны в любой момент.
+                {hasAccess
+                  ? "Исключительные материалы для участников круга — доступны в любой момент."
+                  : "Материалы круга доступны только участникам с активной подпиской."}
               </p>
-              <button
-                onClick={handleDownload}
-                disabled={downloading}
-                className="btn-primary w-full rounded-2xl py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3"
-              >
-                {downloading ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Скачивание...
-                  </>
-                ) : (
-                  <>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                      <polyline points="7,10 12,15 17,10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                    Скачать файл
-                  </>
-                )}
-              </button>
+              {downloadButton}
+              {!hasAccess && (
+                <p className="text-white/30 text-[11px] text-center mt-3 font-light">
+                  Оформите подписку, чтобы открыть загрузку
+                </p>
+              )}
             </section>
 
-            {/* Perks — new block */}
             <section className="glass-card fade-up delay-300 rounded-3xl p-7">
               <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">Преимущества</p>
-              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-5">
-                Что даёт круг
-              </h2>
+              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-5">Что даёт круг</h2>
               <ul className="space-y-4">
                 {[
                   { t: "Люди", d: "Закрытое сообщество без лишнего шума" },
@@ -475,7 +514,6 @@ export default function DashboardClient({ username }: Props) {
               </ul>
             </section>
 
-            {/* Quote */}
             <section className="glass-card fade-up delay-400 rounded-3xl p-7">
               <p className="text-white/70 text-sm font-light leading-relaxed italic">
                 «Ближе к кругу — ближе к возможностям. Мы рядом, пока вы в круге.»
@@ -488,19 +526,18 @@ export default function DashboardClient({ username }: Props) {
 
       <footer className="relative z-10 border-t border-white/10 mt-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 md:px-8 py-6">
-          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">
-            Люди · Идеи · Возможности
-          </span>
-          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">
-            Только по приглашению
-          </span>
+          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">Люди · Идеи · Возможности</span>
+          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">Только по приглашению</span>
         </div>
       </footer>
 
       <BuySubscriptionModal
         open={buyOpen}
         onClose={() => setBuyOpen(false)}
-        onSuccess={fetchData}
+        onSuccess={() => {
+          fetchData();
+          router.refresh();
+        }}
       />
     </div>
   );

@@ -1,13 +1,22 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
-import { subscriptions, users, type Subscription } from "@/db/schema";
+import { subscriptions, users } from "@/db/schema";
 import { getSession } from "@/lib/auth";
+import { getPlan } from "@/lib/plans";
+import { addSubscriptionPeriod, revokeActiveSubscriptions } from "@/lib/subscription";
 import { eq, desc } from "drizzle-orm";
 
-/** GET — all subscription purchases (admin only, ShowYT). */
-export async function GET() {
+async function requireAdmin() {
   const session = await getSession();
   if (!session || !session.isAdmin) {
+    return null;
+  }
+  return session;
+}
+
+/** GET — all subscription records (admin only). */
+export async function GET() {
+  if (!(await requireAdmin())) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -30,10 +39,55 @@ export async function GET() {
     .orderBy(desc(subscriptions.createdAt));
 
   const now = new Date();
-  const enriched = rows.map((r: Subscription) => ({
+  const enriched = rows.map((r: (typeof rows)[number]) => ({
     ...r,
     isActive: new Date(r.expiresAt) > now,
   }));
 
   return NextResponse.json({ subscriptions: enriched });
+}
+
+/** POST — grant a plan to a user for free (admin only). Body: { userId, planId } */
+export async function POST(req: NextRequest) {
+  if (!(await requireAdmin())) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const userId = String(body.userId || "");
+  const planId = String(body.planId || "");
+  if (!userId || !getPlan(planId)) {
+    return NextResponse.json({ error: "Укажите участника и тариф" }, { status: 400 });
+  }
+
+  await ensureSchema();
+  const db = await getDb();
+  const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId));
+  if (!target) {
+    return NextResponse.json({ error: "Участник не найден" }, { status: 404 });
+  }
+
+  const created = await addSubscriptionPeriod(db, userId, planId, {
+    price: 0,
+    status: "granted",
+  });
+  return NextResponse.json({ success: true, subscription: created }, { status: 201 });
+}
+
+/** PATCH — end a user's active subscription now (admin only). Body: { userId } */
+export async function PATCH(req: NextRequest) {
+  if (!(await requireAdmin())) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const userId = String(body.userId || "");
+  if (!userId) {
+    return NextResponse.json({ error: "userId required" }, { status: 400 });
+  }
+
+  await ensureSchema();
+  const db = await getDb();
+  await revokeActiveSubscriptions(db, userId);
+  return NextResponse.json({ success: true });
 }

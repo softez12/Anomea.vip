@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getPlan, formatPrice } from "@/lib/plans";
+import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface InviteCode {
   id: string;
@@ -62,6 +63,9 @@ export default function AdminClient({ username }: Props) {
   const [users, setUsers] = useState<User[]>([]);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
+  const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
+  const [grantingUser, setGrantingUser] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -89,13 +93,26 @@ export default function AdminClient({ username }: Props) {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/users");
-      const data = await res.json();
+      const [usersRes, subsRes] = await Promise.all([
+        fetch("/api/admin/users"),
+        fetch("/api/admin/subscriptions"),
+      ]);
+      const data = await usersRes.json();
       setUsers(data.users || []);
+      if (subsRes.ok) {
+        const subData = await subsRes.json();
+        setSubscriptions(subData.subscriptions || []);
+      }
     } finally {
       setLoading(false);
     }
   }, []);
+
+  // Users with an active subscription right now.
+  const activeSubByUser = new Map<string, SubscriptionRow>();
+  for (const s of subscriptions) {
+    if (s.isActive && !activeSubByUser.has(s.userId)) activeSubByUser.set(s.userId, s);
+  }
 
   const fetchUpdates = useCallback(async () => {
     setLoading(true);
@@ -192,6 +209,43 @@ export default function AdminClient({ username }: Props) {
     }
   };
 
+  const handleGrant = async (userId: string) => {
+    const planId = grantPlan[userId] || "month";
+    setActionError("");
+    setGrantingUser(userId);
+    try {
+      const res = await fetch("/api/admin/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, planId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setActionError(data.error || "Не удалось выдать подписку");
+        return;
+      }
+      await fetchUsers();
+    } catch {
+      setActionError("Ошибка соединения. Попробуйте ещё раз.");
+    } finally {
+      setGrantingUser(null);
+    }
+  };
+
+  const handleRevoke = async (userId: string) => {
+    setActionError("");
+    const res = await fetch("/api/admin/subscriptions", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      setActionError("Не удалось забрать подписку");
+      return;
+    }
+    await fetchUsers();
+  };
+
   const handleDeleteUpdate = async (id: string) => {
     await fetch("/api/updates", {
       method: "DELETE",
@@ -239,6 +293,12 @@ export default function AdminClient({ username }: Props) {
               <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-violet-300" />
               {username}
             </span>
+            <Link
+              href="/dashboard"
+              className="btn-ghost rounded-full px-5 py-2.5 text-[11px] font-light tracking-[0.2em] uppercase"
+            >
+              Личный кабинет
+            </Link>
             <button
               onClick={handleLogout}
               className="btn-ghost rounded-full px-5 py-2.5 text-[11px] font-light tracking-[0.2em] uppercase"
@@ -390,6 +450,7 @@ export default function AdminClient({ username }: Props) {
         {/* Users Tab */}
         {tab === "users" && (
           <div className="fade-in">
+            {actionError && <p className="text-red-400 text-xs mb-4">{actionError}</p>}
             {loading ? (
               <div className="text-center py-16 text-white/25 text-xs tracking-[0.2em] uppercase">Загрузка...</div>
             ) : users.length === 0 ? (
@@ -398,29 +459,74 @@ export default function AdminClient({ username }: Props) {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {users.map((user) => (
-                  <div
-                    key={user.id}
-                    className="flex items-center justify-between p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-violet-400/40 transition-colors"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center bg-gradient-to-br from-violet-600/30 to-fuchsia-600/30 text-white/80 text-sm font-light">
-                        {user.username.charAt(0).toUpperCase()}
+                {users.map((user) => {
+                  const active = activeSubByUser.get(user.id);
+                  return (
+                    <div
+                      key={user.id}
+                      className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-violet-400/40 transition-colors"
+                    >
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center bg-gradient-to-br from-violet-600/30 to-fuchsia-600/30 text-white/80 text-sm font-light shrink-0">
+                          {user.username.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-white text-sm font-light">{user.username}</p>
+                            {user.isAdmin && (
+                              <span className="text-[9px] tracking-[0.2em] uppercase bg-violet-500/20 text-violet-200 border border-violet-400/30 px-2 py-0.5 rounded-full">
+                                Админ
+                              </span>
+                            )}
+                            {active ? (
+                              <span className="text-[9px] tracking-[0.2em] uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                                Подписка до {fmtDate(active.expiresAt)}
+                              </span>
+                            ) : (
+                              <span className="text-[9px] tracking-[0.2em] uppercase bg-white/5 text-white/40 border border-white/15 px-2 py-0.5 rounded-full">
+                                Без подписки
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-white/30 text-xs mt-0.5 font-light">В кругу с {fmtDate(user.createdAt)}</p>
+                        </div>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-white text-sm font-light">{user.username}</p>
-                          {user.isAdmin && (
-                            <span className="text-[9px] tracking-[0.2em] uppercase bg-violet-500/20 text-violet-200 border border-violet-400/30 px-2 py-0.5 rounded-full">
-                              Админ
-                            </span>
+                      {!user.isAdmin && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          {active ? (
+                            <button
+                              onClick={() => handleRevoke(user.id)}
+                              className="text-red-400/70 hover:text-red-400 text-[11px] tracking-[0.1em] uppercase px-3 py-2.5 border border-red-500/20 rounded-xl hover:border-red-400/40 transition-colors"
+                            >
+                              Забрать
+                            </button>
+                          ) : (
+                            <>
+                              <select
+                                value={grantPlan[user.id] || "month"}
+                                onChange={(e) => setGrantPlan({ ...grantPlan, [user.id]: e.target.value })}
+                                className="input-dark rounded-xl px-3 py-2.5 text-xs"
+                              >
+                                {PLANS.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                onClick={() => handleGrant(user.id)}
+                                disabled={grantingUser === user.id}
+                                className="btn-gradient rounded-xl px-4 py-2.5 text-[11px] font-medium tracking-[0.15em] uppercase"
+                              >
+                                {grantingUser === user.id ? "..." : "Выдать"}
+                              </button>
+                            </>
                           )}
                         </div>
-                        <p className="text-white/30 text-xs mt-0.5 font-light">В кругу с {fmtDate(user.createdAt)}</p>
-                      </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -566,6 +672,11 @@ export default function AdminClient({ username }: Props) {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-white text-sm font-light">{s.username || "Неизвестно"}</p>
+                            {s.status === "granted" && (
+                              <span className="text-[9px] tracking-[0.2em] uppercase px-2 py-0.5 rounded-full border bg-violet-500/15 text-violet-200 border-violet-400/30">
+                                Выдана админом
+                              </span>
+                            )}
                             <span
                               className={`text-[9px] tracking-[0.2em] uppercase px-2 py-0.5 rounded-full border ${
                                 s.isActive
