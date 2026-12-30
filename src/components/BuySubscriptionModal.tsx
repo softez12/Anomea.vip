@@ -57,7 +57,7 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
           <div className="py-6 text-center fade-in">
             <p className="label mb-4">Готово</p>
             <h3 className="mb-3 text-2xl font-light tracking-[0.1em]">Подписка активна</h3>
-            <p className="mb-8 text-sm text-[#8f897d]">Тариф «{plan.name}» оформлен. Приятного пользования.</p>
+            <p className="mb-8 text-sm text-[#958ea5]">Тариф «{plan.name}» оформлен. Приятного пользования.</p>
             <button onClick={handleClose} className="btn btn-primary px-8 py-3 uppercase tracking-[0.2em]">
               Закрыть
             </button>
@@ -87,31 +87,31 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
                     onClick={() => setSelected(p.id)}
                     className={`rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-[#c9b99a]/60 bg-[#c9b99a]/[0.07]"
-                        : "border-[#ece6db]/10 hover:border-[#ece6db]/25"
+                        ? "border-[#b8a2ff]/60 bg-[#b8a2ff]/[0.07]"
+                        : "border-[#f5f2fb]/10 hover:border-[#f5f2fb]/25"
                     }`}
                   >
-                    <p className="text-xs text-[#8f897d]">{p.name}</p>
+                    <p className="text-xs text-[#958ea5]">{p.name}</p>
                     <p className="mt-2 text-xl font-light">{formatPrice(p.price)}</p>
                     {p.oldPrice && (
-                      <p className="mt-0.5 text-[11px] text-[#8f897d] line-through">{formatPrice(p.oldPrice)}</p>
+                      <p className="mt-0.5 text-[11px] text-[#958ea5] line-through">{formatPrice(p.oldPrice)}</p>
                     )}
-                    {p.popular && <p className="label mt-3 text-[#c9b99a]">Выгодно</p>}
+                    {p.popular && <p className="label mt-3 text-[#b8a2ff]">Выгодно</p>}
                   </button>
                 );
               })}
             </div>
 
-            <ul className="mt-6 space-y-2 text-sm text-[#8f897d]">
+            <ul className="mt-6 space-y-2 text-sm text-[#958ea5]">
               {plan.features.map((f) => (
                 <li key={f} className="flex gap-2">
-                  <span className="text-[#c9b99a]">—</span>
+                  <span className="text-[#b8a2ff]">—</span>
                   {f}
                 </li>
               ))}
             </ul>
 
-            {error && <p className="mt-4 text-center text-xs text-[#c48b80]">{error}</p>}
+            {error && <p className="mt-4 text-center text-xs text-[#e9a4af]">{error}</p>}
 
             <button
               onClick={handleBuy}
@@ -120,7 +120,7 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
             >
               {buying ? "Оформление..." : `Оплатить ${formatPrice(plan.price)}`}
             </button>
-            <p className="mt-4 text-center text-[11px] text-[#8f897d]/70">
+            <p className="mt-4 text-center text-[11px] text-[#958ea5]/70">
               Демо-режим: оплата не списывается, подписка активируется сразу
             </p>
           </>

@@ -105,7 +105,7 @@ export default function DownloadLoader({ onDownload, filename, disabled, locked,
           <span key={label} className="dl-label">{label}</span>
         </span>
       </button>
-      {phase === "error" && error && <p className="text-xs text-[#c48b80]">{error}</p>}
+      {phase === "error" && error && <p className="text-xs text-[#e9a4af]">{error}</p>}
     </div>
   );
 }

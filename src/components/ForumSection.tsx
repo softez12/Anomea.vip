@@ -52,7 +52,7 @@ function hostOf(link: string): string {
 
 function Avatar({ name }: { name: string | null }) {
   return (
-    <span className="forum-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ece6db]/10 bg-[#ece6db]/[0.04] text-xs text-[#d9ccb2]">
+    <span className="forum-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#f5f2fb]/10 bg-[#f5f2fb]/[0.04] text-xs text-[#d1c9e0]">
       {(name || "?").charAt(0).toUpperCase()}
     </span>
   );
@@ -154,11 +154,11 @@ export default function ForumSection() {
     <div className="fade-in space-y-8">
       {/* Header */}
       <header className="forum-rise relative" style={{ ["--d" as string]: "0ms" }}>
-        <p className="label mb-3 text-[#9db39a]">Круг · Форум</p>
-        <h1 className="forum-title pb-1 text-4xl font-light tracking-[0.03em] md:text-5xl">
+        <p className="label mb-3 text-[#a9d8c0]">Круг · Форум</p>
+        <h1 className="forum-title pb-1 text-4xl font-semibold tracking-[-0.04em] md:text-5xl">
           Форум круга
         </h1>
-        <span className="forum-rule mt-4 block h-px w-16 bg-gradient-to-r from-[#c9b99a] to-transparent" />
+        <span className="forum-rule mt-4 block h-px w-16 bg-gradient-to-r from-[#b8a2ff] to-transparent" />
       </header>
 
       {/* Section switcher */}
@@ -182,8 +182,8 @@ export default function ForumSection() {
 
       {/* Section heading */}
       <div key={kind} className="forum-rise" style={{ ["--d" as string]: "0ms" }}>
-        <h2 className="text-2xl font-light tracking-[0.04em]">{current.title}</h2>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#8f897d]">{current.hint}</p>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">{current.title}</h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#958ea5]">{current.hint}</p>
       </div>
 
       {/* Composer */}
@@ -224,13 +224,13 @@ export default function ForumSection() {
                   placeholder="https://…"
                   className="field w-full px-4 py-3 text-sm"
                 />
-                <p className="mt-2 text-[11px] leading-relaxed text-[#8f897d]/80">
+                <p className="mt-2 text-[11px] leading-relaxed text-[#958ea5]/80">
                   Файлы здесь не загружаются. Подойдёт ссылка с любого файлового обменника.
                 </p>
               </div>
             )}
           </div>
-          {formError && <p className="mt-4 text-xs text-[#c48b80]">{formError}</p>}
+          {formError && <p className="mt-4 text-xs text-[#e9a4af]">{formError}</p>}
           <div className="mt-6 flex items-center justify-end gap-3">
             <button onClick={() => setOpen(false)} className="btn btn-ghost rounded-full px-5 py-2.5 text-xs">
               Отмена
@@ -250,16 +250,16 @@ export default function ForumSection() {
 
       {/* Posts */}
       {loading ? (
-        <p className="py-16 text-center text-xs text-[#8f897d]">Загрузка...</p>
+        <p className="py-16 text-center text-xs text-[#958ea5]">Загрузка...</p>
       ) : error ? (
-        <p className="card-quiet p-8 text-center text-sm text-[#c48b80]">{error}</p>
+        <p className="card-quiet p-8 text-center text-sm text-[#e9a4af]">{error}</p>
       ) : posts.length === 0 ? (
         <div className="card-quiet forum-rise flex flex-col items-center px-6 py-16 text-center">
-          <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-[#ece6db]/10">
-            <span className="forum-dot h-2 w-2 rounded-full bg-[#c9b99a]" />
+          <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-[#f5f2fb]/10">
+            <span className="forum-dot h-2 w-2 rounded-full bg-[#b8a2ff]" />
           </span>
-          <p className="forum-rise text-sm text-[#d9ccb2]">Здесь пока тихо</p>
-          <p className="mt-1 text-xs text-[#8f897d]">Станьте первым, кто что-то опубликует</p>
+          <p className="forum-rise text-sm text-[#d1c9e0]">Здесь пока тихо</p>
+          <p className="mt-1 text-xs text-[#958ea5]">Станьте первым, кто что-то опубликует</p>
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
@@ -273,8 +273,8 @@ export default function ForumSection() {
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar name={p.authorUsername} />
                   <div className="min-w-0">
-                    <p className="truncate text-xs text-[#d9ccb2]">{p.authorUsername || "—"}</p>
-                    <p className="text-[11px] text-[#8f897d]">{fmtDate(p.createdAt)}</p>
+                    <p className="truncate text-xs text-[#d1c9e0]">{p.authorUsername || "—"}</p>
+                    <p className="text-[11px] text-[#958ea5]">{fmtDate(p.createdAt)}</p>
                   </div>
                 </div>
                 {p.canDelete && (
@@ -282,19 +282,19 @@ export default function ForumSection() {
                     onClick={() => handleDelete(p.id)}
                     aria-label="Удалить"
                     title="Удалить"
-                    className="forum-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8f897d] transition-all duration-300 hover:rotate-90 hover:bg-[#c48b80]/10 hover:text-[#c48b80]"
+                    className="forum-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#958ea5] transition-all duration-300 hover:rotate-90 hover:bg-[#e9a4af]/10 hover:text-[#e9a4af]"
                   >
                     ×
                   </button>
                 )}
               </div>
 
-              <h3 className="text-base font-light leading-snug">{p.title}</h3>
-              <p className="mt-2 flex-1 whitespace-pre-wrap text-sm leading-relaxed text-[#8f897d]">{p.description}</p>
+              <h3 className="text-base font-medium leading-snug">{p.title}</h3>
+              <p className="mt-2 flex-1 whitespace-pre-wrap text-sm leading-relaxed text-[#958ea5]">{p.description}</p>
 
               {p.kind === "kfg" && p.link && (
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#ece6db]/[0.07] pt-4">
-                  <span className="min-w-0 truncate text-[11px] text-[#8f897d]">{hostOf(p.link)}</span>
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#f5f2fb]/[0.07] pt-4">
+                  <span className="min-w-0 truncate text-[11px] text-[#958ea5]">{hostOf(p.link)}</span>
                   <a
                     href={p.link}
                     target="_blank"
