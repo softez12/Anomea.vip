@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { isUserBanned } from "@/lib/bans";
 
 const JWT_SECRET = process.env.JWT_SECRET || "anomea-fallback-secret";
 const secret = new TextEncoder().encode(JWT_SECRET);
@@ -31,7 +32,11 @@ export async function getSession(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get("anomea_token")?.value;
   if (!token) return null;
-  return verifyToken(token);
+  const payload = await verifyToken(token);
+  if (!payload) return null;
+  // A banned account loses access immediately, even with a valid token.
+  if (await isUserBanned(payload.userId)) return null;
+  return payload;
 }
 
 /** The only account allowed to run admin actions (grants, updates, invites). */

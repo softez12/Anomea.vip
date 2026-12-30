@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
-import { users, userRoles } from "@/db/schema";
+import { users, userRoles, userBans } from "@/db/schema";
 import { getSession, isOwner } from "@/lib/auth";
 
 export async function GET() {
@@ -28,7 +28,14 @@ export async function GET() {
     rolesByUser.set(r.userId, [...(rolesByUser.get(r.userId) || []), r.role]);
   }
 
+  const banRows = await db.select().from(userBans);
+  const banned = new Set<string>(banRows.map((b: { userId: string }) => b.userId));
+
   return NextResponse.json({
-    users: allUsers.map((u: (typeof allUsers)[number]) => ({ ...u, roles: rolesByUser.get(u.id) || [] })),
+    users: allUsers.map((u: (typeof allUsers)[number]) => ({
+      ...u,
+      roles: rolesByUser.get(u.id) || [],
+      banned: banned.has(u.id),
+    })),
   });
 }
