@@ -108,6 +108,119 @@ export const supportReplies = pgTable("support_replies", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+
+/**
+ * Extended profile + site preferences (one row per user, created lazily).
+ * avatarUrl/bannerUrl hold compressed data URLs (small community, no blob
+ * storage needed). onlineSeconds feeds the "Времятель" achievement.
+ */
+export const profiles = pgTable("profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  bio: text("bio").notNull().default(""),
+  bioColor: text("bio_color").notNull().default("#d1c9e0"),
+  nickColor: text("nick_color").notNull().default(""),
+  socialLink: text("social_link").notNull().default(""),
+  tgLink: text("tg_link").notNull().default(""),
+  youtubeLink: text("youtube_link").notNull().default(""),
+  discordLink: text("discord_link").notNull().default(""),
+  vkLink: text("vk_link").notNull().default(""),
+  avatarFrame: text("avatar_frame").notNull().default("none"),
+  statusText: text("status_text").notNull().default(""),
+  bannerDim: integer("banner_dim").notNull().default(30),
+  nickGlow: boolean("nick_glow").notNull().default(false),
+  weatherIntensity: integer("weather_intensity").notNull().default(100),
+  petSize: integer("pet_size").notNull().default(56),
+  animationsOff: boolean("animations_off").notNull().default(false),
+  siteBg: text("site_bg").notNull().default("glow"),
+  petSkin: text("pet_skin").notNull().default("classic"),
+  nickStyle: text("nick_style").notNull().default("default"),
+  cursorGlow: boolean("cursor_glow").notNull().default(false),
+  fontStyle: text("font_style").notNull().default("unbounded"),
+  accent1: text("accent1").notNull().default(""),
+  accent2: text("accent2").notNull().default(""),
+  bgUrl: text("bg_url"),
+  cardStyle: text("card_style").notNull().default("default"),
+  uiRadius: text("ui_radius").notNull().default("default"),
+  cursorRing: boolean("cursor_ring").notNull().default(false),
+  avatarShape: text("avatar_shape").notNull().default("round"),
+  bannerFx: text("banner_fx").notNull().default("none"),
+  profileTint: text("profile_tint").notNull().default(""),
+  showOnline: boolean("show_online").notNull().default(true),
+  hideBadges: boolean("hide_badges").notNull().default(false),
+  lastSeen: timestamp("last_seen"),
+  petActive: boolean("pet_active").notNull().default(true),
+  glowIntensity: integer("glow_intensity").notNull().default(100),
+  wallOpen: boolean("wall_open").notNull().default(true),
+  showStats: boolean("show_stats").notNull().default(true),
+  bgPreset: text("bg_preset").notNull().default("none"),
+  bgDim: integer("bg_dim").notNull().default(85),
+  bgBlur: integer("bg_blur").notNull().default(0),
+  bannerPos: text("banner_pos").notNull().default("center"),
+  bioAlign: text("bio_align").notNull().default("left"),
+  avatarUrl: text("avatar_url"),
+  bannerUrl: text("banner_url"),
+  style: text("style").notNull().default("default"),
+  theme: text("theme").notNull().default("violet"),
+  weather: text("weather").notNull().default("none"),
+  petEnabled: boolean("pet_enabled").notNull().default(false),
+  onlineSeconds: integer("online_seconds").notNull().default(0),
+  downloadsCount: integer("downloads_count").notNull().default(0),
+  streakDays: integer("streak_days").notNull().default(0),
+  lastVisitDate: text("last_visit_date").notNull().default(""),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Public chat messages (forum chat tab). Polled by clients — see /api/chat. */
+export const chatMessages = pgTable("chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Wall messages written on someone's public profile. */
+export const profileMessages = pgTable("profile_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  wallUserId: uuid("wall_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Badge definitions. Quest badges are seeded from lib/achievements;
+ * the owner can also create custom emoji badges in the admin panel.
+ */
+export const badges = pgTable("badges", {
+  id: text("id").primaryKey(),
+  emoji: text("emoji").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  color: text("color").notNull().default("#a086ff"),
+  custom: boolean("custom").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Earned badges per user (quest-auto or granted by the owner). */
+export const userBadges = pgTable(
+  "user_badges",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    badgeId: text("badge_id")
+      .notNull()
+      .references(() => badges.id, { onDelete: "cascade" }),
+    grantedAt: timestamp("granted_at").notNull().defaultNow(),
+    grantedBy: uuid("granted_by").references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.badgeId] })]
+);
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;
@@ -115,3 +228,8 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
 export type SupportTicket = typeof supportTickets.$inferSelect;
 export type SupportReply = typeof supportReplies.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type ProfileMessage = typeof profileMessages.$inferSelect;
+export type Badge = typeof badges.$inferSelect;
+export type UserBadge = typeof userBadges.$inferSelect;

@@ -22,6 +22,25 @@
   background: radial-gradient(circle, rgba(154, 130, 255, 0.14), transparent 64%);
   pointer-events: none;
 }
+/* Slow aurora drift behind everything. */
+.landing::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 1100px;
+  height: 1100px;
+  bottom: -560px;
+  left: -320px;
+  background:
+    radial-gradient(circle at 35% 40%, rgba(125, 211, 252, 0.10), transparent 55%),
+    radial-gradient(circle at 65% 60%, rgba(244, 114, 182, 0.08), transparent 55%);
+  pointer-events: none;
+  animation: auroraDrift 16s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(90px, -50px, 0) scale(1.12); }
+}
 .landing header, .landing footer, .landing main {
   width: min(1280px, 100%);
   margin-inline: auto;
@@ -38,15 +57,10 @@
   align-items: center;
   gap: 10px;
   color: #f5f3f8;
-  font-size: 18px;
+  font-family: "Unbounded Variable", "Manrope Variable", sans-serif;
+  font-size: 16px;
   font-weight: 680;
   letter-spacing: -0.025em;
-}
-.anomea-mark {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 14px rgba(70, 120, 255, 0.35));
 }
 .landing .btn {
   display: inline-flex;
@@ -68,7 +82,7 @@
 .landing main { 
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(350px, 0.84fr) 1.16fr;
+  grid-template-columns: minmax(320px, 0.84fr) 1.16fr;
   align-items: center;
   gap: clamp(32px, 5vw, 88px);
   padding-block: 24px 64px;
@@ -89,15 +103,29 @@
   text-transform: uppercase;
 }
 .landing h1 {
+  font-family: "Manrope Variable", sans-serif;
   margin: 25px 0 37px;
-  white-space: nowrap;
-  font-size: clamp(55px, 7.2vw, 106px);
+  font-size: clamp(52px, 5.4vw, 90px);
   line-height: 0.99;
   letter-spacing: -0.06em;
   font-weight: 710;
   color: #f5f2fb;
 }
-.landing h1 span { color: var(--acid); margin-left: 0.05em; letter-spacing: -0.055em; }
+.landing h1 span {
+  margin-left: 0.05em;
+  letter-spacing: -0.055em;
+  background: linear-gradient(100deg, #a086ff 0%, #7dd3fc 38%, #f472b6 72%, #a086ff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: h1Shimmer 7s linear infinite;
+  filter: drop-shadow(0 0 18px rgba(160, 134, 255, 0.35));
+}
+@keyframes h1Shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 220% 50%; }
+}
 .landing main section > .fade-in > h2 { font-size: 21px; font-weight: 680; letter-spacing: -0.025em; }
 .landing main section > .fade-in > p { color: #958ea5; font-size: 12.5px; }
 .landing .field {
@@ -148,6 +176,7 @@
   padding: 70px 22px 95px;
   perspective: 1500px;
   min-width: 0;
+  animation: previewFloat 9s ease-in-out infinite;
 }
 .preview::before {
   content: "";
@@ -165,13 +194,11 @@
   border-radius: 21px;
   color: #c1bcd0;
   background: linear-gradient(120deg, #33303d48, #14131a40);
-  box-shadow: 0 26px 60px -20px #000c, inset 0 1px 0 #ffffff14;
+  box-shadow: 0 26px 60px -20px #000c, 0 0 70px -18px rgba(142, 110, 255, 0.45), inset 0 1px 0 #ffffff14;
   transform: rotate(-12deg) rotateY(-20deg) rotateX(6deg) skewY(-2deg);
   transform-origin: 49% 47%;
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 47%, #0009 70%, #0000 100%);
   mask-image: linear-gradient(to right, #000 0%, #000 47%, #0009 70%, #0000 100%);
-  animation: panelFloat 9s ease-in-out infinite;
-  backdrop-filter: blur(12px);
 }
 .preview-bar { display: flex; align-items: center; gap: 20px; margin-bottom: 13px; padding: 3px 4px 13px; border-bottom: 1px solid #ffffff0d; }
 .preview-bar strong { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: #e6d9fc; }
@@ -190,11 +217,21 @@
 .preview-row span { margin-left: auto; font-size: 10px; letter-spacing: 0.1em; color: #a8a0bb; }
 .preview-row i { position: relative; display: block; margin-left: auto; flex: 0 0 17px; height: 17px; border-radius: 5px; border: 1px solid #ffffff0a; background: #ffffff07; box-shadow: inset 0 1px 2px #0004; }
 .preview-row:nth-child(3) i { background: #a58aff; border-color: #d9ccff66; box-shadow: 0 0 12px #a58aff77; }
-.landing footer { padding-block: 23px 32px; color: #766d89; font-size: 10px; letter-spacing: 0.035em; }
+.landing footer { position: relative; padding-block: 23px 32px; color: #766d89; font-size: 10px; letter-spacing: 0.035em; }
+.landing footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 70%);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(184, 162, 255, 0.45), transparent);
+}
 
-@keyframes panelFloat {
-  0%, 100% { transform: translateY(0) rotate(-12deg) rotateY(-20deg) rotateX(6deg) skewY(-2deg); }
-  50% { transform: translateY(-11px) rotate(-10.5deg) rotateY(-17deg) rotateX(6deg) skewY(-2deg); }
+@keyframes previewFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -206,27 +243,24 @@
   .landing header { height: 80px; }
   .landing main { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; padding-block: 4px 24px; }
   .landing main > section { width: min(100%, 510px); }
-  .landing h1 { margin: 16px 0 24px; font-size: clamp(50px, 13vw, 86px); }
+  .landing h1 { margin: 16px 0 24px; font-size: clamp(44px, 11vw, 84px); }
   .preview { width: 100%; max-width: 570px; height: clamp(175px, 27vw, 240px); padding: 0; order: 0; overflow: visible; }
   .preview-window { width: 100%; transform: rotate(-9deg) rotateY(-16deg); }
-  @keyframes panelFloat {
-    0%, 100% { transform: translateY(0) rotate(-9deg) rotateY(-16deg); }
-    50% { transform: translateY(-7px) rotate(-8deg) rotateY(-13deg); }
-  }
+  .preview { animation: none; }
   .landing footer { padding-block: 22px 26px; }
 }
 @media (min-width: 851px) and (max-width: 1120px) {
-  .landing main { grid-template-columns: minmax(320px, 0.9fr) 1.1fr; gap: 28px; }
+  .landing main { grid-template-columns: minmax(300px, 0.9fr) 1.1fr; gap: 28px; }
   .preview { padding-inline: 0; }
   .preview-window { width: 100%; }
-  .landing h1 { font-size: clamp(55px, 6.2vw, 76px); }
+  .landing h1 { font-size: clamp(46px, 5.6vw, 74px); }
 }
 @media (min-width: 521px) and (max-width: 850px) {
   .landing main { align-items: center; gap: 0; padding-block: 4px 26px; }
   .landing main > section { width: min(100%, 540px); }
   .preview { height: clamp(140px, 21vw, 190px); width: min(100%, 540px); }
   .preview-window { width: 100%; }
-  .landing h1 { font-size: clamp(62px, 10vw, 82px); margin-block: 13px 22px; }
+  .landing h1 { font-size: clamp(46px, 10.5vw, 84px); margin-block: 13px 22px; }
 }
 @media (max-width: 520px) {
   .landing header, .landing footer, .landing main { padding-inline: 22px; }
@@ -248,7 +282,7 @@
   .preview-row { min-height: 21px; padding-inline: 4px; font-size: 7px; gap: 3px; }
   .preview-row i { flex-basis: 11px; height: 11px; border-radius: 3px; }
   .preview-row span { font-size: 7px; }
-  .landing h1 { margin: 13px 0 23px; font-size: clamp(49px, 13.3vw, 66px); }
+  .landing h1 { margin: 13px 0 23px; font-size: clamp(38px, 11.5vw, 62px); }
   .landing main section > .fade-in > h2 { margin-bottom: 4px; font-size: 19px; }
   .landing main section > .fade-in > p { margin-bottom: 20px; }
   .landing .field, .landing .btn-primary { height: 46px; }
@@ -256,7 +290,7 @@
   .landing .fade-in > button:not(.btn) { padding-block: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preview-window, .landing .fade-in > p[class*="c48b80"] { animation: none; }
+  .preview, .landing .fade-in > p[class*="c48b80"], .landing::after, .landing h1 span { animation: none; }
   .landing .fade-in { animation: none; }
   .landing .btn { transition: none; }
 }

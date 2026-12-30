@@ -10,7 +10,7 @@ import "./home.css";
 function Mark() {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/logo.png" alt="" width={30} height={30} className="anomea-mark object-contain" />
+    <img src="/brand/logo.png" alt="" width={32} height={32} className="anomea-mark object-contain" />
   );
 }
 
@@ -30,7 +30,7 @@ function MenuPreview() {
     <div className="preview" aria-hidden="true">
       <div className="preview-window">
         <div className="preview-bar">
-          <strong><Mark />anomea</strong>
+          <strong><Mark />Anomea</strong>
           <div><Crosshair /><Globe /><Star /><Settings /><House /></div>
           <span><Search />search</span>
         </div>
@@ -63,7 +63,7 @@ export default function HomeClient() {
   return (
     <div className="landing">
       <header>
-        <strong><Mark />anomea</strong>
+        <strong><Mark />Anomea</strong>
         <button className="btn" onClick={() => setView(view === "join" ? "login" : "join")}>
           <LogIn size={16} />{view === "join" ? "Войти" : "Регистрация"}
         </button>

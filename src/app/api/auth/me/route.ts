@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { users, subscriptions, type Subscription } from "@/db/schema";
 import { displayRoles, getUserRoles } from "@/lib/roles";
+import { canManageTickets } from "@/lib/support";
 import { eq, desc } from "drizzle-orm";
 
 export async function GET() {
@@ -13,6 +14,7 @@ export async function GET() {
 
   let createdAt: string | null = null;
   let roles: string[] = displayRoles(session, []);
+  let manageTickets = false;
   let subscription: { plan: string; expiresAt: string; daysLeft: number } | null = null;
 
   try {
@@ -23,7 +25,9 @@ export async function GET() {
       .from(users)
       .where(eq(users.id, session.userId));
     if (user) createdAt = user.createdAt as unknown as string;
-    roles = displayRoles(session, await getUserRoles(db, session.userId));
+    const extraRoles = await getUserRoles(db, session.userId);
+    roles = displayRoles(session, extraRoles);
+    manageTickets = canManageTickets(session, extraRoles);
 
     const rows = await db
       .select()
@@ -53,5 +57,6 @@ export async function GET() {
     createdAt,
     subscription,
     roles,
+    canManageTickets: manageTickets,
   });
 }

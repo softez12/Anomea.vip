@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import ChatPanel from "./ChatPanel";
+import QuestsPanel from "./QuestsPanel";
 
 type Kind = "kfg" | "media" | "news";
 
@@ -96,6 +98,7 @@ function hostOf(link: string): string {
 
 export default function ForumSection() {
   const [kind, setKind] = useState<Kind>("kfg");
+  const [special, setSpecial] = useState<null | "chat" | "quests">(null);
   const [data, setData] = useState<Record<Kind, SectionState>>({ kfg: EMPTY, media: EMPTY, news: EMPTY });
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -141,6 +144,7 @@ export default function ForumSection() {
   }, [cur.posts, query]);
 
   const switchKind = (k: Kind) => {
+    setSpecial(null);
     setKind(k);
     setOpen(false);
     setFormError("");
@@ -183,12 +187,22 @@ export default function ForumSection() {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Удалить запись?")) return;
-    const res = await fetch("/api/forum", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (res.ok) await loadAll();
+    setFormError("");
+    try {
+      const res = await fetch("/api/forum", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFormError(json.error || "Не удалось удалить запись");
+        return;
+      }
+      await loadAll();
+    } catch {
+      setFormError("Нет соединения. Попробуйте ещё раз.");
+    }
   };
 
   return (
@@ -199,7 +213,7 @@ export default function ForumSection() {
           <p className="label mb-2">Круг</p>
           <h1 className="text-4xl font-semibold tracking-[-0.04em] md:text-5xl">Форум</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${special ? "hidden" : ""}`}>
           <div className="relative w-full md:w-72">
             <svg
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#837b96]"
@@ -273,9 +287,52 @@ export default function ForumSection() {
               </li>
             );
           })}
+          {(
+            [
+              { id: "chat" as const, label: "Чат", hint: "Общение круга — живые сообщения", access: "всем участникам" },
+              { id: "quests" as const, label: "Задания и ачивки", hint: "Квесты, значки и ваш прогресс", access: "все значки" },
+            ]
+          ).map((s, i) => (
+            <li key={s.id} style={{ animationDelay: `${(i + 3) * 70}ms` }} className="fade-up">
+              <button
+                onClick={() => setSpecial(s.id)}
+                data-active={special === s.id}
+                className="forum-row group flex w-full items-center gap-4 rounded-[14px] px-4 py-4 text-left"
+              >
+                <span className="forum-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-white/10 bg-white/[0.03] text-[#b8a2ff]">
+                  {s.id === "chat" ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="12" cy="9" r="5" />
+                      <path d="M8.6 13.2 7.2 22l4.8-2.8L16.8 22l-1.4-8.8" />
+                    </svg>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#f5f2fb]">{s.label}</span>
+                    <span className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/10 px-2 py-0.5 text-[10px] tracking-[0.04em] text-[#d9ccff]">
+                      {s.access}
+                    </span>
+                  </span>
+                  <span className="mt-1 line-clamp-1 block text-xs text-[#958ea5]">{s.hint}</span>
+                </span>
+                <span className="hidden shrink-0 text-lg text-[#6f6884] transition-transform duration-300 group-hover:translate-x-1 sm:block">›</span>
+              </button>
+            </li>
+          ))}
         </ul>
       </div>
 
+      {special === "chat" ? (
+        <ChatPanel />
+      ) : special === "quests" ? (
+        <QuestsPanel />
+      ) : (
+      <>
       {/* Section header + composer toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -420,6 +477,8 @@ export default function ForumSection() {
             </li>
           ))}
         </ul>
+      )}
+      </>
       )}
     </div>
   );

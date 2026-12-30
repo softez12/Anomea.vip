@@ -8,11 +8,19 @@ import ForumSection from "./ForumSection";
 import DownloadLoader from "./DownloadLoader";
 import AnomeaMark from "./AnomeaMark";
 import SupportSection from "./SupportSection";
+import ProfileEditor from "./ProfileEditor";
+import WeatherEffect from "./WeatherEffect";
+import CursorPet from "./CursorPet";
+import CursorGlow from "./CursorGlow";
+import Avatar from "./Avatar";
+import { applyAppearance, petSkinFilter, bgPresetUrl, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
   username: string;
   isAdmin: boolean;
+  /** Resolved by the server (owner or beta tester) — no client race. */
+  canManageTickets?: boolean;
 }
 
 interface UpdateEntry {
@@ -31,7 +39,7 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "support";
+type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "settings" | "support";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Обзор" },
@@ -39,7 +47,31 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "subscription", label: "Подписка" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "forum", label: "Форум" },
+  { id: "settings", label: "Настройки" },
   { id: "support", label: "Поддержка" },
+];
+
+const FEATURES: { title: string; description: string; img: string }[] = [
+  {
+    title: "Расширенный мувмент",
+    description: "Расширенное движение: стрейфы, распрыжки и плавность на любом сервере.",
+    img: "/features/movement.jpg",
+  },
+  {
+    title: "Расширенный визуал",
+    description: "ESP, цветные модели, небо и эффекты — картинка чище, информации больше.",
+    img: "/features/visuals.jpg",
+  },
+  {
+    title: "Скинченджер",
+    description: "Инвентарь-ченджер: любые скины, ножи и перчатки — прямо в игре.",
+    img: "/features/skinchanger.jpg",
+  },
+  {
+    title: "Рейдж",
+    description: "Рейдж-режим для жёсткой игры: максимум скорости и подавления.",
+    img: "/features/rage.jpg",
+  },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -60,19 +92,30 @@ function pluralDays(n: number) {
   return "дней";
 }
 
-export default function DashboardClient({ username, isAdmin }: Props) {
+export default function DashboardClient({ username, isAdmin, canManageTickets: serverCanManage = false }: Props) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("overview");
+  // Sections stay mounted once visited (hidden instead of unmounted), so
+  // switching tabs back is instant and drafts/scroll are preserved.
+  const [visited, setVisited] = useState<ReadonlySet<Section>>(() => new Set<Section>(["overview"]));
+  const go = (s: Section) => {
+    setSection(s);
+    setVisited((prev) => (prev.has(s) ? prev : new Set(prev).add(s)));
+  };
   const [buyOpen, setBuyOpen] = useState(false);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [updatesLoading, setUpdatesLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
+  const [meCanManage, setMeCanManage] = useState(false);
+  const [prefs, setPrefs] = useState<SitePrefs>({ ...DEFAULT_SITE_PREFS });
+  const [myAvatar, setMyAvatar] = useState<{ avatarUrl: string | null; nickColor: string }>({ avatarUrl: null, nickColor: "" });
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
 
   const hasAccess = isAdmin || Boolean(subscription);
+  const canManage = serverCanManage || isAdmin || meCanManage || roles.includes("beta");
   const plan = subscription ? getPlan(subscription.plan) : undefined;
   const memberDays = memberSince
     ? Math.max(0, Math.floor((now - new Date(memberSince).getTime()) / 86400000))
@@ -80,7 +123,40 @@ export default function DashboardClient({ username, isAdmin }: Props) {
 
   const fetchData = useCallback(async () => {
     try {
-      const [updatesRes, meRes] = await Promise.all([fetch("/api/updates"), fetch("/api/auth/me")]);
+      const [updatesRes, meRes, profileRes] = await Promise.all([
+        fetch("/api/updates"),
+        fetch("/api/auth/me"),
+        fetch("/api/profile/me"),
+      ]);
+      if (profileRes.ok) {
+        const prof = await profileRes.json().catch(() => null);
+        if (prof?.profile) {
+          setPrefs({
+            theme: prof.profile.theme || "violet",
+            weather: prof.profile.weather || "none",
+            petEnabled: Boolean(prof.profile.petEnabled),
+            weatherIntensity: prof.profile.weatherIntensity ?? 100,
+            petSize: prof.profile.petSize ?? 56,
+            animationsOff: Boolean(prof.profile.animationsOff),
+            siteBg: prof.profile.siteBg || "glow",
+            petSkin: prof.profile.petSkin || "classic",
+            cursorGlow: Boolean(prof.profile.cursorGlow),
+            fontStyle: prof.profile.fontStyle || "unbounded",
+            accent1: prof.profile.accent1 || "",
+            accent2: prof.profile.accent2 || "",
+            bgUrl: prof.profile.bgUrl ?? null,
+            cardStyle: prof.profile.cardStyle || "default",
+            uiRadius: prof.profile.uiRadius || "default",
+            cursorRing: Boolean(prof.profile.cursorRing),
+            petActive: prof.profile.petActive !== false,
+            glowIntensity: prof.profile.glowIntensity ?? 100,
+            bgPreset: prof.profile.bgPreset || "none",
+            bgDim: prof.profile.bgDim ?? 85,
+            bgBlur: prof.profile.bgBlur ?? 0,
+          });
+          setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
+        }
+      }
       if (updatesRes.ok) {
         const data = await updatesRes.json();
         setUpdates(data.updates || []);
@@ -90,6 +166,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         setSubscription(me.subscription || null);
         setMemberSince(me.createdAt || null);
         setRoles(me.roles || []);
+        setMeCanManage(Boolean(me.canManageTickets) || (me.roles || []).includes("beta"));
       }
     } catch {
       // The page still renders without live data.
@@ -102,6 +179,56 @@ export default function DashboardClient({ username, isAdmin }: Props) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("section");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted && SECTIONS.some((x) => x.id === wanted)) go(wanted as Section);
+  }, []);
+
+  // Site appearance (theme color) follows the saved preference everywhere.
+  useEffect(() => {
+    applyAppearance(prefs.theme, prefs.accent1, prefs.accent2);
+  }, [prefs.theme, prefs.accent1, prefs.accent2]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-motion", prefs.animationsOff);
+  }, [prefs.animationsOff]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const img = prefs.bgUrl || bgPresetUrl(prefs.bgPreset);
+    if (img) {
+      root.style.setProperty("--bg-img", `url("${img}")`);
+      root.style.setProperty("--bg-dim", String(Math.min(0.97, Math.max(0.4, prefs.bgDim / 100))));
+      root.style.setProperty("--bg-blur", `${prefs.bgBlur}px`);
+      root.dataset.bg = "custom";
+    } else {
+      root.dataset.bg = prefs.siteBg;
+    }
+    root.dataset.cards = prefs.cardStyle;
+    root.dataset.radius = prefs.uiRadius;
+  }, [prefs.siteBg, prefs.bgUrl, prefs.bgPreset, prefs.bgDim, prefs.bgBlur, prefs.cardStyle, prefs.uiRadius]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
+    document.documentElement.classList.toggle("font-round", prefs.fontStyle === "round");
+    document.documentElement.classList.toggle("font-mono", prefs.fontStyle === "mono");
+  }, [prefs.fontStyle]);
+
+  // Online time ticker for the "Времятель" quest: +60s a minute while visible.
+  useEffect(() => {
+    const beat = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/profile/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seconds: 60 }),
+      }).catch(() => {});
+    };
+    const timer = setInterval(beat, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -137,17 +264,31 @@ export default function DashboardClient({ username, isAdmin }: Props) {
     : 0;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />anomea</span>
+    <div className="relative min-h-screen overflow-x-clip">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-80"
+        style={{ background: "radial-gradient(ellipse 60% 100% at 50% -20%, color-mix(in srgb, var(--acc1) 13%, transparent), transparent 70%)" }}
+      />
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]"><AnomeaMark />Anomea</span>
           <div className="flex items-center gap-3">
             {isAdmin && (
               <Link href="/admin" className="btn btn-sand rounded-full px-4 py-2 text-xs tracking-[0.12em]">
                 Админ-панель
               </Link>
             )}
-            <span className="hidden text-xs text-[#958ea5] sm:inline">{username}</span>
+            <Link
+              href={`/profile/${encodeURIComponent(username)}`}
+              title="Мой профиль"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition-all duration-300 hover:border-white/25 hover:bg-white/[0.06]"
+            >
+              <Avatar username={username} avatarUrl={myAvatar.avatarUrl} nickColor={myAvatar.nickColor} className="h-8 w-8 text-xs" />
+              <span className="hidden text-xs font-medium sm:inline" style={{ color: myAvatar.nickColor || undefined }}>
+                {username}
+              </span>
+            </Link>
             <button
               onClick={handleLogout}
               className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.12em]"
@@ -158,7 +299,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 pb-20 pt-10">
+      <main className="mx-auto max-w-6xl px-6 pb-20 pt-10">
         <div className="fade-up mb-10 flex flex-col gap-8">
           <div>
             <p className="label mb-3">Личный кабинет</p>
@@ -179,22 +320,24 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
-          <div className="tabs" style={{ display: "flex", width: "100%", justifyContent: "space-between", flexWrap: "wrap", gap: "0.25rem" }}>
+          <nav className="tabs tabs-grid" aria-label="Разделы кабинета">
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
                 data-active={section === s.id}
-                onClick={() => setSection(s.id)}
+                onClick={() => go(s.id)}
                 className="tab"
               >
                 {s.label}
               </button>
             ))}
-          </div>
+          </nav>
+          <hr className="glow-line mt-2" aria-hidden />
         </div>
 
         {/* Overview */}
-        {section === "overview" && (
+        {visited.has("overview") && (
+          <div className="panel-enter" hidden={section !== "overview"}>
           <div className="fade-in grid gap-5 md:grid-cols-3">
             <div className="card p-7">
               <p className="label mb-5">Доступ</p>
@@ -233,24 +376,97 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
               <div className="flex flex-wrap gap-3">
                 <button
-                  onClick={() => setSection(hasAccess ? "materials" : "subscription")}
+                  onClick={() => go(hasAccess ? "materials" : "subscription")}
                   className={`btn px-6 py-3 text-xs uppercase tracking-[0.15em] ${hasAccess ? "btn-primary" : "btn-sand"}`}
                 >
                   {hasAccess ? "К материалам" : "Подписка"}
                 </button>
                 <button
-                  onClick={() => setSection("updates")}
+                  onClick={() => go("updates")}
                   className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
                 >
                   Апдейт-лог
                 </button>
+                <button
+                  onClick={() => go("forum")}
+                  className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
+                >
+                  Форум и квесты
+                </button>
+                <Link
+                  href={`/profile/${encodeURIComponent(username)}`}
+                  className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
+                >
+                  Мой профиль ↗
+                </Link>
               </div>
             </div>
+
+            {/* Features showcase */}
+            <section className="md:col-span-3">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="label mb-2">Возможности круга</p>
+                  <h2 className="text-2xl font-semibold tracking-[-0.03em]">Что внутри</h2>
+                </div>
+                <button
+                  onClick={() => go(hasAccess ? "materials" : "subscription")}
+                  className="btn btn-ghost rounded-full px-5 py-2.5 text-xs tracking-[0.12em]"
+                >
+                  {hasAccess ? "Скачать материалы" : "Открыть доступ"}
+                </button>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {FEATURES.map((f, i) => (
+                  <figure
+                    key={f.title}
+                    onClick={() => go(hasAccess ? "materials" : "subscription")}
+                    className="card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-300 hover:shadow-[0_26px_54px_-22px_var(--acc1)]"
+                    style={{ animationDelay: `${i * 70}ms` }}
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={f.img}
+                        alt={f.title}
+                        width={1000}
+                        height={625}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-[#0c0b10]/90 via-[#0c0b10]/35 to-transparent"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 -translate-x-[130%] bg-gradient-to-r from-transparent via-white/[0.13] to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[130%]"
+                      />
+                      <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-[#0c0b10]/55 px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#d9ccff] backdrop-blur-sm">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <figcaption className="absolute inset-x-0 bottom-0 p-5 md:p-6">
+                        <span className="mb-2 inline-flex translate-y-1 items-center gap-1 rounded-full border border-white/20 bg-[#0c0b10]/60 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#e6dcff] opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                          {hasAccess ? "Скачать →" : "Открыть доступ →"}
+                        </span>
+                        <h3 className="text-lg font-semibold tracking-[-0.02em] text-white md:text-xl">{f.title}</h3>
+                        <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#c9c2db] md:text-[13px]">
+                          {f.description}
+                        </p>
+                      </figcaption>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          </div>
           </div>
         )}
 
         {/* Materials */}
-        {section === "materials" && (
+        {visited.has("materials") && (
+          <div className="panel-enter" hidden={section !== "materials"}>
           <div className="fade-in card mx-auto max-w-xl p-8 md:p-10 text-center">
             <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f2fb]/10 bg-[#f5f2fb]/[0.03]">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b8a2ff" strokeWidth="1.6">
@@ -275,21 +491,23 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               onDownload={fetchFile}
               filename="anomea-welcome.txt"
               locked={!hasAccess}
-              onLocked={() => setSection("subscription")}
+              onLocked={() => go("subscription")}
             />
             {!hasAccess && (
               <button
-                onClick={() => setSection("subscription")}
+                onClick={() => go("subscription")}
                 className="mt-5 text-xs text-[#b8a2ff] transition-colors hover:text-[#f5f2fb]"
               >
                 Посмотреть тарифы
               </button>
             )}
           </div>
+          </div>
         )}
 
         {/* Subscription */}
-        {section === "subscription" && (
+        {visited.has("subscription") && (
+          <div className="panel-enter" hidden={section !== "subscription"}>
           <div className="fade-in space-y-5">
             {isAdmin ? (
               <div className="card p-8 md:p-10">
@@ -343,18 +561,29 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
+          </div>
         )}
 
         {/* Forum */}
-        {section === "forum" && <ForumSection />}
+        {visited.has("forum") && (<div className="panel-enter" hidden={section !== "forum"}><ForumSection /></div>)}
+
+        {/* Settings: profile customization + site appearance */}
+        {visited.has("settings") && (
+          <div className="panel-enter" hidden={section !== "settings"}>
+            <ProfileEditor username={username} onPrefsChange={setPrefs} />
+          </div>
+        )}
 
         {/* Support */}
-        {section === "support" && (
-          <SupportSection canManage={isAdmin || roles.includes("beta")} />
+        {visited.has("support") && (
+          <div className="panel-enter" hidden={section !== "support"}>
+            <SupportSection canManage={canManage} username={username} onAccessChanged={() => fetchData()} />
+          </div>
         )}
 
         {/* Updates */}
-        {section === "updates" && (
+        {visited.has("updates") && (
+          <div className="panel-enter" hidden={section !== "updates"}>
           <div className="fade-in card p-8 md:p-10">
             <div className="mb-8">
               <p className="label mb-3">Апдейт-лог</p>
@@ -396,12 +625,20 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </>
             )}
           </div>
+          </div>
         )}
       </main>
 
+      <div className="mx-auto max-w-6xl px-6" aria-hidden>
+        <hr className="glow-line" />
+      </div>
       <footer className="px-6 py-8 text-center">
         <span className="label">Люди · Идеи · Возможности</span>
       </footer>
+
+      {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
+      {(prefs.cursorGlow || prefs.cursorRing) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} intensity={prefs.glowIntensity} />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} />}
 
       <BuySubscriptionModal
         open={buyOpen}

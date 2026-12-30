@@ -5,8 +5,8 @@ export default function AnomeaMark({ className = "" }: { className?: string }) {
     <img
       src="/brand/logo.png"
       alt=""
-      width={30}
-      height={30}
+      width={32}
+      height={32}
       className={`anomea-mark object-contain ${className}`}
     />
   );

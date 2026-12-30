@@ -204,6 +204,130 @@ const SCHEMA_DDL = `
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS profiles (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    bio TEXT NOT NULL DEFAULT '',
+    bio_color TEXT NOT NULL DEFAULT '#d1c9e0',
+    nick_color TEXT NOT NULL DEFAULT '',
+    social_link TEXT NOT NULL DEFAULT '',
+    tg_link TEXT NOT NULL DEFAULT '',
+    youtube_link TEXT NOT NULL DEFAULT '',
+    discord_link TEXT NOT NULL DEFAULT '',
+    vk_link TEXT NOT NULL DEFAULT '',
+    avatar_frame TEXT NOT NULL DEFAULT 'none',
+    status_text TEXT NOT NULL DEFAULT '',
+    banner_dim INTEGER NOT NULL DEFAULT 30,
+    nick_glow BOOLEAN NOT NULL DEFAULT FALSE,
+    weather_intensity INTEGER NOT NULL DEFAULT 100,
+    pet_size INTEGER NOT NULL DEFAULT 56,
+    animations_off BOOLEAN NOT NULL DEFAULT FALSE,
+    site_bg TEXT NOT NULL DEFAULT 'glow',
+    pet_skin TEXT NOT NULL DEFAULT 'classic',
+    nick_style TEXT NOT NULL DEFAULT 'default',
+    cursor_glow BOOLEAN NOT NULL DEFAULT FALSE,
+    font_style TEXT NOT NULL DEFAULT 'unbounded',
+    accent1 TEXT NOT NULL DEFAULT '',
+    accent2 TEXT NOT NULL DEFAULT '',
+    bg_url TEXT,
+    card_style TEXT NOT NULL DEFAULT 'default',
+    ui_radius TEXT NOT NULL DEFAULT 'default',
+    cursor_ring BOOLEAN NOT NULL DEFAULT FALSE,
+    avatar_shape TEXT NOT NULL DEFAULT 'round',
+    banner_fx TEXT NOT NULL DEFAULT 'none',
+    profile_tint TEXT NOT NULL DEFAULT '',
+    show_online BOOLEAN NOT NULL DEFAULT TRUE,
+    hide_badges BOOLEAN NOT NULL DEFAULT FALSE,
+    last_seen TIMESTAMPTZ,
+    pet_active BOOLEAN NOT NULL DEFAULT TRUE,
+    glow_intensity INTEGER NOT NULL DEFAULT 100,
+    wall_open BOOLEAN NOT NULL DEFAULT TRUE,
+    show_stats BOOLEAN NOT NULL DEFAULT TRUE,
+    bg_preset TEXT NOT NULL DEFAULT 'none',
+    bg_dim INTEGER NOT NULL DEFAULT 85,
+    bg_blur INTEGER NOT NULL DEFAULT 0,
+    banner_pos TEXT NOT NULL DEFAULT 'center',
+    bio_align TEXT NOT NULL DEFAULT 'left',
+    avatar_url TEXT,
+    banner_url TEXT,
+    style TEXT NOT NULL DEFAULT 'default',
+    theme TEXT NOT NULL DEFAULT 'violet',
+    weather TEXT NOT NULL DEFAULT 'none',
+    pet_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    online_seconds INTEGER NOT NULL DEFAULT 0,
+    downloads_count INTEGER NOT NULL DEFAULT 0,
+    streak_days INTEGER NOT NULL DEFAULT 0,
+    last_visit_date TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS tg_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS youtube_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS discord_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS vk_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_frame TEXT NOT NULL DEFAULT 'none';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS status_text TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS banner_dim INTEGER NOT NULL DEFAULT 30;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS nick_glow BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS weather_intensity INTEGER NOT NULL DEFAULT 100;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS pet_size INTEGER NOT NULL DEFAULT 56;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS animations_off BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS site_bg TEXT NOT NULL DEFAULT 'glow';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS pet_skin TEXT NOT NULL DEFAULT 'classic';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS nick_style TEXT NOT NULL DEFAULT 'default';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cursor_glow BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS font_style TEXT NOT NULL DEFAULT 'unbounded';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS accent1 TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS accent2 TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bg_url TEXT;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS card_style TEXT NOT NULL DEFAULT 'default';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ui_radius TEXT NOT NULL DEFAULT 'default';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cursor_ring BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_shape TEXT NOT NULL DEFAULT 'round';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS banner_fx TEXT NOT NULL DEFAULT 'none';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS profile_tint TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS show_online BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS hide_badges BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS pet_active BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS glow_intensity INTEGER NOT NULL DEFAULT 100;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS wall_open BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS show_stats BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bg_preset TEXT NOT NULL DEFAULT 'none';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bg_dim INTEGER NOT NULL DEFAULT 85;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bg_blur INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS banner_pos TEXT NOT NULL DEFAULT 'center';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bio_align TEXT NOT NULL DEFAULT 'left';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS downloads_count INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_visit_date TEXT NOT NULL DEFAULT '';
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    author_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS profile_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wall_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    author_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS badges (
+    id TEXT PRIMARY KEY,
+    emoji TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '#a086ff',
+    custom BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS user_badges (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    badge_id TEXT NOT NULL REFERENCES badges(id) ON DELETE CASCADE,
+    granted_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    granted_by UUID REFERENCES users(id),
+    PRIMARY KEY (user_id, badge_id)
+  );
 `;
 
 let schemaReady: Promise<void> | null = null;
@@ -225,6 +349,7 @@ export function ensureSchema(): Promise<void> {
         await pg.exec(SCHEMA_DDL);
       }
       await seedDefaultUpdates();
+      await seedBadgeCatalogSafe();
     })().catch((err) => {
       schemaReady = null;
       throw err;
@@ -250,7 +375,7 @@ async function seedDefaultUpdates(): Promise<void> {
     const now = new Date();
     const seeds = [
       {
-        title: "Добро пожаловать в новый anomea.vip",
+        title: "Добро пожаловать в новый Anomea.vip",
         description:
           "Мы полностью обновили личный кабинет: теперь здесь есть подписка, лента обновлений круга и удобная загрузка материалов. Следите за новостями — всё важное будет появляться в этом ленте.",
         version: "v2.0",
@@ -278,6 +403,16 @@ async function seedDefaultUpdates(): Promise<void> {
   } catch (err) {
     // Seeding must never break requests — schema creation is the priority.
     console.error("seedDefaultUpdates failed:", err);
+  }
+}
+
+/** Seeds the quest badge catalogue (idempotent). Never breaks schema setup. */
+async function seedBadgeCatalogSafe(): Promise<void> {
+  try {
+    const { seedBadgeCatalog } = await import("@/lib/achievements");
+    await seedBadgeCatalog(await getDb());
+  } catch (err) {
+    console.error("seedBadgeCatalog failed:", err);
   }
 }
 

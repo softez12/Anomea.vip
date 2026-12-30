@@ -44,5 +44,11 @@ export const OWNER_USERNAME = process.env.ADMIN_USERNAME || "ShowYT";
 
 /** True only for a valid session of the owner account (ShowYT). */
 export function isOwner(session: JWTPayload | null | undefined): boolean {
-  return Boolean(session && session.isAdmin && session.username === OWNER_USERNAME);
+  // Case-insensitive: ADMIN_USERNAME may be set with different casing
+  // (e.g. "showyt") than the username stored in the token ("ShowYT").
+  return Boolean(
+    session &&
+      session.isAdmin &&
+      session.username.trim().toLowerCase() === OWNER_USERNAME.trim().toLowerCase()
+  );
 }

@@ -42,7 +42,7 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
   return (
     <div className="fade-in">
       <h2 className="mb-2 text-2xl font-light tracking-[0.1em]">Войти</h2>
-      <p className="mb-8 text-sm text-[#8f897d]">Введите данные своего аккаунта.</p>
+      <p className="mb-8 text-sm text-[#958ea5]">Введите данные своего аккаунта.</p>
 
       <div className="space-y-3">
         <input
@@ -76,7 +76,7 @@ export default function LoginForm({ onSuccess, onSwitchToRegister }: Props) {
 
       <button
         onClick={onSwitchToRegister}
-        className="mt-6 w-full text-center text-xs text-[#8f897d] transition-colors hover:text-[#ece6db]"
+        className="mt-6 w-full text-center text-xs text-[#958ea5] transition-colors hover:text-[#f5f2fb]"
       >
         Нет аккаунта? Присоединиться по коду
       </button>
