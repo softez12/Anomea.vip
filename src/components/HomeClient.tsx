@@ -10,7 +10,7 @@ import "./home.css";
 function Mark() {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/logo.png" alt="" width={30} height={30} className="anomea-mark object-contain" />
+    <img src="/brand/logo.png" alt="" width={32} height={32} className="anomea-mark object-contain" />
   );
 }
 

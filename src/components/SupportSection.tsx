@@ -36,7 +36,15 @@ function CheckIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-export default function SupportSection({ canManage }: { canManage: boolean }) {
+interface Props {
+  /** Client-side hint (server prop / /api/auth/me). The API response is the final authority. */
+  canManage: boolean;
+  username?: string;
+  /** Called when the server says our access changed (e.g. role granted/revoked). */
+  onAccessChanged?: () => void;
+}
+
+export default function SupportSection({ canManage, username, onAccessChanged }: Props) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sending, setSending] = useState(false);
@@ -44,33 +52,51 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
   const [sent, setSent] = useState(false);
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [loading, setLoading] = useState(canManage);
+  const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
+  // Server truth from GET /api/support: managers get all tickets,
+  // members get only their own. Until the first response, fall back to the prop.
+  const [serverCanManage, setServerCanManage] = useState<boolean | null>(null);
+  const isManager = serverCanManage ?? canManage;
   const [filter, setFilter] = useState<"open" | "all">("open");
 
   const [openReply, setOpenReply] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [replyError, setReplyError] = useState("");
-  const [replying, setReplying] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [replyErrors, setReplyErrors] = useState<Record<string, string>>({});
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
-  const load = useCallback(async () => {
-    if (!canManage) return;
-    setLoading(true);
-    setListError("");
-    try {
-      const res = await fetch("/api/support");
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setListError(json.error || "Не удалось загрузить тикеты");
-        return;
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      setListError("");
+      try {
+        const res = await fetch("/api/support");
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            setListError("Сессия устарела. Обновите страницу и войдите снова.");
+          } else {
+            setListError(json.error || "Не удалось загрузить тикеты");
+          }
+          return;
+        }
+        setTickets(json.tickets || []);
+        if (typeof json.canManage === "boolean") {
+          setServerCanManage((prev) => {
+            if (prev !== null && prev !== json.canManage) onAccessChanged?.();
+            return json.canManage;
+          });
+        }
+      } catch {
+        setListError("Нет соединения");
+      } finally {
+        setLoading(false);
       }
-      setTickets(json.tickets || []);
-    } catch {
-      setListError("Нет соединения");
-    } finally {
-      setLoading(false);
-    }
-  }, [canManage]);
+    },
+    [onAccessChanged]
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -98,7 +124,7 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
       setTitle("");
       setDescription("");
       setSent(true);
-      if (canManage) await load();
+      await load(true);
     } catch {
       setError("Нет соединения. Попробуйте ещё раз.");
     } finally {
@@ -107,53 +133,112 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
   };
 
   const setStatus = async (id: string, status: "open" | "closed") => {
-    const res = await fetch("/api/support", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) await load();
+    setActionError("");
+    setBusyId(id);
+    try {
+      const res = await fetch("/api/support", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(json.error || "Не удалось изменить статус тикета");
+        return;
+      }
+      await load(true);
+    } catch {
+      setActionError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const remove = async (id: string) => {
     if (!window.confirm("Удалить тикет вместе с ответами?")) return;
-    const res = await fetch("/api/support", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (res.ok) await load();
+    setActionError("");
+    setBusyId(id);
+    try {
+      const res = await fetch("/api/support", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(json.error || "Не удалось удалить тикет");
+        return;
+      }
+      await load(true);
+    } catch {
+      setActionError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const sendReply = async (ticketId: string) => {
-    setReplyError("");
-    if (!replyText.trim()) {
-      setReplyError("Напишите ответ");
+  const sendReply = async (ticket: Ticket) => {
+    const text = (drafts[ticket.id] || "").trim();
+    setReplyErrors((p) => ({ ...p, [ticket.id]: "" }));
+    if (!text) {
+      setReplyErrors((p) => ({ ...p, [ticket.id]: "Напишите ответ" }));
       return;
     }
-    setReplying(true);
+    setSendingReplyId(ticket.id);
+
+    // Optimistic: show the reply instantly, roll back only on a real error.
+    const optimistic: Reply = {
+      id: `tmp-${ticket.id}-${Date.now()}`,
+      body: text,
+      createdAt: new Date().toISOString(),
+      authorUsername: username || "команда",
+    };
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticket.id ? { ...t, status: "open", replies: [...t.replies, optimistic] } : t))
+    );
+    setDrafts((p) => ({ ...p, [ticket.id]: "" }));
+    setOpenReply(null);
+
     try {
       const res = await fetch("/api/support/reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketId, body: replyText }),
+        body: JSON.stringify({ ticketId: ticket.id, body: text }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setReplyError(json.error || "Не удалось отправить ответ");
+        setTickets((prev) =>
+          prev.map((t) =>
+            t.id === ticket.id ? { ...t, replies: t.replies.filter((r) => r.id !== optimistic.id) } : t
+          )
+        );
+        setDrafts((p) => ({ ...p, [ticket.id]: text }));
+        setOpenReply(ticket.id);
+        setReplyErrors((p) => ({
+          ...p,
+          [ticket.id]:
+            res.status === 403
+              ? "Нет прав для ответа. Если вы бета-тестер — роль могла измениться, обновите страницу."
+              : json.error || "Не удалось отправить ответ",
+        }));
         return;
       }
-      setReplyText("");
-      setOpenReply(null);
-      await load();
+      await load(true);
     } catch {
-      setReplyError("Нет соединения. Попробуйте ещё раз.");
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticket.id ? { ...t, replies: t.replies.filter((r) => r.id !== optimistic.id) } : t
+        )
+      );
+      setDrafts((p) => ({ ...p, [ticket.id]: text }));
+      setOpenReply(ticket.id);
+      setReplyErrors((p) => ({ ...p, [ticket.id]: "Нет соединения. Попробуйте ещё раз." }));
     } finally {
-      setReplying(false);
+      setSendingReplyId(null);
     }
   };
 
-  const shown = tickets.filter((t) => filter === "all" || t.status === "open");
+  const shown = isManager ? tickets.filter((t) => filter === "all" || t.status === "open") : tickets;
 
   return (
     <div className="fade-in space-y-10">
@@ -162,7 +247,8 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
         <p className="label mb-2">Помощь</p>
         <h2 className="text-4xl font-semibold tracking-[-0.04em] md:text-5xl">Поддержка</h2>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#958ea5]">
-          Опишите проблему. Тикет увидят владелец круга и бета-тестеры, они ответят здесь.
+          Опишите проблему. Тикет увидят владелец круга и бета-тестеры, они ответят здесь — ответ
+          появится в ваших обращениях ниже.
         </p>
       </header>
 
@@ -182,10 +268,17 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
                 </button>
               </div>
             ) : (
-              <div className="flex flex-1 flex-col gap-5">
+              <form
+                className="flex flex-1 flex-col gap-5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
+              >
                 <div>
-                  <label className="label mb-2 block">Тема</label>
+                  <label className="label mb-2 block" htmlFor="support-title">Тема</label>
                   <input
+                    id="support-title"
                     type="text"
                     value={title}
                     maxLength={120}
@@ -195,8 +288,9 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
                   />
                 </div>
                 <div className="flex flex-1 flex-col">
-                  <label className="label mb-2 block">Описание</label>
+                  <label className="label mb-2 block" htmlFor="support-desc">Описание</label>
                   <textarea
+                    id="support-desc"
                     value={description}
                     maxLength={3000}
                     rows={7}
@@ -208,14 +302,14 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
                 {error && <p className="text-xs text-[#e9a4af]">{error}</p>}
                 <div className="flex justify-end">
                   <button
-                    onClick={submit}
+                    type="submit"
                     disabled={sending}
                     className="btn btn-primary rounded-full px-7 py-3 text-xs tracking-[0.1em]"
                   >
                     {sending ? "Отправка…" : "Отправить тикет"}
                   </button>
                 </div>
-              </div>
+              </form>
             )}
           </div>
         </div>
@@ -237,20 +331,20 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
               ))}
             </ol>
             <p className="mt-8 border-t border-white/[0.06] pt-5 text-xs leading-relaxed text-[#837b96]">
-              Ответ придёт в этот раздел. Срочное — лучше сразу описать подробнее.
+              Ответ придёт в этот раздел, в список ваших обращений ниже. Срочное — лучше сразу описать подробнее.
             </p>
           </div>
         </aside>
       </div>
 
-      {/* Manager: ticket list with replies */}
-      {canManage && (
-        <section className="space-y-6">
-          <div className="forum-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="label mb-2">Для команды</p>
-              <h3 className="text-2xl font-semibold tracking-[-0.03em]">Тикеты</h3>
-            </div>
+      {/* Ticket list: managers see everything, members see their own */}
+      <section className="space-y-6">
+        <div className="forum-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="label mb-2">{isManager ? "Для команды" : "Ваши обращения"}</p>
+            <h3 className="text-2xl font-semibold tracking-[-0.03em]">{isManager ? "Тикеты" : "Мои тикеты"}</h3>
+          </div>
+          {isManager && (
             <div className="tabs self-start">
               <button data-active={filter === "open"} onClick={() => setFilter("open")} className="tab">
                 Открытые
@@ -259,119 +353,148 @@ export default function SupportSection({ canManage }: { canManage: boolean }) {
                 Все
               </button>
             </div>
-          </div>
+          )}
+        </div>
 
-          {loading ? (
-            <p className="py-12 text-center text-xs text-[#958ea5]">Загрузка…</p>
-          ) : listError ? (
-            <p className="card-quiet p-6 text-center text-sm text-[#e9a4af]">{listError}</p>
-          ) : shown.length === 0 ? (
-            <div className="card-quiet forum-rise px-6 py-14 text-center">
-              <span className="forum-dot mx-auto mb-4 block h-2 w-2 rounded-full bg-[#b8a2ff]" />
-              <p className="text-sm text-[#d1c9e0]">Открытых тикетов нет</p>
-            </div>
-          ) : (
-            <ul className="space-y-4">
-              {shown.map((t, i) => (
-                <li
-                  key={t.id}
-                  className="card forum-card forum-rise p-6 md:p-7"
-                  style={{ ["--d" as string]: `${Math.min(i, 8) * 70}ms` }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h4 className="text-base font-semibold tracking-[-0.02em] text-[#f5f2fb]">{t.title}</h4>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.05em] ${
-                            t.status === "open"
-                              ? "border border-[#b8a2ff]/25 bg-[#b8a2ff]/10 text-[#d9ccff]"
-                              : "border border-white/10 bg-white/[0.04] text-[#958ea5]"
-                          }`}
-                        >
-                          {t.status === "open" ? "открыт" : "закрыт"}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-[#837b96]">
-                        {t.authorUsername || "—"} · {fmt(t.createdAt)}
-                      </p>
+        {actionError && (
+          <p className="card-quiet border-[#e9a4af]/25 p-4 text-center text-sm text-[#e9a4af]">{actionError}</p>
+        )}
+
+        {loading ? (
+          <p className="py-12 text-center text-xs text-[#958ea5]">Загрузка…</p>
+        ) : listError ? (
+          <div className="card-quiet p-6 text-center">
+            <p className="text-sm text-[#e9a4af]">{listError}</p>
+            <button onClick={() => load()} className="btn btn-ghost mt-4 rounded-full px-5 py-2.5 text-xs">
+              Попробовать ещё раз
+            </button>
+          </div>
+        ) : shown.length === 0 ? (
+          <div className="card-quiet forum-rise px-6 py-14 text-center">
+            <span className="forum-dot mx-auto mb-4 block h-2 w-2 rounded-full bg-[#b8a2ff]" />
+            <p className="text-sm text-[#d1c9e0]">
+              {isManager
+                ? filter === "open"
+                  ? "Открытых тикетов нет"
+                  : "Тикетов пока нет"
+                : "Вы ещё не отправляли тикетов"}
+            </p>
+          </div>
+        ) : (
+          <ul className="space-y-4">
+            {shown.map((t, i) => (
+              <li
+                key={t.id}
+                className="card forum-card forum-rise p-6 md:p-7"
+                style={{ ["--d" as string]: `${Math.min(i, 8) * 70}ms` }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h4 className="text-base font-semibold tracking-[-0.02em] text-[#f5f2fb]">{t.title}</h4>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.05em] ${
+                          t.status === "open"
+                            ? "border border-[#b8a2ff]/25 bg-[#b8a2ff]/10 text-[#d9ccff]"
+                            : "border border-white/10 bg-white/[0.04] text-[#958ea5]"
+                        }`}
+                      >
+                        {t.status === "open" ? "открыт" : "закрыт"}
+                      </span>
                     </div>
+                    <p className="mt-1.5 text-[11px] text-[#837b96]">
+                      {t.authorUsername || "—"} · {fmt(t.createdAt)}
+                    </p>
+                  </div>
+                  {isManager && (
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         onClick={() => setStatus(t.id, t.status === "open" ? "closed" : "open")}
+                        disabled={busyId === t.id}
                         className="btn btn-sand rounded-full px-4 py-2 text-xs"
                       >
                         {t.status === "open" ? "Закрыть" : "Открыть снова"}
                       </button>
                       <button
                         onClick={() => remove(t.id)}
+                        disabled={busyId === t.id}
                         aria-label="Удалить тикет"
-                        className="forum-press flex h-9 w-9 items-center justify-center rounded-full text-[#837b96] transition-all duration-300 hover:rotate-90 hover:bg-[#e9a4af]/10 hover:text-[#e9a4af]"
+                        className="forum-press flex h-9 w-9 items-center justify-center rounded-full text-[#837b96] transition-all duration-300 hover:rotate-90 hover:bg-[#e9a4af]/10 hover:text-[#e9a4af] disabled:opacity-40"
                       >
                         ×
                       </button>
                     </div>
-                  </div>
-
-                  <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#958ea5]">{t.description}</p>
-
-                  {/* Replies thread */}
-                  {t.replies.length > 0 && (
-                    <div className="mt-5 space-y-3 border-l border-[#b8a2ff]/20 pl-5">
-                      {t.replies.map((r) => (
-                        <div key={r.id} className="forum-rise">
-                          <p className="text-[11px] text-[#837b96]">
-                            <span className="text-[#d9ccff]">{r.authorUsername || "команда"}</span> · {fmt(r.createdAt)}
-                          </p>
-                          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#d1c9e0]">{r.body}</p>
-                        </div>
-                      ))}
-                    </div>
                   )}
+                </div>
 
-                  {/* Reply composer: expands smoothly */}
-                  <div className="mt-5 flex justify-end">
-                    <button
-                      onClick={() => {
-                        setReplyError("");
-                        setReplyText("");
-                        setOpenReply(openReply === t.id ? null : t.id);
-                      }}
-                      className={`btn rounded-full px-5 py-2.5 text-xs ${openReply === t.id ? "btn-ghost" : "btn-primary"}`}
-                    >
-                      {openReply === t.id ? "Отмена" : "Ответить"}
-                    </button>
+                <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#958ea5]">{t.description}</p>
+
+                {/* Replies thread */}
+                {t.replies.length > 0 && (
+                  <div className="mt-5 space-y-3 border-l border-[#b8a2ff]/20 pl-5">
+                    {t.replies.map((r) => (
+                      <div key={r.id} className={r.id.startsWith("tmp-") ? "opacity-60" : undefined}>
+                        <p className="text-[11px] text-[#837b96]">
+                          <span className="text-[#d9ccff]">{r.authorUsername || "команда"}</span> · {fmt(r.createdAt)}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#d1c9e0]">{r.body}</p>
+                      </div>
+                    ))}
                   </div>
-                  <div className="forum-composer" data-open={openReply === t.id} inert={openReply !== t.id}>
-                    <div>
-                      <div className="mt-4 space-y-3">
-                        <textarea
-                          value={replyText}
-                          maxLength={2000}
-                          rows={3}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          placeholder="Ответ участнику"
-                          className="field w-full resize-y px-4 py-3 text-sm leading-relaxed"
-                        />
-                        {replyError && <p className="text-xs text-[#e9a4af]">{replyError}</p>}
-                        <div className="flex justify-end">
-                          <button
-                            onClick={() => sendReply(t.id)}
-                            disabled={replying}
-                            className="btn btn-primary rounded-full px-6 py-2.5 text-xs tracking-[0.1em]"
-                          >
-                            {replying ? "Отправка…" : "Отправить ответ"}
-                          </button>
-                        </div>
+                )}
+
+                {/* Reply composer (managers only): expands smoothly */}
+                {isManager && (
+                  <>
+                    <div className="mt-5 flex justify-end">
+                      <button
+                        onClick={() => {
+                          setReplyErrors((p) => ({ ...p, [t.id]: "" }));
+                          setOpenReply(openReply === t.id ? null : t.id);
+                        }}
+                        className={`btn rounded-full px-5 py-2.5 text-xs ${openReply === t.id ? "btn-ghost" : "btn-primary"}`}
+                      >
+                        {openReply === t.id ? "Отмена" : "Ответить"}
+                      </button>
+                    </div>
+                    <div className="forum-composer" data-open={openReply === t.id} inert={openReply !== t.id}>
+                      <div>
+                        <form
+                          className="mt-4 space-y-3"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            sendReply(t);
+                          }}
+                        >
+                          <textarea
+                            value={drafts[t.id] || ""}
+                            maxLength={2000}
+                            rows={3}
+                            onChange={(e) => setDrafts((p) => ({ ...p, [t.id]: e.target.value }))}
+                            placeholder="Ответ участнику"
+                            aria-label="Ответ участнику"
+                            className="field w-full resize-y px-4 py-3 text-sm leading-relaxed"
+                          />
+                          {replyErrors[t.id] && <p className="text-xs text-[#e9a4af]">{replyErrors[t.id]}</p>}
+                          <div className="flex justify-end">
+                            <button
+                              type="submit"
+                              disabled={sendingReplyId === t.id}
+                              className="btn btn-primary rounded-full px-6 py-2.5 text-xs tracking-[0.1em]"
+                            >
+                              {sendingReplyId === t.id ? "Отправка…" : "Отправить ответ"}
+                            </button>
+                          </div>
+                        </form>
                       </div>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

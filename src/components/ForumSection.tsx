@@ -183,12 +183,22 @@ export default function ForumSection() {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Удалить запись?")) return;
-    const res = await fetch("/api/forum", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (res.ok) await loadAll();
+    setFormError("");
+    try {
+      const res = await fetch("/api/forum", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFormError(json.error || "Не удалось удалить запись");
+        return;
+      }
+      await loadAll();
+    } catch {
+      setFormError("Нет соединения. Попробуйте ещё раз.");
+    }
   };
 
   return (

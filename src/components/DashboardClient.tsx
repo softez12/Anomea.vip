@@ -13,6 +13,8 @@ import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 interface Props {
   username: string;
   isAdmin: boolean;
+  /** Resolved by the server (owner or beta tester) — no client race. */
+  canManageTickets?: boolean;
 }
 
 interface UpdateEntry {
@@ -60,19 +62,28 @@ function pluralDays(n: number) {
   return "дней";
 }
 
-export default function DashboardClient({ username, isAdmin }: Props) {
+export default function DashboardClient({ username, isAdmin, canManageTickets: serverCanManage = false }: Props) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("overview");
+  // Sections stay mounted once visited (hidden instead of unmounted), so
+  // switching tabs back is instant and drafts/scroll are preserved.
+  const [visited, setVisited] = useState<ReadonlySet<Section>>(() => new Set<Section>(["overview"]));
+  const go = (s: Section) => {
+    setSection(s);
+    setVisited((prev) => (prev.has(s) ? prev : new Set(prev).add(s)));
+  };
   const [buyOpen, setBuyOpen] = useState(false);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [updatesLoading, setUpdatesLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
+  const [meCanManage, setMeCanManage] = useState(false);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
 
   const hasAccess = isAdmin || Boolean(subscription);
+  const canManage = serverCanManage || isAdmin || meCanManage || roles.includes("beta");
   const plan = subscription ? getPlan(subscription.plan) : undefined;
   const memberDays = memberSince
     ? Math.max(0, Math.floor((now - new Date(memberSince).getTime()) / 86400000))
@@ -90,6 +101,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         setSubscription(me.subscription || null);
         setMemberSince(me.createdAt || null);
         setRoles(me.roles || []);
+        setMeCanManage(Boolean(me.canManageTickets) || (me.roles || []).includes("beta"));
       }
     } catch {
       // The page still renders without live data.
@@ -179,22 +191,23 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
-          <div className="tabs" style={{ display: "flex", width: "100%", justifyContent: "space-between", flexWrap: "wrap", gap: "0.25rem" }}>
+          <nav className="tabs tabs-grid" aria-label="Разделы кабинета">
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
                 data-active={section === s.id}
-                onClick={() => setSection(s.id)}
+                onClick={() => go(s.id)}
                 className="tab"
               >
                 {s.label}
               </button>
             ))}
-          </div>
+          </nav>
         </div>
 
         {/* Overview */}
-        {section === "overview" && (
+        {visited.has("overview") && (
+          <div hidden={section !== "overview"}>
           <div className="fade-in grid gap-5 md:grid-cols-3">
             <div className="card p-7">
               <p className="label mb-5">Доступ</p>
@@ -233,13 +246,13 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
               <div className="flex flex-wrap gap-3">
                 <button
-                  onClick={() => setSection(hasAccess ? "materials" : "subscription")}
+                  onClick={() => go(hasAccess ? "materials" : "subscription")}
                   className={`btn px-6 py-3 text-xs uppercase tracking-[0.15em] ${hasAccess ? "btn-primary" : "btn-sand"}`}
                 >
                   {hasAccess ? "К материалам" : "Подписка"}
                 </button>
                 <button
-                  onClick={() => setSection("updates")}
+                  onClick={() => go("updates")}
                   className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
                 >
                   Апдейт-лог
@@ -247,10 +260,12 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             </div>
           </div>
+          </div>
         )}
 
         {/* Materials */}
-        {section === "materials" && (
+        {visited.has("materials") && (
+          <div hidden={section !== "materials"}>
           <div className="fade-in card mx-auto max-w-xl p-8 md:p-10 text-center">
             <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f2fb]/10 bg-[#f5f2fb]/[0.03]">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b8a2ff" strokeWidth="1.6">
@@ -275,21 +290,23 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               onDownload={fetchFile}
               filename="anomea-welcome.txt"
               locked={!hasAccess}
-              onLocked={() => setSection("subscription")}
+              onLocked={() => go("subscription")}
             />
             {!hasAccess && (
               <button
-                onClick={() => setSection("subscription")}
+                onClick={() => go("subscription")}
                 className="mt-5 text-xs text-[#b8a2ff] transition-colors hover:text-[#f5f2fb]"
               >
                 Посмотреть тарифы
               </button>
             )}
           </div>
+          </div>
         )}
 
         {/* Subscription */}
-        {section === "subscription" && (
+        {visited.has("subscription") && (
+          <div hidden={section !== "subscription"}>
           <div className="fade-in space-y-5">
             {isAdmin ? (
               <div className="card p-8 md:p-10">
@@ -343,18 +360,22 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
+          </div>
         )}
 
         {/* Forum */}
-        {section === "forum" && <ForumSection />}
+        {visited.has("forum") && (<div hidden={section !== "forum"}><ForumSection /></div>)}
 
         {/* Support */}
-        {section === "support" && (
-          <SupportSection canManage={isAdmin || roles.includes("beta")} />
+        {visited.has("support") && (
+          <div hidden={section !== "support"}>
+            <SupportSection canManage={canManage} username={username} onAccessChanged={() => fetchData()} />
+          </div>
         )}
 
         {/* Updates */}
-        {section === "updates" && (
+        {visited.has("updates") && (
+          <div hidden={section !== "updates"}>
           <div className="fade-in card p-8 md:p-10">
             <div className="mb-8">
               <p className="label mb-3">Апдейт-лог</p>
@@ -395,6 +416,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 )}
               </>
             )}
+          </div>
           </div>
         )}
       </main>

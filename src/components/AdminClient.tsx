@@ -165,11 +165,22 @@ export default function AdminClient({ username }: { username: string }) {
   };
 
   const handleDeleteInvite = async (id: string) => {
-    await fetch("/api/admin/invites", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
+    setActionError("");
+    try {
+      const res = await fetch("/api/admin/invites", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setActionError(data.error || "Не удалось удалить приглашение");
+        return;
+      }
+    } catch {
+      setActionError("Нет соединения. Попробуйте ещё раз.");
+      return;
+    }
     await fetchInvites();
   };
 

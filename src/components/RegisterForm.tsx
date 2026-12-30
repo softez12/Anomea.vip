@@ -53,7 +53,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   return (
     <div key={step} className="fade-in">
       <h2 className="mb-2 text-2xl font-light tracking-[0.1em]">{step === "invite" ? "Регистрация" : "Создание аккаунта"}</h2>
-      <p className="mb-8 text-sm text-[#8f897d]">
+      <p className="mb-8 text-sm text-[#958ea5]">
         {step === "invite" ? "Введите код приглашения для доступа." : "Придумайте имя пользователя и пароль."}
       </p>
 
@@ -73,7 +73,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           </button>
           <button
             onClick={onSwitchToLogin}
-            className="mt-6 w-full text-center text-xs text-[#8f897d] transition-colors hover:text-[#ece6db]"
+            className="mt-6 w-full text-center text-xs text-[#958ea5] transition-colors hover:text-[#f5f2fb]"
           >
             У меня уже есть аккаунт
           </button>
@@ -110,7 +110,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
               setStep("invite");
               setError("");
             }}
-            className="mt-6 w-full text-center text-xs text-[#8f897d] transition-colors hover:text-[#ece6db]"
+            className="mt-6 w-full text-center text-xs text-[#958ea5] transition-colors hover:text-[#f5f2fb]"
           >
             Назад
           </button>

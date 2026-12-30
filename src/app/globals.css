@@ -2,7 +2,8 @@
 
 /*
  * anomea.vip — minimal, warm palette.
- * Charcoal background, cream text, sand accent, sage for "ok" states.
+ * Charcoal background, cream text, sand (violet) accent, sage for "ok" states.
+ * Single source of truth: every component class is defined exactly once here.
  */
 @theme {
   --color-ink: #0c0b10;
@@ -21,6 +22,7 @@
 
   html {
     scroll-behavior: smooth;
+    background: #0c0b10;
   }
 
   body {
@@ -29,9 +31,29 @@
     color: #f5f2fb;
     font-family: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
   }
 
-  button, input {
+  /* Page background lives on a fixed layer so scrolling never repaints the
+     large gradients (a common source of scroll lag on phones). */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(124, 92, 255, 0.1), transparent 42%),
+      radial-gradient(ellipse at 100% 100%, rgba(154, 130, 255, 0.07), transparent 40%),
+      linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.035em;
+    font-weight: 650;
+  }
+
+  button, input, textarea, select {
     font: inherit;
   }
 
@@ -54,32 +76,35 @@
 @layer utilities {
   /* Surfaces */
   .card {
-    background: #14121c;
-    border: 1px solid rgba(245, 242, 251, 0.07);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 20px;
+    box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.6);
+    transition: border-color 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
   }
 
   .card-quiet {
-    background: rgba(245, 242, 251, 0.025);
-    border: 1px solid rgba(245, 242, 251, 0.07);
-    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
   }
 
   /* Inputs */
   .field {
-    background: rgba(245, 242, 251, 0.03);
-    border: 1px solid rgba(245, 242, 251, 0.1);
-    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 13px;
     color: #f5f2fb;
     outline: none;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   }
   .field::placeholder {
-    color: rgba(245, 242, 251, 0.3);
+    color: #837b96;
   }
   .field:focus {
     border-color: rgba(184, 162, 255, 0.6);
-    background: rgba(245, 242, 251, 0.05);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 0 0 3px rgba(184, 162, 255, 0.09);
   }
 
   /* Buttons */
@@ -88,40 +113,54 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 14px;
+    border-radius: 13px;
     font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.3s ease;
     cursor: pointer;
   }
   .btn:disabled {
     cursor: not-allowed;
   }
+  .btn:not(:disabled):active {
+    transform: scale(0.98);
+  }
 
   .btn-primary {
-    background: #f5f2fb;
-    color: #0c0b10;
-    font-weight: 500;
+    background: linear-gradient(105deg, #a086ff, #c1aaff);
+    color: #14101f;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    border: 1px solid rgba(217, 204, 255, 0.3);
+    box-shadow: 0 12px 28px -15px #a086ff;
   }
   .btn-primary:hover:not(:disabled) {
-    background: #d1c9e0;
+    background: linear-gradient(105deg, #b29bff, #d5c5ff);
+    box-shadow: 0 14px 34px -12px #a086ff;
+    transform: translateY(-2px);
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
   }
   .btn-primary:disabled {
     opacity: 0.5;
   }
 
   .btn-ghost {
-    border: 1px solid rgba(245, 242, 251, 0.14);
-    color: rgba(245, 242, 251, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.02);
+    color: #b9b1c9;
   }
   .btn-ghost:hover:not(:disabled) {
-    border-color: rgba(245, 242, 251, 0.3);
-    color: #f5f2fb;
+    border-color: rgba(184, 162, 255, 0.4);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
   }
 
   .btn-sand {
-    background: rgba(184, 162, 255, 0.14);
-    color: #d1c9e0;
+    background: rgba(184, 162, 255, 0.12);
+    color: #d9ccff;
     border: 1px solid rgba(184, 162, 255, 0.3);
   }
   .btn-sand:hover:not(:disabled) {
@@ -138,62 +177,90 @@
     border-color: rgba(245, 242, 251, 0.3);
   }
 
-  /* Segmented tab bar (cabinet + admin) */
+  /* Segmented tab bar */
   .tabs {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.3rem;
     border-radius: 999px;
-    background: rgba(245, 242, 251, 0.04);
-    border: 1px solid rgba(245, 242, 251, 0.07);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     max-width: 100%;
-    scrollbar-width: none;
   }
   .tab {
     padding: 0.55rem 1.1rem;
     border-radius: 999px;
     font-size: 0.75rem;
+    font-weight: 600;
     letter-spacing: 0.06em;
     white-space: nowrap;
     color: #958ea5;
-    transition: color 0.2s ease, background 0.2s ease;
+    transition: color 0.2s ease, background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .tab:hover {
     color: #f5f2fb;
   }
   .tab[data-active="true"] {
-    background: #f5f2fb;
-    color: #0c0b10;
+    background: linear-gradient(105deg, #a086ff, #c1aaff);
+    color: #14101f;
+    box-shadow: 0 8px 20px -12px #a086ff;
+  }
+
+  /* Cabinet section tabs: an even grid so every label (incl. "Поддержка")
+     always fits — 6 across on desktop, 3×2 on phones. No horizontal scroll. */
+  .tabs.tabs-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 20px;
+  }
+  .tabs.tabs-grid .tab {
+    min-width: 0;
+    text-align: center;
+    padding-inline: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 760px) {
+    .tabs.tabs-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-radius: 18px;
+    }
+    .tabs.tabs-grid .tab {
+      padding: 0.6rem 0.4rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
   }
 
   /* Small label text */
   .label {
     font-size: 0.65rem;
-    letter-spacing: 0.2em;
+    font-weight: 600;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: #958ea5;
   }
 
-  /* Entrance */
+  /* Entrance (short, so section switches feel instant) */
   .fade-up {
-    animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .fade-in {
-    animation: fadeIn 0.6s ease both;
+    animation: fadeIn 0.45s ease both;
   }
-  .delay-100 { animation-delay: 0.08s; }
-  .delay-200 { animation-delay: 0.16s; }
+  .delay-100 { animation-delay: 0.06s; }
+  .delay-200 { animation-delay: 0.12s; }
 
   @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
   }
-
   .pop-in {
     animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -201,16 +268,24 @@
     from { opacity: 0; transform: scale(0.97) translateY(8px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
   }
+
+  /* Brand mark (logo image) — one size everywhere; the landing preview
+     sizes its own copy down via a more specific rule in home.css. */
+  .anomea-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    overflow: hidden;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 10px rgba(124, 92, 255, 0.35));
+  }
 }
 
 /* ───────── Forum: small, calm motion ───────── */
 @keyframes forumRise {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
-}
-@keyframes forumShimmer {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
 }
 @keyframes forumBreathe {
   0%, 100% { transform: scale(1); opacity: 0.8; }
@@ -222,27 +297,19 @@
 }
 
 .forum-rise {
-  animation: forumRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: forumRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: var(--d, 0ms);
-}
-.forum-title {
-  background: linear-gradient(100deg, #f5f2fb 0%, #b8a2ff 35%, #a9d8c0 55%, #f5f2fb 80%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-
 }
 .forum-rule {
   transform-origin: left center;
-  animation: forumUnderline 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 0.25s;
+  animation: forumUnderline 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.2s;
 }
 .forum-dot {
   animation: forumBreathe 2.6s ease-in-out infinite;
 }
 .forum-card {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease, box-shadow 0.45s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
 }
 .forum-card:hover {
   transform: translateY(-3px);
@@ -268,7 +335,7 @@
 .forum-composer {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+  transition: grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
   opacity: 0;
 }
 .forum-composer[data-open="true"] {
@@ -280,22 +347,37 @@
   min-height: 0;
 }
 .forum-avatar {
-  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 .forum-card:hover .forum-avatar {
   border-color: rgba(184, 162, 255, 0.35);
   box-shadow: 0 0 0 4px rgba(184, 162, 255, 0.08);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .forum-rise, .forum-title, .forum-rule, .forum-dot { animation: none; }
-  .forum-card, .forum-btn, .forum-composer, .forum-avatar, .forum-arrow { transition: none; }
-  .forum-card:hover, .forum-btn:hover { transform: none; }
+/* Forum list rows */
+.forum-row {
+  transition: background-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.forum-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+  transform: translateX(2px);
+}
+.forum-row[data-active="true"] {
+  background: linear-gradient(105deg, rgba(160, 134, 255, 0.14), rgba(160, 134, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(184, 162, 255, 0.25);
+}
+.forum-row .forum-icon {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+.forum-row:hover .forum-icon,
+.forum-row[data-active="true"] .forum-icon {
+  transform: scale(1.06);
+  background: rgba(184, 162, 255, 0.12);
 }
 
 /* ───────── Download loader ───────── */
 .dl-btn {
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease, background-color 0.5s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, background-color 0.4s ease;
 }
 .dl-btn:not(:disabled):hover {
   transform: translateY(-1px);
@@ -312,7 +394,7 @@
   inset: 0 auto 0 0;
   z-index: 0;
   background: linear-gradient(90deg, rgba(17, 17, 16, 0.12), rgba(17, 17, 16, 0.02));
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: inherit;
 }
 .dl-indeterminate {
@@ -338,7 +420,7 @@
 }
 .dl-label {
   display: inline-block;
-  animation: dlLabel 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dlLabel 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes dlLabel {
   from { opacity: 0; transform: translateY(6px); }
@@ -378,206 +460,25 @@
   75% { transform: translateX(4px); }
 }
 
-/* ───────── Softer global motion ───────── */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.fade-up,
-.fade-in {
-  animation-duration: 0.9s;
-}
-.fade-up { animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-.delay-100 { animation-delay: 0.12s; }
-.delay-200 { animation-delay: 0.24s; }
-.card {
-  transition: border-color 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
-}
-.tab {
-  transition: color 0.3s ease, background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.btn {
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.45s ease;
-}
-.btn:not(:disabled):active {
-  transform: scale(0.98);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .dl-fill, .dl-indeterminate, .dl-spinner, .dl-label, .dl-arrow, .dl-check, .dl-done, .dl-error { animation: none; }
+  .forum-rise, .forum-rule, .forum-dot,
+  .dl-indeterminate, .dl-spinner, .dl-label, .dl-arrow, .dl-done, .dl-error {
+    animation: none;
+  }
   .dl-check { stroke-dashoffset: 0; }
-  .dl-btn, .card, .btn { transition: none; }
-}
-
-/* ───────── Cabinet & forum: match the landing look ───────── */
-body {
-  background:
-    radial-gradient(ellipse at 8% 0%, rgba(124, 92, 255, 0.1), transparent 42%),
-    radial-gradient(ellipse at 100% 100%, rgba(154, 130, 255, 0.07), transparent 40%),
-    linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
-  min-height: 100vh;
-}
-h1, h2, h3 {
-  letter-spacing: -0.035em;
-  font-weight: 650;
-}
-.anomea-mark {
-  width: 26px;
-  height: 23px;
-  color: #b8a2ff;
-  filter: drop-shadow(0 0 12px rgba(159, 132, 255, 0.55));
-  flex-shrink: 0;
-}
-.card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.6);
-}
-.card-quiet {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 18px;
-}
-.field {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 13px;
-  color: #f5f2fb;
-}
-.field::placeholder {
-  color: #837b96;
-}
-.field:focus {
-  border-color: rgba(184, 162, 255, 0.6);
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 0 0 3px rgba(184, 162, 255, 0.09);
-}
-.btn {
-  border-radius: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.btn-primary {
-  background: linear-gradient(105deg, #a086ff, #c1aaff);
-  color: #14101f;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  border: 1px solid rgba(217, 204, 255, 0.3);
-  box-shadow: 0 12px 28px -15px #a086ff;
-}
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(105deg, #b29bff, #d5c5ff);
-  box-shadow: 0 14px 34px -12px #a086ff;
-  transform: translateY(-2px);
-}
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
-}
-.btn-ghost {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.02);
-  color: #b9b1c9;
-}
-.btn-ghost:hover:not(:disabled) {
-  border-color: rgba(184, 162, 255, 0.4);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
-}
-.btn-sand {
-  background: rgba(184, 162, 255, 0.12);
-  color: #d9ccff;
-  border: 1px solid rgba(184, 162, 255, 0.3);
-}
-.tabs {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-.tab {
-  font-weight: 600;
-}
-.tab[data-active="true"] {
-  background: linear-gradient(105deg, #a086ff, #c1aaff);
-  color: #14101f;
-  box-shadow: 0 8px 20px -12px #a086ff;
-}
-.label {
-  letter-spacing: 0.16em;
-  color: #958ea5;
-}
-
-/* ───────── Forum list rows ───────── */
-.forum-row {
-  transition: background-color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.forum-row:hover {
-  background: rgba(255, 255, 255, 0.03);
-  transform: translateX(2px);
-}
-.forum-row[data-active="true"] {
-  background: linear-gradient(105deg, rgba(160, 134, 255, 0.14), rgba(160, 134, 255, 0.03));
-  box-shadow: inset 0 0 0 1px rgba(184, 162, 255, 0.25);
-}
-.forum-row .forum-icon {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
-}
-.forum-row:hover .forum-icon,
-.forum-row[data-active="true"] .forum-icon {
-  transform: scale(1.06);
-  background: rgba(184, 162, 255, 0.12);
-}
-.line-clamp-1 {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-}
-@media (prefers-reduced-motion: reduce) {
-  .forum-row, .forum-row .forum-icon { transition: none; }
-  .forum-row:hover { transform: none; }
-}
-
-/* Logo image, used in cabinet header and landing */
-.anomea-mark {
-  width: 30px;
-  height: 30px;
-  filter: drop-shadow(0 6px 14px rgba(70, 120, 255, 0.35));
-  flex-shrink: 0;
-}
-
-/* Full-page background, so long pages never show white */
-html {
-  background: #0c0b10;
-}
-
-/* Smaller, wrapping section tabs on phones */
-@media (max-width: 720px) {
-  .tab {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.7rem;
+  .forum-card, .forum-btn, .forum-composer, .forum-avatar, .forum-arrow, .forum-row, .forum-row .forum-icon,
+  .dl-btn, .card, .btn {
+    transition: none;
   }
-}
-/* Logo: slightly larger in headers */
-.anomea-mark {
-  width: 34px;
-  height: 34px;
+  .forum-card:hover, .forum-btn:hover, .forum-row:hover { transform: none; }
+  html { scroll-behavior: auto; }
 }
 
-/* Logo tile: rounded so the PNG background reads as part of the design */
-.anomea-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  overflow: hidden;
-}
-/* Section tabs: one scrollable row on phones, no uneven wrapping */
+/* iOS Safari auto-zooms when a focused input's font-size is under 16px,
+   which looks like a laggy jump. Keep fields at 16px on small screens.
+   (Unlayered on purpose: it must win over Tailwind text-sm utilities.) */
 @media (max-width: 720px) {
-  .tabs {
-    flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    overflow-x: auto;
-    scrollbar-width: none;
+  input, textarea, select {
+    font-size: 16px;
   }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs > * { flex-shrink: 0; }
 }
