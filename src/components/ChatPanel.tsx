@@ -14,6 +14,7 @@ interface ChatMessage {
   authorAvatar: string | null;
   authorAvatarFrame?: string;
   authorNickGlow?: boolean;
+  authorNickStyle?: string;
   authorStatus?: string;
   authorNickColor: string;
   authorBadges: BadgeLike[];
@@ -179,7 +180,9 @@ export default function ChatPanel() {
                   {m.authorUsername ? (
                     <Link
                       href={`/profile/${encodeURIComponent(m.authorUsername)}`}
-                      className="text-[13px] font-semibold hover:underline"
+                      className={`text-[13px] font-semibold hover:underline ${
+                        m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : ""
+                      }`}
                       style={{
                         color: m.authorNickColor || "#d9ccff",
                         textShadow: m.authorNickGlow && m.authorNickColor ? `0 0 12px ${m.authorNickColor}` : undefined,

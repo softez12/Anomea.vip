@@ -54,6 +54,40 @@
       linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
   }
 
+  /* Background flavours (Settings → siteBg), applied via <html data-bg>. */
+  html[data-bg="plain"] body::before {
+    background: linear-gradient(160deg, #0b0a0f 0%, #100e16 55%, #0a0910 100%);
+  }
+  html[data-bg="grid"] body::before {
+    background:
+      linear-gradient(rgba(245, 242, 251, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245, 242, 251, 0.05) 1px, transparent 1px),
+      radial-gradient(ellipse at 50% 0%, rgba(124, 92, 255, 0.12), transparent 55%),
+      linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
+    background-size: 44px 44px, 44px 44px, auto, auto;
+  }
+  html[data-bg="stars"] body::before {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.8), transparent 60%),
+      radial-gradient(1px 1px at 32% 8%, rgba(255,255,255,0.6), transparent 60%),
+      radial-gradient(2px 2px at 58% 22%, rgba(255,255,255,0.7), transparent 60%),
+      radial-gradient(1px 1px at 74% 12%, rgba(255,255,255,0.55), transparent 60%),
+      radial-gradient(1.5px 1.5px at 88% 30%, rgba(255,255,255,0.75), transparent 60%),
+      radial-gradient(1px 1px at 22% 38%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(1px 1px at 45% 45%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(1.5px 1.5px at 66% 52%, rgba(255,255,255,0.6), transparent 60%),
+      radial-gradient(1px 1px at 8% 62%, rgba(255,255,255,0.55), transparent 60%),
+      radial-gradient(1px 1px at 92% 68%, rgba(255,255,255,0.6), transparent 60%),
+      radial-gradient(ellipse at 50% -10%, rgba(124, 92, 255, 0.14), transparent 55%),
+      linear-gradient(160deg, #08070d 0%, #100d1a 55%, #07060b 100%);
+  }
+
+  /* Heading font flavour (Settings → fontStyle). */
+  html.font-clean h1, html.font-clean h2, html.font-clean h3, html.font-clean .font-display {
+    font-family: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
   h1, h2, h3 {
     font-family: "Unbounded Variable", "Manrope Variable", sans-serif;
     letter-spacing: -0.01em;

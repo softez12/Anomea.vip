@@ -7,6 +7,10 @@ import BadgeIcon, { type BadgeLike } from "./BadgeIcon";
 import {
   PROFILE_STYLES,
   THEME_PRESETS,
+  SITE_BGS,
+  PET_SKINS,
+  NICK_STYLES,
+  FONT_STYLES,
   styleGradient,
   applyAppearance,
   type Weather,
@@ -29,6 +33,9 @@ const AVATAR_FRAME_OPTIONS = [
   { id: "gold", label: "Золото" },
   { id: "neon", label: "Неон" },
   { id: "rainbow", label: "Радуга" },
+  { id: "ice", label: "Лёд" },
+  { id: "fire", label: "Огонь" },
+  { id: "crystal", label: "Кристалл" },
 ];
 
 const SOCIAL_KEYS = { tg: "tgLink", youtube: "youtubeLink", discord: "discordLink", vk: "vkLink" } as const;
@@ -179,6 +186,10 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         weatherIntensity: json.profile.weatherIntensity,
         petSize: json.profile.petSize,
         animationsOff: json.profile.animationsOff,
+        siteBg: json.profile.siteBg,
+        petSkin: json.profile.petSkin,
+        cursorGlow: json.profile.cursorGlow,
+        fontStyle: json.profile.fontStyle,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -226,6 +237,10 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       weatherIntensity: merged.weatherIntensity,
       petSize: merged.petSize,
       animationsOff: merged.animationsOff,
+      siteBg: merged.siteBg,
+      petSkin: merged.petSkin,
+      cursorGlow: merged.cursorGlow,
+      fontStyle: merged.fontStyle,
     });
   };
 
@@ -274,7 +289,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h2
-              className="text-2xl font-semibold tracking-[-0.03em]"
+              className={`text-2xl font-semibold tracking-[-0.03em] ${
+                profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : ""
+              }`}
               style={{
                 color: profile.nickColor || "#f5f2fb",
                 textShadow: profile.nickGlow && profile.nickColor ? `0 0 20px ${profile.nickColor}` : undefined,
@@ -483,6 +500,23 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
           </div>
           <Switch label="Свечение ника" on={profile.nickGlow} onToggle={() => patchLocal({ nickGlow: !profile.nickGlow })} />
         </div>
+        <div className="mt-6">
+          <p className="label mb-2.5 block">Стиль ника</p>
+          <div className="flex flex-wrap gap-2">
+            {NICK_STYLES.map((ns) => (
+              <button
+                key={ns.id}
+                type="button"
+                onClick={() => { patchLocal({ nickStyle: ns.id }); save({ nickStyle: ns.id }, true); }}
+                className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                  profile.nickStyle === ns.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                } ${ns.id === "italic" ? "italic" : ns.id === "upper" ? "uppercase" : ns.id === "under" ? "underline underline-offset-4" : ""}`}
+              >
+                {ns.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* ─── Site appearance ─── */}
@@ -516,6 +550,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                   { id: "none", label: "Нет погоды" },
                   { id: "snow", label: "❄️ Снег" },
                   { id: "rain", label: "🌧️ Дождь" },
+                  { id: "stars", label: "⭐ Звёзды" },
                 ] as { id: Weather; label: string }[]
               ).map((w) => (
                 <button
@@ -542,6 +577,80 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             </div>
             <Switch label="Пет за курсором" on={profile.petEnabled} onToggle={togglePet} />
           </div>
+        </div>
+
+        <div className="mt-7 grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="label mb-2.5 block">Фон сайта</p>
+            <div className="flex flex-wrap gap-2">
+              {SITE_BGS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => { applyInstant({ siteBg: b.id }); save({ siteBg: b.id }, true); }}
+                  className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                    profile.siteBg === b.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="label mb-2.5 block">Шрифт заголовков</p>
+            <div className="flex flex-wrap gap-2">
+              {FONT_STYLES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => { applyInstant({ fontStyle: f.id }); save({ fontStyle: f.id }, true); }}
+                  className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                    profile.fontStyle === f.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  } ${f.id === "unbounded" ? "font-semibold" : ""}`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-7">
+          <p className="label mb-2.5 block">Скин пета</p>
+          <div className="flex flex-wrap gap-3">
+            {PET_SKINS.map((skin) => (
+              <button
+                key={skin.id}
+                type="button"
+                onClick={() => { applyInstant({ petSkin: skin.id }); save({ petSkin: skin.id }, true); }}
+                className={`group flex flex-col items-center gap-1.5 rounded-2xl border p-3 transition-all ${
+                  profile.petSkin === skin.id ? "border-white/40 bg-white/[0.07]" : "border-white/10 hover:border-white/25"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/features/pet.jpg" alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover transition-transform group-hover:scale-110" style={{ filter: skin.filter }} />
+                <span className={`text-[11px] ${profile.petSkin === skin.id ? "text-white" : "text-[#958ea5]"}`}>{skin.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-[#837b96]">Вид лягушки за курсором (работает, когда пет включён выше)</p>
+        </div>
+
+        <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[#f5f2fb]">Свечение за курсором</p>
+            <p className="text-[11px] text-[#837b96]">Мягкий ореол цвета темы следует за мышкой по всему сайту</p>
+          </div>
+          <Switch
+            label="Свечение за курсором"
+            on={profile.cursorGlow}
+            onToggle={() => {
+              const cursorGlow = !profile.cursorGlow;
+              applyInstant({ cursorGlow });
+              save({ cursorGlow }, true);
+            }}
+          />
         </div>
 
         <div className="mt-7 grid gap-6 md:grid-cols-2">
@@ -623,6 +732,11 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               weatherIntensity: profile.weatherIntensity,
               petSize: profile.petSize,
               animationsOff: profile.animationsOff,
+              siteBg: profile.siteBg,
+              petSkin: profile.petSkin,
+              nickStyle: profile.nickStyle,
+              cursorGlow: profile.cursorGlow,
+              fontStyle: profile.fontStyle,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

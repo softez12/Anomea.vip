@@ -43,13 +43,14 @@ const FOODS = ["🍰", "🍓", "🍩", "🪰", "🍬"];
  *    TikTok-style meme sign before coming back.
  * One rAF loop drives everything on refs; only bubble text is React state.
  */
-export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; size?: number }) {
+export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled: boolean; size?: number; skinFilter?: string }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
   const foodRef = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
+  const [bubbleAlign, setBubbleAlign] = useState<"center" | "left" | "right">("center");
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -88,13 +89,16 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
     let foodUntil = 0, foodDX = 0, foodDY = 0;
     let wanderUntil = 0, wanderX = 0, wanderY = 0, wanderAt = 0;
     let excursionUntil = 0, excursionX = 0, excursionY = 0;
-    let excursionAt = now0 + 7000 + Math.random() * 23000;
-    let memeAt = now0 + 5000;
+    let excursionAt = now0 + 3000 + Math.random() * 2000;
+    let excursionBubbleAt = 0;
+    let pendingMeme = "";
+    let memeAt = now0 + 4000;
     let bubbleUntil = 0;
     let memeIdx = 0, tiktokIdx = 0;
 
-    const say = (text: string, ms: number) => {
+    const say = (text: string, ms: number, align: "center" | "left" | "right" = "center") => {
       setBubble(text);
+      setBubbleAlign(align);
       bubbleUntil = performance.now() + ms;
     };
     const hide = (el: HTMLDivElement | null) => { if (el) el.style.opacity = "0"; };
@@ -110,12 +114,13 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
 
     const excursion = (now: number) => {
       const leftEdge = Math.random() < 0.5;
-      excursionX = leftEdge ? 8 : Math.max(8, window.innerWidth - 72);
-      excursionY = 90 + Math.random() * Math.max(80, window.innerHeight - 220);
-      excursionUntil = now + 3000;
-      const meme = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
+      excursionX = leftEdge ? 72 : Math.max(72, window.innerWidth - 160);
+      excursionY = 110 + Math.random() * Math.max(80, window.innerHeight - 260);
+      excursionUntil = now + 4300;
+      pendingMeme = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
       tiktokIdx++;
-      say(meme, 3200);
+      // The sign goes up once the pet has actually arrived at the edge.
+      excursionBubbleAt = now + 1000;
     };
 
     const feedAt = (cx: number, cy: number, now: number) => {
@@ -169,9 +174,13 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
       if (!reduced && now >= fleeUntil && distToCursor < 64 && mouseSpeed > 700) {
         fleeFrom(tx, ty, now);
       }
-      if (!reduced && now >= excursionAt && now >= fleeUntil && now >= foodUntil) {
+      if (!reduced && now >= excursionAt && now >= excursionUntil && now >= fleeUntil && now >= foodUntil) {
         excursion(now);
-        excursionAt = now + 7000 + Math.random() * 23000;
+        excursionAt = now + 5000 + Math.random() * 7000;
+      }
+      if (excursionBubbleAt && now >= excursionBubbleAt) {
+        excursionBubbleAt = 0;
+        say(`🎬 ${pendingMeme}`, 3400, excursionX < window.innerWidth / 2 ? "left" : "right");
       }
       if (!reduced && now >= zoomAt && now >= excursionUntil && now >= foodUntil) {
         zoomX = 60 + Math.random() * Math.max(120, window.innerWidth - 160);
@@ -192,7 +201,7 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
       let gy = ty + 14;
       let follow = 0.13;
       if (now < excursionUntil) {
-        gx = excursionX; gy = excursionY; follow = 0.17;
+        gx = excursionX; gy = excursionY; follow = 0.2;
       } else if (now < foodUntil) {
         gx = x + foodDX; gy = y + foodDY; follow = 0.24;
       } else if (now < fleeUntil) {
@@ -260,7 +269,7 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
       if (!reduced && now >= memeAt && now >= excursionUntil) {
         memeIdx = (memeIdx + 1) % MEMES.length;
         say(MEMES[memeIdx], 3000);
-        memeAt = now + 8000 + Math.random() * 8000;
+        memeAt = now + 5000 + Math.random() * 4000;
       }
       if (bubbleUntil && now >= bubbleUntil) {
         bubbleUntil = 0;
@@ -293,8 +302,10 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
       style={{ willChange: "transform" }}
     >
       <div
-        className={`absolute bottom-full left-1/2 mb-1 max-w-[240px] -translate-x-1/2 whitespace-nowrap rounded-2xl rounded-bl-sm border border-white/15 bg-[#17141f]/95 px-3 py-1.5 text-center text-[11px] font-semibold text-white shadow-xl transition-all duration-300 ${
-          bubble ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+        className={`absolute bottom-full mb-1.5 max-w-[320px] rounded-2xl border border-white/20 bg-[#17141f]/95 px-4 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-2xl transition-all duration-300 ${
+          bubbleAlign === "left" ? "left-0 rounded-bl-sm" : bubbleAlign === "right" ? "right-0 rounded-br-sm" : "left-1/2 -translate-x-1/2 rounded-bl-sm"
+        } ${
+          bubble ? "translate-y-0 scale-100 opacity-100" : "translate-y-1 scale-75 opacity-0"
         }`}
       >
         {bubble || "·"}
@@ -313,7 +324,7 @@ export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; si
           alt=""
           width={size}
           height={size}
-          style={{ width: size, height: size }}
+          style={{ width: size, height: size, filter: skinFilter }}
           className="rounded-full border-2 border-white/30 object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
           draggable={false}
         />

@@ -1,7 +1,7 @@
 import { asc, eq, ilike } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { profileMessages, profiles, users, type Profile } from "@/db/schema";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS } from "@/lib/appearance";
 import { getUserRoles, displayRoles } from "@/lib/roles";
 import { getUserBadges, getBadgesForUsers, type OwnedBadge } from "@/lib/achievements";
 import { isOwner, type JWTPayload as _JWT } from "@/lib/auth";
@@ -23,6 +23,11 @@ export interface ProfileData {
   weatherIntensity: number;
   petSize: number;
   animationsOff: boolean;
+  siteBg: string;
+  petSkin: string;
+  nickStyle: string;
+  cursorGlow: boolean;
+  fontStyle: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
   style: string;
@@ -48,6 +53,11 @@ export const DEFAULT_PROFILE: ProfileData = {
   weatherIntensity: 100,
   petSize: 56,
   animationsOff: false,
+  siteBg: "glow",
+  petSkin: "classic",
+  nickStyle: "default",
+  cursorGlow: false,
+  fontStyle: "unbounded",
   avatarUrl: null,
   bannerUrl: null,
   style: "default",
@@ -75,6 +85,11 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     weatherIntensity: typeof row.weatherIntensity === "number" ? Math.min(150, Math.max(30, row.weatherIntensity)) : 100,
     petSize: typeof row.petSize === "number" ? Math.min(96, Math.max(36, row.petSize)) : 56,
     animationsOff: Boolean(row.animationsOff),
+    siteBg: SITE_BG_IDS.includes(row.siteBg as (typeof SITE_BG_IDS)[number]) ? row.siteBg : "glow",
+    petSkin: PET_SKIN_IDS.includes(row.petSkin as (typeof PET_SKIN_IDS)[number]) ? row.petSkin : "classic",
+    nickStyle: NICK_STYLE_IDS.includes(row.nickStyle as (typeof NICK_STYLE_IDS)[number]) ? row.nickStyle : "default",
+    cursorGlow: Boolean(row.cursorGlow),
+    fontStyle: FONT_STYLE_IDS.includes(row.fontStyle as (typeof FONT_STYLE_IDS)[number]) ? row.fontStyle : "unbounded",
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
     style: PROFILE_STYLE_IDS.includes(row.style) ? row.style : "default",
@@ -107,6 +122,11 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.weatherIntensity !== undefined) values.weatherIntensity = patch.weatherIntensity;
   if (patch.petSize !== undefined) values.petSize = patch.petSize;
   if (patch.animationsOff !== undefined) values.animationsOff = patch.animationsOff;
+  if (patch.siteBg !== undefined) values.siteBg = patch.siteBg;
+  if (patch.petSkin !== undefined) values.petSkin = patch.petSkin;
+  if (patch.nickStyle !== undefined) values.nickStyle = patch.nickStyle;
+  if (patch.cursorGlow !== undefined) values.cursorGlow = patch.cursorGlow;
+  if (patch.fontStyle !== undefined) values.fontStyle = patch.fontStyle;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;
@@ -124,7 +144,7 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
 
 /* ───────── validation helpers (shared by profile routes) ───────── */
 
-export const AVATAR_FRAMES = ["none", "gradient", "gold", "neon", "rainbow"] as const;
+export const AVATAR_FRAMES = ["none", "gradient", "gold", "neon", "rainbow", "ice", "fire", "crystal"] as const;
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 export const MAX_IMAGE_CHARS = 400_000; // compressed jpeg data URL budget
@@ -178,6 +198,7 @@ export interface WallMessage {
   authorAvatar: string | null;
   authorAvatarFrame: string;
   authorNickGlow: boolean;
+  authorNickStyle: string;
   authorStatus: string;
   authorNickColor: string;
   authorBadges: OwnedBadge[];
@@ -196,6 +217,7 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
       authorAvatar: profiles.avatarUrl,
       authorAvatarFrame: profiles.avatarFrame,
       authorNickGlow: profiles.nickGlow,
+      authorNickStyle: profiles.nickStyle,
       authorStatus: profiles.statusText,
       authorNickColor: profiles.nickColor,
     })
@@ -216,6 +238,7 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
     authorAvatar: r.authorAvatar,
     authorAvatarFrame: r.authorAvatarFrame || "none",
     authorNickGlow: Boolean(r.authorNickGlow),
+    authorNickStyle: r.authorNickStyle || "default",
     authorStatus: r.authorStatus || "",
     authorNickColor: r.authorNickColor || "",
     authorBadges: (r.authorId && badgeMap.get(r.authorId)) || [],

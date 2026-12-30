@@ -22,6 +22,25 @@
   background: radial-gradient(circle, rgba(154, 130, 255, 0.14), transparent 64%);
   pointer-events: none;
 }
+/* Slow aurora drift behind everything. */
+.landing::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 1100px;
+  height: 1100px;
+  bottom: -560px;
+  left: -320px;
+  background:
+    radial-gradient(circle at 35% 40%, rgba(125, 211, 252, 0.10), transparent 55%),
+    radial-gradient(circle at 65% 60%, rgba(244, 114, 182, 0.08), transparent 55%);
+  pointer-events: none;
+  animation: auroraDrift 16s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(90px, -50px, 0) scale(1.12); }
+}
 .landing header, .landing footer, .landing main {
   width: min(1280px, 100%);
   margin-inline: auto;
@@ -92,7 +111,21 @@
   font-weight: 710;
   color: #f5f2fb;
 }
-.landing h1 span { color: var(--acid); margin-left: 0.05em; letter-spacing: -0.055em; }
+.landing h1 span {
+  margin-left: 0.05em;
+  letter-spacing: -0.055em;
+  background: linear-gradient(100deg, #a086ff 0%, #7dd3fc 38%, #f472b6 72%, #a086ff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: h1Shimmer 7s linear infinite;
+  filter: drop-shadow(0 0 18px rgba(160, 134, 255, 0.35));
+}
+@keyframes h1Shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 220% 50%; }
+}
 .landing main section > .fade-in > h2 { font-size: 21px; font-weight: 680; letter-spacing: -0.025em; }
 .landing main section > .fade-in > p { color: #958ea5; font-size: 12.5px; }
 .landing .field {
@@ -161,7 +194,7 @@
   border-radius: 21px;
   color: #c1bcd0;
   background: linear-gradient(120deg, #33303d48, #14131a40);
-  box-shadow: 0 26px 60px -20px #000c, inset 0 1px 0 #ffffff14;
+  box-shadow: 0 26px 60px -20px #000c, 0 0 70px -18px rgba(142, 110, 255, 0.45), inset 0 1px 0 #ffffff14;
   transform: rotate(-12deg) rotateY(-20deg) rotateX(6deg) skewY(-2deg);
   transform-origin: 49% 47%;
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 47%, #0009 70%, #0000 100%);
@@ -257,7 +290,7 @@
   .landing .fade-in > button:not(.btn) { padding-block: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preview, .landing .fade-in > p[class*="c48b80"] { animation: none; }
+  .preview, .landing .fade-in > p[class*="c48b80"], .landing::after, .landing h1 span { animation: none; }
   .landing .fade-in { animation: none; }
   .landing .btn { transition: none; }
 }

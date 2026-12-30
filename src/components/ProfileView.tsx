@@ -111,7 +111,9 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1
-                    className="text-3xl font-semibold tracking-[-0.03em]"
+                    className={`text-3xl font-semibold tracking-[-0.03em] ${
+                      profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : ""
+                    }`}
                     style={{
                       color: profile.nickColor || "#f5f2fb",
                       textShadow: profile.nickGlow && profile.nickColor ? `0 0 22px ${profile.nickColor}` : undefined,
@@ -230,7 +232,9 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                       {m.authorUsername && (
                         <Link
                           href={`/profile/${encodeURIComponent(m.authorUsername)}`}
-                          className="text-sm font-semibold hover:underline"
+                          className={`text-sm font-semibold hover:underline ${
+                            m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : ""
+                          }`}
                           style={{
                             color: m.authorNickColor || "#d9ccff",
                             textShadow: m.authorNickGlow && m.authorNickColor ? `0 0 12px ${m.authorNickColor}` : undefined,

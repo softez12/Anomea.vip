@@ -12,7 +12,7 @@ import {
   cleanText,
   type ProfileData,
 } from "@/lib/profile";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS } from "@/lib/appearance";
 import { evaluateAchievements, getUserBadges } from "@/lib/achievements";
 
 /** GET — my extended profile + site preferences + earned badges. */
@@ -76,6 +76,11 @@ export async function PATCH(req: NextRequest) {
     patch.petSize = Math.min(96, Math.max(36, Math.floor(body.petSize)));
   }
   if (typeof body.animationsOff === "boolean") patch.animationsOff = body.animationsOff;
+  if (typeof body.siteBg === "string" && (SITE_BG_IDS as readonly string[]).includes(body.siteBg)) patch.siteBg = body.siteBg;
+  if (typeof body.petSkin === "string" && (PET_SKIN_IDS as readonly string[]).includes(body.petSkin)) patch.petSkin = body.petSkin;
+  if (typeof body.nickStyle === "string" && (NICK_STYLE_IDS as readonly string[]).includes(body.nickStyle)) patch.nickStyle = body.nickStyle;
+  if (typeof body.cursorGlow === "boolean") patch.cursorGlow = body.cursorGlow;
+  if (typeof body.fontStyle === "string" && (FONT_STYLE_IDS as readonly string[]).includes(body.fontStyle)) patch.fontStyle = body.fontStyle;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

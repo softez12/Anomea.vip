@@ -17,6 +17,8 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "winter", label: "Зима", acc1: "#38bdf8", acc2: "#7dd3fc" },
   { id: "rose", label: "Роза", acc1: "#fb7185", acc2: "#fda4af" },
   { id: "ocean", label: "Океан", acc1: "#22d3ee", acc2: "#67e8f9" },
+  { id: "sunset", label: "Закат", acc1: "#fb923c", acc2: "#f472b6" },
+  { id: "toxic", label: "Токсик", acc1: "#a3e635", acc2: "#34d399" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);
@@ -62,6 +64,16 @@ export const PROFILE_STYLES: ProfileStyle[] = [
     label: "Осень",
     gradient: "linear-gradient(115deg, #3b0a0a 0%, #9a3412 50%, #b45309 100%)",
   },
+  {
+    id: "midnight",
+    label: "Полночь",
+    gradient: "linear-gradient(115deg, #020617 0%, #1e1b4b 48%, #0f172a 100%)",
+  },
+  {
+    id: "candy",
+    label: "Конфета",
+    gradient: "linear-gradient(115deg, #831843 0%, #db2777 48%, #f9a8d4 100%)",
+  },
 ];
 
 export const PROFILE_STYLE_IDS = PROFILE_STYLES.map((s) => s.id);
@@ -70,8 +82,46 @@ export function styleGradient(id: string): string {
   return (PROFILE_STYLES.find((s) => s.id === id) || PROFILE_STYLES[0]).gradient;
 }
 
-export const WEATHERS = ["none", "snow", "rain"] as const;
+export const WEATHERS = ["none", "snow", "rain", "stars"] as const;
 export type Weather = (typeof WEATHERS)[number];
+
+/** Page background flavours (see html[data-bg] rules in globals.css). */
+export const SITE_BGS = [
+  { id: "glow", label: "Свечение" },
+  { id: "grid", label: "Сетка" },
+  { id: "stars", label: "Звёзды" },
+  { id: "plain", label: "Чистый" },
+] as const;
+export const SITE_BG_IDS = SITE_BGS.map((b) => b.id);
+
+/** Pet skins = CSS filters over the frog photo. */
+export const PET_SKINS = [
+  { id: "classic", label: "Классика", filter: "none" },
+  { id: "neon", label: "Неон", filter: "hue-rotate(95deg) saturate(1.7)" },
+  { id: "sunset", label: "Закат", filter: "sepia(0.45) hue-rotate(-28deg) saturate(1.45)" },
+  { id: "mono", label: "Монохром", filter: "grayscale(1) contrast(1.12)" },
+  { id: "candy", label: "Конфета", filter: "hue-rotate(205deg) saturate(1.5)" },
+] as const;
+export const PET_SKIN_IDS = PET_SKINS.map((s) => s.id);
+export function petSkinFilter(id: string): string {
+  return (PET_SKINS.find((s) => s.id === id) || PET_SKINS[0]).filter;
+}
+
+/** Nick decorations shown in profile/chat/wall. */
+export const NICK_STYLES = [
+  { id: "default", label: "Обычный" },
+  { id: "italic", label: "Курсив" },
+  { id: "upper", label: "Заглавные" },
+  { id: "under", label: "Подчёркнутый" },
+] as const;
+export const NICK_STYLE_IDS = NICK_STYLES.map((s) => s.id);
+
+/** Heading font flavour. */
+export const FONT_STYLES = [
+  { id: "unbounded", label: "Unbounded" },
+  { id: "clean", label: "Чистый" },
+] as const;
+export const FONT_STYLE_IDS = FONT_STYLES.map((f) => f.id);
 
 /** Site-wide preferences applied by the cabinet shell. */
 export interface SitePrefs {
@@ -81,6 +131,10 @@ export interface SitePrefs {
   weatherIntensity: number;
   petSize: number;
   animationsOff: boolean;
+  siteBg: string;
+  petSkin: string;
+  cursorGlow: boolean;
+  fontStyle: string;
 }
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
@@ -90,4 +144,8 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   weatherIntensity: 100,
   petSize: 56,
   animationsOff: false,
+  siteBg: "glow",
+  petSkin: "classic",
+  cursorGlow: false,
+  fontStyle: "unbounded",
 };

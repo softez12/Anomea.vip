@@ -28,8 +28,10 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
 
     interface Flake { x: number; y: number; r: number; vy: number; phase: number; sway: number; a: number }
     interface Drop { x: number; y: number; len: number; vy: number }
+    interface Star { x: number; y: number; r: number; phase: number; speed: number; big: boolean }
     let flakes: Flake[] = [];
     let drops: Drop[] = [];
+    let stars: Star[] = [];
 
     const resize = () => {
       w = window.innerWidth;
@@ -56,6 +58,15 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
         len: 10 + Math.random() * 10,
         vy: 270 + Math.random() * 150, // px per second — a soft drizzle
       }));
+      const starCount = Math.floor(Math.min(240, Math.floor(w / 6)) * scale);
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.6 + Math.random() * 1.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.4 + Math.random() * 1.3,
+        big: Math.random() < 0.08,
+      }));
     };
 
     const tick = (now: number) => {
@@ -75,6 +86,27 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (type === "stars") {
+        const t = now / 1000;
+        for (const st of stars) {
+          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+          ctx.globalAlpha = tw;
+          ctx.fillStyle = st.big ? "#dbeafe" : "#ffffff";
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.big ? st.r * 1.8 : st.r, 0, Math.PI * 2);
+          ctx.fill();
+          if (st.big) {
+            // tiny four-point sparkle on the brightest stars
+            ctx.strokeStyle = "rgba(219,234,254,0.5)";
+            ctx.lineWidth = 1;
+            const L = st.r * 4 * tw;
+            ctx.beginPath();
+            ctx.moveTo(st.x - L, st.y); ctx.lineTo(st.x + L, st.y);
+            ctx.moveTo(st.x, st.y - L); ctx.lineTo(st.x, st.y + L);
+            ctx.stroke();
+          }
         }
         ctx.globalAlpha = 1;
       } else {

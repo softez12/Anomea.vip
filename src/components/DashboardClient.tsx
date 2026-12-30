@@ -11,8 +11,9 @@ import SupportSection from "./SupportSection";
 import ProfileEditor from "./ProfileEditor";
 import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
+import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -137,6 +138,10 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             weatherIntensity: prof.profile.weatherIntensity ?? 100,
             petSize: prof.profile.petSize ?? 56,
             animationsOff: Boolean(prof.profile.animationsOff),
+            siteBg: prof.profile.siteBg || "glow",
+            petSkin: prof.profile.petSkin || "classic",
+            cursorGlow: Boolean(prof.profile.cursorGlow),
+            fontStyle: prof.profile.fontStyle || "unbounded",
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -178,6 +183,14 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   useEffect(() => {
     document.documentElement.classList.toggle("no-motion", prefs.animationsOff);
   }, [prefs.animationsOff]);
+
+  useEffect(() => {
+    document.documentElement.dataset.bg = prefs.siteBg;
+  }, [prefs.siteBg]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
+  }, [prefs.fontStyle]);
 
   // Online time ticker for the "Времятель" quest: +60s a minute while visible.
   useEffect(() => {
@@ -584,7 +597,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       </footer>
 
       {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
-      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} />}
+      {prefs.cursorGlow && <CursorGlow />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} />}
 
       <BuySubscriptionModal
         open={buyOpen}
