@@ -175,6 +175,14 @@ const SCHEMA_DDL = `
     author_id UUID REFERENCES users(id),
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS support_tickets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    author_id UUID REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
   CREATE TABLE IF NOT EXISTS user_bans (
     user_id UUID PRIMARY KEY REFERENCES users(id),
     reason TEXT,

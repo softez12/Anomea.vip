@@ -87,8 +87,19 @@ export const userBans = pgTable("user_bans", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** Support tickets. Visible and manageable only by the owner and beta testers. */
+export const supportTickets = pgTable("support_tickets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("open"),
+  authorId: uuid("author_id").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
+export type SupportTicket = typeof supportTickets.$inferSelect;
