@@ -56,7 +56,12 @@ async function getPglite(): Promise<import("@electric-sql/pglite").PGlite> {
   const { mkdirSync, readFileSync } = require("fs");
   const { join } = require("path");
 
-  const dataDir = process.env.PGLITE_DATA_DIR || join(process.cwd(), ".data", "pglite");
+  // On Vercel the project directory is read-only; only /tmp is writable
+  // (ephemeral). For persistent data set DATABASE_URL instead.
+  const defaultDir = process.env.VERCEL
+    ? join("/tmp", "anomea-pglite")
+    : join(process.cwd(), ".data", "pglite");
+  const dataDir = process.env.PGLITE_DATA_DIR || defaultDir;
   mkdirSync(dataDir, { recursive: true });
   // A plain path makes PGLite auto-select its NodeFS filesystem adapter.
   // Under Next.js bundling, `import.meta.url` inside the package resolves to
