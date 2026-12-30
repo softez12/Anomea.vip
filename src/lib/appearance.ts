@@ -173,6 +173,34 @@ export const BANNER_FXS = [
 ] as const;
 export const BANNER_FX_IDS = BANNER_FXS.map((b) => b.id);
 
+/** Built-in background photo presets (public/bg/*.jpg). */
+export const BG_PRESETS = [
+  { id: "none", label: "Нет", url: "" },
+  { id: "nebula", label: "Туманность", url: "/bg/nebula.jpg" },
+  { id: "sunset", label: "Закат", url: "/bg/sunset.jpg" },
+  { id: "ocean", label: "Глубина", url: "/bg/ocean.jpg" },
+  { id: "city", label: "Неон-город", url: "/bg/city.jpg" },
+] as const;
+export const BG_PRESET_IDS = BG_PRESETS.map((b) => b.id);
+export function bgPresetUrl(id: string): string {
+  return (BG_PRESETS.find((b) => b.id === id) || BG_PRESETS[0]).url;
+}
+
+/** Banner image vertical position. */
+export const BANNER_POSITIONS = [
+  { id: "top", label: "Сверху" },
+  { id: "center", label: "Центр" },
+  { id: "bottom", label: "Снизу" },
+] as const;
+export const BANNER_POSITION_IDS = BANNER_POSITIONS.map((b) => b.id);
+
+/** Bio text alignment on the public profile. */
+export const BIO_ALIGNS = [
+  { id: "left", label: "Слева" },
+  { id: "center", label: "По центру" },
+] as const;
+export const BIO_ALIGN_IDS = BIO_ALIGNS.map((b) => b.id);
+
 /** Site-wide preferences applied by the cabinet shell. */
 export interface SitePrefs {
   theme: string;
@@ -193,6 +221,9 @@ export interface SitePrefs {
   cursorRing: boolean;
   petActive: boolean;
   glowIntensity: number;
+  bgPreset: string;
+  bgDim: number;
+  bgBlur: number;
 }
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
@@ -214,4 +245,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   cursorRing: false,
   petActive: true,
   glowIntensity: 100,
+  bgPreset: "none",
+  bgDim: 85,
+  bgBlur: 0,
 };

@@ -12,7 +12,7 @@ import {
   cleanText,
   type ProfileData,
 } from "@/lib/profile";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS } from "@/lib/appearance";
 import { evaluateAchievements, getUserBadges } from "@/lib/achievements";
 
 /** GET — my extended profile + site preferences + earned badges. */
@@ -98,6 +98,15 @@ export async function PATCH(req: NextRequest) {
   }
   if (typeof body.wallOpen === "boolean") patch.wallOpen = body.wallOpen;
   if (typeof body.showStats === "boolean") patch.showStats = body.showStats;
+  if (typeof body.bgPreset === "string" && (BG_PRESET_IDS as readonly string[]).includes(body.bgPreset)) patch.bgPreset = body.bgPreset;
+  if (typeof body.bgDim === "number" && Number.isFinite(body.bgDim)) {
+    patch.bgDim = Math.min(97, Math.max(40, Math.floor(body.bgDim)));
+  }
+  if (typeof body.bgBlur === "number" && Number.isFinite(body.bgBlur)) {
+    patch.bgBlur = Math.min(12, Math.max(0, Math.floor(body.bgBlur)));
+  }
+  if (typeof body.bannerPos === "string" && (BANNER_POSITION_IDS as readonly string[]).includes(body.bannerPos)) patch.bannerPos = body.bannerPos;
+  if (typeof body.bioAlign === "string" && (BIO_ALIGN_IDS as readonly string[]).includes(body.bioAlign)) patch.bioAlign = body.bioAlign;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

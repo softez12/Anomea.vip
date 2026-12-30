@@ -1,7 +1,7 @@
 import { asc, eq, ilike } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { profileMessages, profiles, users, type Profile } from "@/db/schema";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS } from "@/lib/appearance";
 import { getUserRoles, displayRoles } from "@/lib/roles";
 import { getUserBadges, getBadgesForUsers, type OwnedBadge } from "@/lib/achievements";
 import { isOwner, type JWTPayload as _JWT } from "@/lib/auth";
@@ -43,6 +43,11 @@ export interface ProfileData {
   glowIntensity: number;
   wallOpen: boolean;
   showStats: boolean;
+  bgPreset: string;
+  bgDim: number;
+  bgBlur: number;
+  bannerPos: string;
+  bioAlign: string;
   lastSeen: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
@@ -89,6 +94,11 @@ export const DEFAULT_PROFILE: ProfileData = {
   glowIntensity: 100,
   wallOpen: true,
   showStats: true,
+  bgPreset: "none",
+  bgDim: 85,
+  bgBlur: 0,
+  bannerPos: "center",
+  bioAlign: "left",
   lastSeen: null,
   avatarUrl: null,
   bannerUrl: null,
@@ -137,6 +147,11 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     glowIntensity: typeof row.glowIntensity === "number" ? Math.min(100, Math.max(20, row.glowIntensity)) : 100,
     wallOpen: row.wallOpen !== false,
     showStats: row.showStats !== false,
+    bgPreset: BG_PRESET_IDS.includes(row.bgPreset as (typeof BG_PRESET_IDS)[number]) ? row.bgPreset : "none",
+    bgDim: typeof row.bgDim === "number" ? Math.min(97, Math.max(40, row.bgDim)) : 85,
+    bgBlur: typeof row.bgBlur === "number" ? Math.min(12, Math.max(0, row.bgBlur)) : 0,
+    bannerPos: BANNER_POSITION_IDS.includes(row.bannerPos as (typeof BANNER_POSITION_IDS)[number]) ? row.bannerPos : "center",
+    bioAlign: BIO_ALIGN_IDS.includes(row.bioAlign as (typeof BIO_ALIGN_IDS)[number]) ? row.bioAlign : "left",
     lastSeen: row.lastSeen ? new Date(row.lastSeen as unknown as string).toISOString() : null,
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
@@ -190,6 +205,11 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.glowIntensity !== undefined) values.glowIntensity = patch.glowIntensity;
   if (patch.wallOpen !== undefined) values.wallOpen = patch.wallOpen;
   if (patch.showStats !== undefined) values.showStats = patch.showStats;
+  if (patch.bgPreset !== undefined) values.bgPreset = patch.bgPreset;
+  if (patch.bgDim !== undefined) values.bgDim = patch.bgDim;
+  if (patch.bgBlur !== undefined) values.bgBlur = patch.bgBlur;
+  if (patch.bannerPos !== undefined) values.bannerPos = patch.bannerPos;
+  if (patch.bioAlign !== undefined) values.bioAlign = patch.bioAlign;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;

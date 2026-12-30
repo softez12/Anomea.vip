@@ -15,6 +15,9 @@ import {
   UI_RADII,
   AVATAR_SHAPES,
   BANNER_FXS,
+  BG_PRESETS,
+  BANNER_POSITIONS,
+  BIO_ALIGNS,
   styleGradient,
   applyAppearance,
   type Weather,
@@ -214,6 +217,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         cursorRing: json.profile.cursorRing,
         petActive: json.profile.petActive,
         glowIntensity: json.profile.glowIntensity,
+        bgPreset: json.profile.bgPreset,
+        bgDim: json.profile.bgDim,
+        bgBlur: json.profile.bgBlur,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -273,6 +279,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       cursorRing: merged.cursorRing,
       petActive: merged.petActive,
       glowIntensity: merged.glowIntensity,
+      bgPreset: merged.bgPreset,
+      bgDim: merged.bgDim,
+      bgBlur: merged.bgBlur,
     });
   };
 
@@ -337,7 +346,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             )}
           </div>
           {profile.bio ? (
-            <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm leading-relaxed" style={{ color: profile.bioColor }}>
+            <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm leading-relaxed" style={{ color: profile.bioColor, textAlign: profile.bioAlign === "center" ? "center" : "left" }}>
               {profile.bio}
             </p>
           ) : (
@@ -421,7 +430,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               >
                 {profile.bannerUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%" }} />
                 )}
               </div>
             </div>
@@ -447,6 +456,21 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                   }`}
                 >
                   {fx.label}
+                </button>
+              ))}
+            </div>
+            <p className="label mb-2.5 mt-5 block">Положение баннера</p>
+            <div className="flex flex-wrap gap-2">
+              {BANNER_POSITIONS.map((bp) => (
+                <button
+                  key={bp.id}
+                  type="button"
+                  onClick={() => { patchLocal({ bannerPos: bp.id }); save({ bannerPos: bp.id }, true); }}
+                  className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                    profile.bannerPos === bp.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  {bp.label}
                 </button>
               ))}
             </div>
@@ -528,6 +552,21 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               style={{ color: profile.bioColor }}
             />
             <p className="mt-1 text-right text-[10px] text-[#6f6884]">{profile.bio.length} / 280</p>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-[11px] text-[#837b96]">Выравнивание:</span>
+              {BIO_ALIGNS.map((ba) => (
+                <button
+                  key={ba.id}
+                  type="button"
+                  onClick={() => { patchLocal({ bioAlign: ba.id }); save({ bioAlign: ba.id }, true); }}
+                  className={`rounded-full border px-3 py-1.5 text-[11px] transition-all ${
+                    profile.bioAlign === ba.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  {ba.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div>
             <p className="label mb-2 block">Соцсети</p>
@@ -937,23 +976,79 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             </div>
             <div>
               <p className="label mb-2.5 block">Фоновая картинка сайта</p>
-              {profile.bgUrl ? (
-                <div className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={profile.bgUrl} alt="" className="h-14 w-24 rounded-xl border border-white/15 object-cover" />
+              <div className="flex flex-wrap gap-2.5">
+                {BG_PRESETS.filter((b) => b.id !== "none").map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => { applyInstant({ bgPreset: b.id }); save({ bgPreset: b.id }, true); }}
+                    className={`group relative overflow-hidden rounded-xl border-2 transition-all ${
+                      profile.bgPreset === b.id && !profile.bgUrl ? "border-white/70 shadow-[0_10px_24px_-10px_var(--acc1)]" : "border-white/10 hover:border-white/35"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={b.url} alt="" className="h-14 w-24 object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" />
+                    <span className="absolute inset-x-0 bottom-0 bg-[#0c0b10]/70 py-1 text-center text-[10px] font-semibold text-white backdrop-blur-sm">{b.label}</span>
+                  </button>
+                ))}
+                {(profile.bgPreset !== "none" || profile.bgUrl) && (
+                  <button
+                    type="button"
+                    onClick={() => { applyInstant({ bgPreset: "none", bgUrl: null }); save({ bgPreset: "none", bgUrl: null }, true); }}
+                    className="flex h-[60px] items-center rounded-xl border border-dashed border-white/20 px-3 text-[11px] text-[#958ea5] transition-all hover:border-white/40 hover:text-white"
+                  >
+                    Без картинки
+                  </button>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {profile.bgUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={profile.bgUrl} alt="" className="h-12 w-20 rounded-lg border border-white/15 object-cover" />
+                    <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
+                      {busyImage === "bg" ? "Загрузка…" : "Заменить своё фото"}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
+                    </label>
+                  </>
+                ) : (
                   <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
-                    {busyImage === "bg" ? "Загрузка…" : "Заменить"}
+                    {busyImage === "bg" ? "Загрузка…" : "Загрузить своё фото"}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
                   </label>
-                  <button type="button" onClick={() => { applyInstant({ bgUrl: null }); save({ bgUrl: null }, true); }} className="btn btn-ghost rounded-full px-4 py-2 text-xs">Убрать</button>
+                )}
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="label mb-1.5 block" htmlFor="bg-dim">Затемнение · {profile.bgDim}%</label>
+                  <input
+                    id="bg-dim"
+                    type="range"
+                    min={40}
+                    max={97}
+                    step={1}
+                    value={profile.bgDim}
+                    onChange={(e) => applyInstant({ bgDim: Number(e.target.value) })}
+                    onPointerUp={(e) => save({ bgDim: Number(e.currentTarget.value) }, true)}
+                    className="w-full accent-[#a086ff]"
+                  />
                 </div>
-              ) : (
-                <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
-                  {busyImage === "bg" ? "Загрузка…" : "Загрузить своё фото"}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
-                </label>
-              )}
-              <p className="mt-2 text-[11px] text-[#837b96]">Фото на весь сайт под затемнением. Пока загружено — перекрывает выбор «Фон сайта» выше</p>
+                <div>
+                  <label className="label mb-1.5 block" htmlFor="bg-blur">Размытие · {profile.bgBlur}px</label>
+                  <input
+                    id="bg-blur"
+                    type="range"
+                    min={0}
+                    max={12}
+                    step={1}
+                    value={profile.bgBlur}
+                    onChange={(e) => applyInstant({ bgBlur: Number(e.target.value) })}
+                    onPointerUp={(e) => save({ bgBlur: Number(e.currentTarget.value) }, true)}
+                    className="w-full accent-[#a086ff]"
+                  />
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] text-[#837b96]">Картинка или пресет перекрывает выбор «Фон сайта» выше. Своё фото в приоритете над пресетом</p>
             </div>
           </div>
 
@@ -1022,6 +1117,11 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               glowIntensity: profile.glowIntensity,
               wallOpen: profile.wallOpen,
               showStats: profile.showStats,
+              bgPreset: profile.bgPreset,
+              bgDim: profile.bgDim,
+              bgBlur: profile.bgBlur,
+              bannerPos: profile.bannerPos,
+              bioAlign: profile.bioAlign,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

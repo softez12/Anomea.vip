@@ -13,7 +13,7 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, bgPresetUrl, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -150,6 +150,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             cursorRing: Boolean(prof.profile.cursorRing),
             petActive: prof.profile.petActive !== false,
             glowIntensity: prof.profile.glowIntensity ?? 100,
+            bgPreset: prof.profile.bgPreset || "none",
+            bgDim: prof.profile.bgDim ?? 85,
+            bgBlur: prof.profile.bgBlur ?? 0,
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -194,15 +197,18 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   useEffect(() => {
     const root = document.documentElement;
-    if (prefs.bgUrl) {
-      root.style.setProperty("--bg-img", `url("${prefs.bgUrl}")`);
+    const img = prefs.bgUrl || bgPresetUrl(prefs.bgPreset);
+    if (img) {
+      root.style.setProperty("--bg-img", `url("${img}")`);
+      root.style.setProperty("--bg-dim", String(Math.min(0.97, Math.max(0.4, prefs.bgDim / 100))));
+      root.style.setProperty("--bg-blur", `${prefs.bgBlur}px`);
       root.dataset.bg = "custom";
     } else {
       root.dataset.bg = prefs.siteBg;
     }
     root.dataset.cards = prefs.cardStyle;
     root.dataset.radius = prefs.uiRadius;
-  }, [prefs.siteBg, prefs.bgUrl, prefs.cardStyle, prefs.uiRadius]);
+  }, [prefs.siteBg, prefs.bgUrl, prefs.bgPreset, prefs.bgDim, prefs.bgBlur, prefs.cardStyle, prefs.uiRadius]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
@@ -414,7 +420,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                 {FEATURES.map((f, i) => (
                   <figure
                     key={f.title}
-                    className="card forum-card group fade-up overflow-hidden"
+                    onClick={() => go(hasAccess ? "materials" : "subscription")}
+                    className="card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-300 hover:shadow-[0_26px_54px_-22px_var(--acc1)]"
                     style={{ animationDelay: `${i * 70}ms` }}
                   >
                     <div className="relative aspect-[16/10] overflow-hidden">
@@ -440,6 +447,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <figcaption className="absolute inset-x-0 bottom-0 p-5 md:p-6">
+                        <span className="mb-2 inline-flex translate-y-1 items-center gap-1 rounded-full border border-white/20 bg-[#0c0b10]/60 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#e6dcff] opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                          {hasAccess ? "Скачать →" : "Открыть доступ →"}
+                        </span>
                         <h3 className="text-lg font-semibold tracking-[-0.02em] text-white md:text-xl">{f.title}</h3>
                         <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#c9c2db] md:text-[13px]">
                           {f.description}

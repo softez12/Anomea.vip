@@ -104,7 +104,12 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
           >
             {profile.bannerUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <img
+                src={profile.bannerUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%" }}
+              />
             )}
             <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
             {profile.bannerFx !== "none" && <div aria-hidden className={`banner-fx banner-fx-${profile.bannerFx}`} />}
@@ -157,7 +162,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
             </div>
 
             {profile.bio ? (
-              <p className="mt-5 max-w-2xl whitespace-pre-wrap text-[15px] leading-relaxed" style={{ color: profile.bioColor }}>
+              <p className="mt-5 max-w-2xl whitespace-pre-wrap text-[15px] leading-relaxed" style={{ color: profile.bioColor, textAlign: profile.bioAlign === "center" ? "center" : "left" }}>
                 {profile.bio}
               </p>
             ) : (
