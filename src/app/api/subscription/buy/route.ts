@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, ensureSchema } from "@/db";
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
-import { addSubscriptionPeriod } from "@/lib/subscription";
 
 /**
  * POST — "buy" a subscription plan.
- * Body: { planId: "month" | "quarter" | "year" }
  *
- * No payment gateway is connected yet, so the purchase is recorded
- * immediately. Swap this for a real checkout when payments go live.
+ * Subscriptions are granted only by the owner (ShowYT) from the admin panel.
+ * No payment gateway is connected, so members cannot grant themselves access.
+ * When payments go live, the checkout will call the owner-only grant path.
  */
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -23,13 +21,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Неизвестный тариф" }, { status: 400 });
   }
 
-  await ensureSchema();
-  const db = await getDb();
-  const created = await addSubscriptionPeriod(db, session.userId, plan.id, {
-    price: plan.price,
-    status: "active",
-  });
+  if (isOwner(session)) {
+    return NextResponse.json(
+      { error: "Владелец выдаёт подписки в админ-панели." },
+      { status: 400 }
+    );
+  }
 
-  const daysLeft = Math.ceil((new Date(created.expiresAt).getTime() - Date.now()) / 86400000);
-  return NextResponse.json({ success: true, subscription: created, daysLeft }, { status: 201 });
+  return NextResponse.json(
+    {
+      error:
+        "Оплата пока не подключена. Подписку выдаёт владелец круга. Напишите в поддержку, и мы подключим доступ.",
+    },
+    { status: 402 }
+  );
 }

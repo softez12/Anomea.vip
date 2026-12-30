@@ -205,8 +205,8 @@
 
 /* ───────── Forum: small, calm motion ───────── */
 @keyframes forumRise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(2px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes forumShimmer {
   0% { background-position: 0% 50%; }
@@ -231,7 +231,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: forumShimmer 9s linear infinite;
+
 }
 .forum-rule {
   transform-origin: left center;
@@ -341,8 +341,8 @@
   animation: dlLabel 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes dlLabel {
-  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .dl-arrow {
   animation: dlBob 2.2s ease-in-out infinite;
@@ -380,8 +380,8 @@
 
 /* ───────── Softer global motion ───────── */
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); filter: blur(3px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .fade-up,
 .fade-in {
@@ -414,7 +414,7 @@ body {
   background:
     radial-gradient(ellipse at 8% 0%, rgba(124, 92, 255, 0.1), transparent 42%),
     radial-gradient(ellipse at 100% 100%, rgba(154, 130, 255, 0.07), transparent 40%),
-    linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%) fixed;
+    linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
   min-height: 100vh;
 }
 h1, h2, h3 {
@@ -432,8 +432,6 @@ h1, h2, h3 {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.6);
 }
 .card-quiet {
@@ -550,4 +548,17 @@ h1, h2, h3 {
 /* Full-page background, so long pages never show white */
 html {
   background: #0c0b10;
+}
+
+/* Smaller, wrapping section tabs on phones */
+@media (max-width: 720px) {
+  .tab {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.7rem;
+  }
+}
+/* Logo: slightly larger in headers */
+.anomea-mark {
+  width: 34px;
+  height: 34px;
 }
