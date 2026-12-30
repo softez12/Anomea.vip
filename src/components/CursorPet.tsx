@@ -89,10 +89,11 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     let foodUntil = 0, foodDX = 0, foodDY = 0;
     let wanderUntil = 0, wanderX = 0, wanderY = 0, wanderAt = 0;
     let excursionUntil = 0, excursionX = 0, excursionY = 0;
-    let excursionAt = now0 + 3000 + Math.random() * 2000;
+    let excursionAt = now0 + 4000 + Math.random() * 3000;
     let excursionBubbleAt = 0;
     let pendingMeme = "";
-    let memeAt = now0 + 4000;
+    let welcomeAt = 0;
+    let memeAt = now0 + 6000;
     let bubbleUntil = 0;
     let memeIdx = 0, tiktokIdx = 0;
 
@@ -120,7 +121,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       pendingMeme = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
       tiktokIdx++;
       // The sign goes up once the pet has actually arrived at the edge.
-      excursionBubbleAt = now + 1000;
+      excursionBubbleAt = now + 800;
     };
 
     const feedAt = (cx: number, cy: number, now: number) => {
@@ -143,6 +144,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         x = tx;
         y = ty;
         outer.style.opacity = "1";
+        welcomeAt = performance.now() + 700;
       }
     };
     const onLeave = () => {
@@ -164,6 +166,8 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     };
 
     const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      try {
       const dt = Math.min(50, now - lastT);
       lastT = now;
       const mouseSpeed = dt > 0 ? (Math.hypot(tx - prevTx, ty - prevTy) / dt) * 1000 : 0;
@@ -174,13 +178,19 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       if (!reduced && now >= fleeUntil && distToCursor < 64 && mouseSpeed > 700) {
         fleeFrom(tx, ty, now);
       }
-      if (!reduced && now >= excursionAt && now >= excursionUntil && now >= fleeUntil && now >= foodUntil) {
+      if (now >= excursionAt && now >= excursionUntil && now >= fleeUntil && now >= foodUntil) {
         excursion(now);
-        excursionAt = now + 5000 + Math.random() * 7000;
+        excursionAt = now + 6000 + Math.random() * 6000;
       }
       if (excursionBubbleAt && now >= excursionBubbleAt) {
         excursionBubbleAt = 0;
-        say(`🎬 ${pendingMeme}`, 3400, excursionX < window.innerWidth / 2 ? "left" : "right");
+        say(`🎬 ${pendingMeme}`, 4500, excursionX < window.innerWidth / 2 ? "left" : "right");
+      }
+      if (welcomeAt && now >= welcomeAt) {
+        welcomeAt = 0;
+        const m = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
+        tiktokIdx++;
+        say(`🎬 ${m}`, 4500);
       }
       if (!reduced && now >= zoomAt && now >= excursionUntil && now >= foodUntil) {
         zoomX = 60 + Math.random() * Math.max(120, window.innerWidth - 160);
@@ -265,18 +275,26 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         say(YUM_PHRASES[Math.floor(Math.random() * YUM_PHRASES.length)], 1600);
       }
 
-      // Meme chatter bubbles
-      if (!reduced && now >= memeAt && now >= excursionUntil) {
-        memeIdx = (memeIdx + 1) % MEMES.length;
-        say(MEMES[memeIdx], 3000);
-        memeAt = now + 5000 + Math.random() * 4000;
+      // Meme chatter bubbles — content, not motion: shown even with
+      // reduced-motion, because enabling the pet is an explicit opt-in.
+      if (now >= memeAt && now >= excursionUntil && now >= fleeUntil && !welcomeAt) {
+        if (Math.random() < 0.5) {
+          const m = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
+          tiktokIdx++;
+          say(`🎬 ${m}`, 4500);
+        } else {
+          memeIdx = (memeIdx + 1) % MEMES.length;
+          say(MEMES[memeIdx], 3000);
+        }
+        memeAt = now + 6000 + Math.random() * 5000;
       }
       if (bubbleUntil && now >= bubbleUntil) {
         bubbleUntil = 0;
         setBubble(null);
       }
-
-      raf = requestAnimationFrame(tick);
+      } catch {
+        /* a stray error must never freeze the pet */
+      }
     };
 
     window.addEventListener("mousemove", onMove, { passive: true });
@@ -302,7 +320,8 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       style={{ willChange: "transform" }}
     >
       <div
-        className={`absolute bottom-full mb-1.5 max-w-[320px] rounded-2xl border border-white/20 bg-[#17141f]/95 px-4 py-2.5 text-center text-[13px] font-bold leading-snug text-white shadow-2xl transition-all duration-300 ${
+        style={{ borderColor: "color-mix(in srgb, var(--acc1) 50%, transparent)" }}
+        className={`absolute bottom-full mb-2 max-w-[340px] rounded-2xl border-2 bg-[#17141f]/97 px-5 py-3 text-center text-[15px] font-bold leading-snug text-white shadow-[0_14px_44px_-10px_var(--acc1)] backdrop-blur-sm transition-all duration-300 ${
           bubbleAlign === "left" ? "left-0 rounded-bl-sm" : bubbleAlign === "right" ? "right-0 rounded-br-sm" : "left-1/2 -translate-x-1/2 rounded-bl-sm"
         } ${
           bubble ? "translate-y-0 scale-100 opacity-100" : "translate-y-1 scale-75 opacity-0"

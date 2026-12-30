@@ -114,8 +114,11 @@
     background: #0c0b10;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(245, 242, 251, 0.12);
+    background: color-mix(in srgb, var(--acc1) 38%, rgba(245, 242, 251, 0.08));
     border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--acc1) 62%, rgba(245, 242, 251, 0.12));
   }
 }
 
@@ -127,6 +130,18 @@
     border-radius: 20px;
     box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.6);
     transition: border-color 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+  }
+
+  .card:hover {
+    border-color: color-mix(in srgb, var(--acc1) 30%, rgba(255, 255, 255, 0.08));
+  }
+
+  .panel-enter {
+    animation: panelIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
   }
 
   .card-quiet {
@@ -174,12 +189,29 @@
   }
 
   .btn-primary {
+    position: relative;
+    overflow: hidden;
     background: linear-gradient(105deg, var(--acc1), var(--acc2));
     color: #14101f;
     font-weight: 750;
     letter-spacing: 0.12em;
     border: 1px solid rgba(217, 204, 255, 0.3);
     box-shadow: 0 12px 28px -15px var(--acc1);
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -70%;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.65s ease;
+    pointer-events: none;
+  }
+  .btn-primary:hover:not(:disabled)::after {
+    left: 135%;
   }
   .btn-primary:hover:not(:disabled) {
     background: linear-gradient(105deg, var(--acc2), var(--acc1));

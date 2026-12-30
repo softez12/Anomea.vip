@@ -246,7 +246,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
         style={{ background: "radial-gradient(ellipse 60% 100% at 50% -20%, color-mix(in srgb, var(--acc1) 13%, transparent), transparent 70%)" }}
       />
-      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]">
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]"><AnomeaMark />Anomea</span>
           <div className="flex items-center gap-3">
@@ -313,7 +313,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
         {/* Overview */}
         {visited.has("overview") && (
-          <div hidden={section !== "overview"}>
+          <div className="panel-enter" hidden={section !== "overview"}>
           <div className="fade-in grid gap-5 md:grid-cols-3">
             <div className="card p-7">
               <p className="label mb-5">Доступ</p>
@@ -426,7 +426,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
         {/* Materials */}
         {visited.has("materials") && (
-          <div hidden={section !== "materials"}>
+          <div className="panel-enter" hidden={section !== "materials"}>
           <div className="fade-in card mx-auto max-w-xl p-8 md:p-10 text-center">
             <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f2fb]/10 bg-[#f5f2fb]/[0.03]">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b8a2ff" strokeWidth="1.6">
@@ -467,7 +467,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
         {/* Subscription */}
         {visited.has("subscription") && (
-          <div hidden={section !== "subscription"}>
+          <div className="panel-enter" hidden={section !== "subscription"}>
           <div className="fade-in space-y-5">
             {isAdmin ? (
               <div className="card p-8 md:p-10">
@@ -525,25 +525,25 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         )}
 
         {/* Forum */}
-        {visited.has("forum") && (<div hidden={section !== "forum"}><ForumSection /></div>)}
+        {visited.has("forum") && (<div className="panel-enter" hidden={section !== "forum"}><ForumSection /></div>)}
 
         {/* Settings: profile customization + site appearance */}
         {visited.has("settings") && (
-          <div hidden={section !== "settings"}>
+          <div className="panel-enter" hidden={section !== "settings"}>
             <ProfileEditor username={username} onPrefsChange={setPrefs} />
           </div>
         )}
 
         {/* Support */}
         {visited.has("support") && (
-          <div hidden={section !== "support"}>
+          <div className="panel-enter" hidden={section !== "support"}>
             <SupportSection canManage={canManage} username={username} onAccessChanged={() => fetchData()} />
           </div>
         )}
 
         {/* Updates */}
         {visited.has("updates") && (
-          <div hidden={section !== "updates"}>
+          <div className="panel-enter" hidden={section !== "updates"}>
           <div className="fade-in card p-8 md:p-10">
             <div className="mb-8">
               <p className="label mb-3">Апдейт-лог</p>
