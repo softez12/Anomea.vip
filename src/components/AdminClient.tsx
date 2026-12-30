@@ -1,0 +1,610 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { formatPrice, PLANS, getPlan } from "@/lib/plans";
+
+interface InviteCode {
+  id: string;
+  code: string;
+  usedBy: string | null;
+  usedAt: string | null;
+  createdAt: string;
+  usedByUsername: string | null;
+}
+
+interface User {
+  id: string;
+  username: string;
+  isAdmin: boolean;
+  createdAt: string;
+  roles: string[];
+  banned: boolean;
+}
+
+const ASSIGNABLE: { id: string; label: string }[] = [
+  { id: "media", label: "Медиа" },
+  { id: "beta", label: "Бета тестер" },
+];
+
+interface UpdateEntry {
+  id: string;
+  title: string;
+  description: string;
+  version: string | null;
+  tag: string;
+  createdAt: string;
+  authorUsername: string | null;
+}
+
+interface SubscriptionRow {
+  id: string;
+  userId: string;
+  username: string | null;
+  plan: string;
+  price: number;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  isActive: boolean;
+}
+
+type Tab = "invites" | "users" | "updates" | "subscriptions";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "invites", label: "Приглашения" },
+  { id: "users", label: "Участники" },
+  { id: "updates", label: "Апдейт-лог" },
+  { id: "subscriptions", label: "Подписки" },
+];
+
+const TAGS = ["Новое", "Улучшение", "Исправление", "Важное"];
+
+const fmtDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+
+export default function AdminClient({ username }: { username: string }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("invites");
+  const [invites, setInvites] = useState<InviteCode[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [updates, setUpdates] = useState<UpdateEntry[]>([]);
+  const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+
+  const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
+  const [grantingUser, setGrantingUser] = useState<string | null>(null);
+
+  const [updTitle, setUpdTitle] = useState("");
+  const [updDescription, setUpdDescription] = useState("");
+  const [updVersion, setUpdVersion] = useState("");
+  const [updTag, setUpdTag] = useState("Новое");
+  const [updError, setUpdError] = useState("");
+  const [updSaving, setUpdSaving] = useState(false);
+
+  const fetchInvites = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/invites");
+      const data = await res.json();
+      setInvites(data.codes || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [usersRes, subsRes] = await Promise.all([fetch("/api/admin/users"), fetch("/api/admin/subscriptions")]);
+      const data = await usersRes.json();
+      setUsers(data.users || []);
+      if (subsRes.ok) {
+        const subData = await subsRes.json();
+        setSubscriptions(subData.subscriptions || []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchUpdates = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/updates");
+      const data = await res.json();
+      setUpdates(data.updates || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchSubscriptions = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [subsRes, usersRes] = await Promise.all([fetch("/api/admin/subscriptions"), fetch("/api/admin/users")]);
+      const data = await subsRes.json();
+      setSubscriptions(data.subscriptions || []);
+      const userData = await usersRes.json();
+      setUsers(userData.users || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (tab === "invites") fetchInvites();
+    else if (tab === "users") fetchUsers();
+    else if (tab === "updates") fetchUpdates();
+    else fetchSubscriptions();
+  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions]);
+
+  const activeByUser = new Map<string, SubscriptionRow>();
+  for (const s of subscriptions) {
+    if (s.isActive && !activeByUser.has(s.userId)) activeByUser.set(s.userId, s);
+  }
+
+  const handleGenerateInvite = async () => {
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/admin/invites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 1 }),
+      });
+      if (res.ok) await fetchInvites();
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleDeleteInvite = async (id: string) => {
+    await fetch("/api/admin/invites", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    await fetchInvites();
+  };
+
+  const handleCopy = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopied(code);
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  const handleGrant = async (userId: string) => {
+    setActionError("");
+    setGrantingUser(userId);
+    try {
+      const res = await fetch("/api/admin/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, planId: grantPlan[userId] || "month" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(data.error || "Не удалось выдать подписку");
+        return;
+      }
+      await fetchUsers();
+    } catch {
+      setActionError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setGrantingUser(null);
+    }
+  };
+
+  const handleToggleRole = async (userId: string, role: string, has: boolean) => {
+    setActionError("");
+    const res = await fetch("/api/admin/roles", {
+      method: has ? "DELETE" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, role }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setActionError(data.error || "Не удалось изменить роль");
+      return;
+    }
+    await fetchUsers();
+  };
+
+  const handleBan = async (userId: string, banned: boolean, name: string) => {
+    if (!banned && !window.confirm(`Заблокировать ${name}? Вход и доступ будут закрыты.`)) return;
+    setActionError("");
+    const res = await fetch("/api/admin/bans", {
+      method: banned ? "DELETE" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setActionError(data.error || "Не удалось изменить блокировку");
+      return;
+    }
+    await fetchUsers();
+  };
+
+  const handleRevoke = async (userId: string) => {
+    setActionError("");
+    const res = await fetch("/api/admin/subscriptions", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      setActionError("Не удалось забрать подписку");
+      return;
+    }
+    await fetchUsers();
+  };
+
+  const handleAddUpdate = async () => {
+    setUpdError("");
+    if (!updTitle.trim() || !updDescription.trim()) {
+      setUpdError("Заполните заголовок и описание");
+      return;
+    }
+    setUpdSaving(true);
+    try {
+      const res = await fetch("/api/updates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: updTitle.trim(),
+          description: updDescription.trim(),
+          version: updVersion.trim() || undefined,
+          tag: updTag,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setUpdError(data.error || "Не удалось добавить запись");
+        return;
+      }
+      setUpdTitle("");
+      setUpdDescription("");
+      setUpdVersion("");
+      await fetchUpdates();
+    } catch {
+      setUpdError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setUpdSaving(false);
+    }
+  };
+
+  const handleDeleteUpdate = async (id: string) => {
+    await fetch("/api/updates", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    await fetchUpdates();
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  };
+
+  const freeInvites = invites.filter((i) => !i.usedBy).length;
+  const activeCount = subscriptions.filter((s) => s.isActive).length;
+  const revenue = subscriptions.reduce((sum, s) => sum + (s.price || 0), 0);
+
+  return (
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+        <div className="flex items-center gap-4">
+          <span className="text-sm tracking-[0.35em] text-[#ece6db]/80">ANOMEA</span>
+          <span className="label hidden sm:inline">Администрирование</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/dashboard" className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase">
+            Кабинет
+          </Link>
+          <span className="hidden text-xs text-[#8f897d] md:inline">{username}</span>
+          <button
+            onClick={handleLogout}
+            className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase"
+          >
+            Выйти
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 pb-16">
+        <div className="fade-up mb-10">
+          <h1 className="text-3xl font-light tracking-[0.06em]">Панель владельца</h1>
+        </div>
+
+        <div className="fade-up delay-100 mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            { label: "Участники", value: users.length },
+            { label: "Свободные коды", value: freeInvites },
+            { label: "Активные подписки", value: activeCount },
+            { label: "Выручка", value: formatPrice(revenue) },
+          ].map((s) => (
+            <div key={s.label} className="card-quiet p-5">
+              <p className="label mb-3">{s.label}</p>
+              <p className="text-2xl font-light">{s.value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="tabs mb-8">
+          {TABS.map((t) => (
+            <button key={t.id} data-active={tab === t.id} onClick={() => setTab(t.id)} className="tab">
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {loading && <p className="py-10 text-center text-xs text-[#8f897d]">Загрузка...</p>}
+
+        {/* Invites */}
+        {tab === "invites" && !loading && (
+          <section className="fade-in">
+            <div className="mb-6 flex items-center justify-between">
+              <p className="text-sm text-[#8f897d]">{freeInvites} свободных кодов</p>
+              <button
+                onClick={handleGenerateInvite}
+                disabled={generating}
+                className="btn btn-primary px-5 py-2.5 text-xs uppercase tracking-[0.15em]"
+              >
+                {generating ? "Создание..." : "Создать код"}
+              </button>
+            </div>
+            {invites.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Кодов пока нет</p>
+            ) : (
+              <div className="space-y-2">
+                {invites.map((invite) => (
+                  <div
+                    key={invite.id}
+                    className={`card-quiet flex items-center justify-between gap-4 p-4 ${invite.usedBy ? "opacity-50" : ""}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-sm tracking-widest">{invite.code}</p>
+                      <p className="mt-1 text-xs text-[#8f897d]">
+                        {invite.usedBy
+                          ? `Использован: ${invite.usedByUsername || "—"}${invite.usedAt ? " · " + fmtDate(invite.usedAt) : ""}`
+                          : `Создан ${fmtDate(invite.createdAt)}`}
+                      </p>
+                    </div>
+                    {!invite.usedBy && (
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          onClick={() => handleCopy(invite.code)}
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs"
+                        >
+                          {copied === invite.code ? "Скопировано" : "Копировать"}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteInvite(invite.id)}
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Users + subscriptions */}
+        {tab === "users" && !loading && (
+          <section className="fade-in">
+            {actionError && <p className="mb-4 text-xs text-[#c48b80]">{actionError}</p>}
+            {users.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Участников пока нет</p>
+            ) : (
+              <div className="space-y-2">
+                {users.map((user) => {
+                  const active = activeByUser.get(user.id);
+                  return (
+                    <div
+                      key={user.id}
+                      className="card-quiet flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm">{user.username}</p>
+                          {user.isAdmin && <span className="label text-[#c9b99a]">владелец</span>}
+                          {user.banned && <span className="label text-[#c48b80]">заблокирован</span>}
+                        </div>
+                        <p className="mt-1 text-xs text-[#8f897d]">
+                          {active ? `Подписка до ${fmtDate(active.expiresAt)}` : "Без подписки"} · в круге с{" "}
+                          {fmtDate(user.createdAt)}
+                        </p>
+                      </div>
+                      {!user.isAdmin && (
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => handleBan(user.id, user.banned, user.username)}
+                            className={`btn rounded-full px-4 py-2 text-xs ${
+                              user.banned ? "btn-sand" : "btn-ghost hover:text-[#c48b80]"
+                            }`}
+                          >
+                            {user.banned ? "Разблокировать" : "Заблокировать"}
+                          </button>
+                          {ASSIGNABLE.map((r) => {
+                            const has = user.roles.includes(r.id);
+                            return (
+                              <button
+                                key={r.id}
+                                onClick={() => handleToggleRole(user.id, r.id, has)}
+                                className={`btn rounded-full px-3 py-1.5 text-[11px] ${
+                                  has ? "btn-sand" : "btn-ghost"
+                                }`}
+                              >
+                                {has ? "✓ " : ""}
+                                {r.label}
+                              </button>
+                            );
+                          })}
+                          {active ? (
+                            <button
+                              onClick={() => handleRevoke(user.id)}
+                              className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
+                            >
+                              Забрать
+                            </button>
+                          ) : (
+                            <>
+                              <select
+                                value={grantPlan[user.id] || "month"}
+                                onChange={(e) => setGrantPlan({ ...grantPlan, [user.id]: e.target.value })}
+                                className="field px-3 py-2 text-xs"
+                              >
+                                {PLANS.map((p) => (
+                                  <option key={p.id} value={p.id} className="bg-[#181816]">
+                                    {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                onClick={() => handleGrant(user.id)}
+                                disabled={grantingUser === user.id}
+                                className="btn btn-sand rounded-full px-4 py-2 text-xs"
+                              >
+                                {grantingUser === user.id ? "..." : "Выдать"}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "subscriptions" && !loading && (
+          <section className="fade-in">
+            {subscriptions.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Подписок пока нет</p>
+            ) : (
+              <div className="space-y-2">
+                {subscriptions.map((s) => (
+                  <div key={s.id} className="card-quiet flex items-center justify-between gap-4 p-4">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm">{s.username || "—"}</p>
+                        <span className={`label ${s.isActive ? "text-[#9db39a]" : "text-[#8f897d]"}`}>
+                          {s.isActive ? "активна" : "истекла"}
+                        </span>
+                        {s.status === "granted" && <span className="label text-[#c9b99a]">выдана владельцем</span>}
+                      </div>
+                      <p className="mt-1 text-xs text-[#8f897d]">
+                        {getPlan(s.plan)?.name || s.plan} · {fmtDate(s.createdAt)} → {fmtDate(s.expiresAt)}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm">{formatPrice(s.price)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Updates */}
+        {tab === "updates" && !loading && (
+          <section className="fade-in grid gap-8 md:grid-cols-5">
+            <div className="card p-6 md:col-span-2 md:h-fit">
+              <p className="label mb-3">Новая запись</p>
+              <h2 className="mb-6 text-lg font-light">Добавить в апдейт-лог</h2>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  placeholder="Заголовок"
+                  value={updTitle}
+                  maxLength={120}
+                  onChange={(e) => setUpdTitle(e.target.value)}
+                  className="field w-full px-4 py-3 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Версия"
+                    value={updVersion}
+                    maxLength={20}
+                    onChange={(e) => setUpdVersion(e.target.value)}
+                    className="field w-full px-4 py-3 text-sm"
+                  />
+                  <select
+                    value={updTag}
+                    onChange={(e) => setUpdTag(e.target.value)}
+                    className="field w-full px-4 py-3 text-sm"
+                  >
+                    {TAGS.map((t) => (
+                      <option key={t} value={t} className="bg-[#181816]">
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <textarea
+                  placeholder="Описание"
+                  value={updDescription}
+                  maxLength={2000}
+                  rows={5}
+                  onChange={(e) => setUpdDescription(e.target.value)}
+                  className="field w-full resize-y px-4 py-3 text-sm"
+                />
+                {updError && <p className="text-xs text-[#c48b80]">{updError}</p>}
+                <button
+                  onClick={handleAddUpdate}
+                  disabled={updSaving}
+                  className="btn btn-primary mt-2 w-full py-3 text-xs uppercase tracking-[0.2em]"
+                >
+                  {updSaving ? "Публикация..." : "Опубликовать"}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3 md:col-span-3">
+              {updates.length === 0 ? (
+                <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Записей пока нет</p>
+              ) : (
+                updates.map((u) => (
+                  <div key={u.id} className="card-quiet p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="label mb-2 text-[#c9b99a]/80">
+                          {u.tag}
+                          {u.version ? ` · ${u.version}` : ""} · {fmtDate(u.createdAt)}
+                        </p>
+                        <h3 className="text-sm">{u.title}</h3>
+                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[#8f897d]">
+                          {u.description}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteUpdate(u.id)}
+                        className="btn btn-ghost shrink-0 rounded-full px-3 py-1.5 text-[11px] hover:text-[#c48b80]"
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
