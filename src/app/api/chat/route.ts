@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
         authorUsername: users.username,
         authorAvatar: profiles.avatarUrl,
         authorAvatarFrame: profiles.avatarFrame,
+        authorNickGlow: profiles.nickGlow,
+        authorStatus: profiles.statusText,
         authorNickColor: profiles.nickColor,
       })
       .from(chatMessages)

@@ -13,6 +13,8 @@ interface ChatMessage {
   authorUsername: string | null;
   authorAvatar: string | null;
   authorAvatarFrame?: string;
+  authorNickGlow?: boolean;
+  authorStatus?: string;
   authorNickColor: string;
   authorBadges: BadgeLike[];
   canDelete: boolean;
@@ -178,13 +180,17 @@ export default function ChatPanel() {
                     <Link
                       href={`/profile/${encodeURIComponent(m.authorUsername)}`}
                       className="text-[13px] font-semibold hover:underline"
-                      style={{ color: m.authorNickColor || "#d9ccff" }}
+                      style={{
+                        color: m.authorNickColor || "#d9ccff",
+                        textShadow: m.authorNickGlow && m.authorNickColor ? `0 0 12px ${m.authorNickColor}` : undefined,
+                      }}
                     >
                       {m.authorUsername}
                     </Link>
                   ) : (
                     <span className="text-[13px] font-semibold text-[#958ea5]">—</span>
                   )}
+                  {m.authorStatus && <span className="hidden text-[10px] text-[#6f6884] md:inline">{m.authorStatus}</span>}
                   {m.authorBadges.slice(0, 4).map((b) => (
                     <BadgeIcon key={b.id} badge={b} size="xs" />
                   ))}

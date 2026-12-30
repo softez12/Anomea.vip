@@ -72,3 +72,22 @@ export function styleGradient(id: string): string {
 
 export const WEATHERS = ["none", "snow", "rain"] as const;
 export type Weather = (typeof WEATHERS)[number];
+
+/** Site-wide preferences applied by the cabinet shell. */
+export interface SitePrefs {
+  theme: string;
+  weather: Weather;
+  petEnabled: boolean;
+  weatherIntensity: number;
+  petSize: number;
+  animationsOff: boolean;
+}
+
+export const DEFAULT_SITE_PREFS: SitePrefs = {
+  theme: "violet",
+  weather: "none",
+  petEnabled: false,
+  weatherIntensity: 100,
+  petSize: 56,
+  animationsOff: false,
+};

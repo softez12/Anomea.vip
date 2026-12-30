@@ -12,7 +12,7 @@ import ProfileEditor from "./ProfileEditor";
 import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import Avatar from "./Avatar";
-import { applyAppearance, type Weather } from "@/lib/appearance";
+import { applyAppearance, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -108,11 +108,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [meCanManage, setMeCanManage] = useState(false);
-  const [prefs, setPrefs] = useState<{ theme: string; weather: Weather; petEnabled: boolean }>({
-    theme: "violet",
-    weather: "none",
-    petEnabled: false,
-  });
+  const [prefs, setPrefs] = useState<SitePrefs>({ ...DEFAULT_SITE_PREFS });
   const [myAvatar, setMyAvatar] = useState<{ avatarUrl: string | null; nickColor: string }>({ avatarUrl: null, nickColor: "" });
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
@@ -136,8 +132,11 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         if (prof?.profile) {
           setPrefs({
             theme: prof.profile.theme || "violet",
-            weather: (prof.profile.weather as Weather) || "none",
+            weather: prof.profile.weather || "none",
             petEnabled: Boolean(prof.profile.petEnabled),
+            weatherIntensity: prof.profile.weatherIntensity ?? 100,
+            petSize: prof.profile.petSize ?? 56,
+            animationsOff: Boolean(prof.profile.animationsOff),
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -175,6 +174,10 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   useEffect(() => {
     applyAppearance(prefs.theme);
   }, [prefs.theme]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-motion", prefs.animationsOff);
+  }, [prefs.animationsOff]);
 
   // Online time ticker for the "Времятель" quest: +60s a minute while visible.
   useEffect(() => {
@@ -386,6 +389,10 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                         aria-hidden
                         className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-[#0c0b10]/90 via-[#0c0b10]/35 to-transparent"
                       />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 -translate-x-[130%] bg-gradient-to-r from-transparent via-white/[0.13] to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[130%]"
+                      />
                       <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-[#0c0b10]/55 px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#d9ccff] backdrop-blur-sm">
                         {String(i + 1).padStart(2, "0")}
                       </span>
@@ -569,12 +576,15 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         )}
       </main>
 
+      <div className="mx-auto max-w-6xl px-6" aria-hidden>
+        <hr className="glow-line" />
+      </div>
       <footer className="px-6 py-8 text-center">
         <span className="label">Люди · Идеи · Возможности</span>
       </footer>
 
-      {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} />}
-      {prefs.petEnabled && <CursorPet enabled />}
+      {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} />}
 
       <BuySubscriptionModal
         open={buyOpen}

@@ -184,7 +184,17 @@
 .preview-row span { margin-left: auto; font-size: 10px; letter-spacing: 0.1em; color: #a8a0bb; }
 .preview-row i { position: relative; display: block; margin-left: auto; flex: 0 0 17px; height: 17px; border-radius: 5px; border: 1px solid #ffffff0a; background: #ffffff07; box-shadow: inset 0 1px 2px #0004; }
 .preview-row:nth-child(3) i { background: #a58aff; border-color: #d9ccff66; box-shadow: 0 0 12px #a58aff77; }
-.landing footer { padding-block: 23px 32px; color: #766d89; font-size: 10px; letter-spacing: 0.035em; }
+.landing footer { position: relative; padding-block: 23px 32px; color: #766d89; font-size: 10px; letter-spacing: 0.035em; }
+.landing footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 70%);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(184, 162, 255, 0.45), transparent);
+}
 
 @keyframes previewFloat {
   0%, 100% { transform: translateY(0); }

@@ -17,6 +17,12 @@ export interface ProfileData {
   discordLink: string;
   vkLink: string;
   avatarFrame: string;
+  statusText: string;
+  bannerDim: number;
+  nickGlow: boolean;
+  weatherIntensity: number;
+  petSize: number;
+  animationsOff: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
   style: string;
@@ -36,6 +42,12 @@ export const DEFAULT_PROFILE: ProfileData = {
   discordLink: "",
   vkLink: "",
   avatarFrame: "none",
+  statusText: "",
+  bannerDim: 30,
+  nickGlow: false,
+  weatherIntensity: 100,
+  petSize: 56,
+  animationsOff: false,
   avatarUrl: null,
   bannerUrl: null,
   style: "default",
@@ -57,6 +69,12 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     discordLink: row.discordLink ?? "",
     vkLink: row.vkLink ?? "",
     avatarFrame: (AVATAR_FRAMES as readonly string[]).includes(row.avatarFrame) ? row.avatarFrame : "none",
+    statusText: row.statusText ?? "",
+    bannerDim: typeof row.bannerDim === "number" ? Math.min(70, Math.max(0, row.bannerDim)) : 30,
+    nickGlow: Boolean(row.nickGlow),
+    weatherIntensity: typeof row.weatherIntensity === "number" ? Math.min(150, Math.max(30, row.weatherIntensity)) : 100,
+    petSize: typeof row.petSize === "number" ? Math.min(96, Math.max(36, row.petSize)) : 56,
+    animationsOff: Boolean(row.animationsOff),
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
     style: PROFILE_STYLE_IDS.includes(row.style) ? row.style : "default",
@@ -83,6 +101,12 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.discordLink !== undefined) values.discordLink = patch.discordLink;
   if (patch.vkLink !== undefined) values.vkLink = patch.vkLink;
   if (patch.avatarFrame !== undefined) values.avatarFrame = patch.avatarFrame;
+  if (patch.statusText !== undefined) values.statusText = patch.statusText;
+  if (patch.bannerDim !== undefined) values.bannerDim = patch.bannerDim;
+  if (patch.nickGlow !== undefined) values.nickGlow = patch.nickGlow;
+  if (patch.weatherIntensity !== undefined) values.weatherIntensity = patch.weatherIntensity;
+  if (patch.petSize !== undefined) values.petSize = patch.petSize;
+  if (patch.animationsOff !== undefined) values.animationsOff = patch.animationsOff;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;
@@ -153,6 +177,8 @@ export interface WallMessage {
   authorUsername: string | null;
   authorAvatar: string | null;
   authorAvatarFrame: string;
+  authorNickGlow: boolean;
+  authorStatus: string;
   authorNickColor: string;
   authorBadges: OwnedBadge[];
   canDelete: boolean;
@@ -169,6 +195,8 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
       authorUsername: users.username,
       authorAvatar: profiles.avatarUrl,
       authorAvatarFrame: profiles.avatarFrame,
+      authorNickGlow: profiles.nickGlow,
+      authorStatus: profiles.statusText,
       authorNickColor: profiles.nickColor,
     })
     .from(profileMessages)
@@ -187,6 +215,8 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
     authorUsername: r.authorUsername,
     authorAvatar: r.authorAvatar,
     authorAvatarFrame: r.authorAvatarFrame || "none",
+    authorNickGlow: Boolean(r.authorNickGlow),
+    authorStatus: r.authorStatus || "",
     authorNickColor: r.authorNickColor || "",
     authorBadges: (r.authorId && badgeMap.get(r.authorId)) || [],
     canDelete: Boolean(

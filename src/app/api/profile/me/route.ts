@@ -64,6 +64,18 @@ export async function PATCH(req: NextRequest) {
     patch.weather = body.weather;
   }
   if (typeof body.petEnabled === "boolean") patch.petEnabled = body.petEnabled;
+  if (typeof body.statusText === "string") patch.statusText = cleanText(body.statusText.trim(), 48);
+  if (typeof body.bannerDim === "number" && Number.isFinite(body.bannerDim)) {
+    patch.bannerDim = Math.min(70, Math.max(0, Math.floor(body.bannerDim)));
+  }
+  if (typeof body.nickGlow === "boolean") patch.nickGlow = body.nickGlow;
+  if (typeof body.weatherIntensity === "number" && Number.isFinite(body.weatherIntensity)) {
+    patch.weatherIntensity = Math.min(150, Math.max(30, Math.floor(body.weatherIntensity)));
+  }
+  if (typeof body.petSize === "number" && Number.isFinite(body.petSize)) {
+    patch.petSize = Math.min(96, Math.max(36, Math.floor(body.petSize)));
+  }
+  if (typeof body.animationsOff === "boolean") patch.animationsOff = body.animationsOff;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

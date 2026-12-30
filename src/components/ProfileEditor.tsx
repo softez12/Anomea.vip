@@ -10,14 +10,15 @@ import {
   styleGradient,
   applyAppearance,
   type Weather,
+  type SitePrefs,
 } from "@/lib/appearance";
 import type { ProfileData } from "@/lib/profile";
 import { SOCIALS, SocialChips, SocialIcon } from "./SocialLinks";
 
 interface Props {
   username: string;
-  /** Fired after save so the shell can apply theme/weather/pet immediately. */
-  onPrefsChange?: (p: { theme: string; weather: Weather; petEnabled: boolean }) => void;
+  /** Fired on instant-apply settings so the shell updates theme/weather/pet live. */
+  onPrefsChange?: (p: SitePrefs) => void;
 }
 
 const COLOR_PRESETS = ["#f5f2fb", "#b8a2ff", "#7dd3fc", "#22d3ee", "#34d399", "#a9d8c0", "#fbbf24", "#fb923c", "#f87171", "#fda4af"];
@@ -175,6 +176,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         theme: json.profile.theme,
         weather: json.profile.weather,
         petEnabled: json.profile.petEnabled,
+        weatherIntensity: json.profile.weatherIntensity,
+        petSize: json.profile.petSize,
+        animationsOff: json.profile.animationsOff,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -211,22 +215,34 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
   }
   if (!profile) return null;
 
+  /** Apply a settings patch to the shell right now (live preview) — saving is separate. */
+  const applyInstant = (patch: Partial<ProfileData>) => {
+    patchLocal(patch);
+    const merged = { ...profile, ...patch };
+    onPrefsChange?.({
+      theme: merged.theme,
+      weather: merged.weather as Weather,
+      petEnabled: merged.petEnabled,
+      weatherIntensity: merged.weatherIntensity,
+      petSize: merged.petSize,
+      animationsOff: merged.animationsOff,
+    });
+  };
+
   const chooseTheme = (id: string) => {
-    patchLocal({ theme: id });
+    applyInstant({ theme: id });
     applyAppearance(id); // instant preview across the whole cabinet
     save({ theme: id }, true);
   };
 
   const chooseWeather = (weather: Weather) => {
-    patchLocal({ weather });
-    onPrefsChange?.({ theme: profile.theme, weather, petEnabled: profile.petEnabled });
+    applyInstant({ weather });
     save({ weather }, true);
   };
 
   const togglePet = () => {
     const petEnabled = !profile.petEnabled;
-    patchLocal({ petEnabled });
-    onPrefsChange?.({ theme: profile.theme, weather: profile.weather as Weather, petEnabled });
+    applyInstant({ petEnabled });
     save({ petEnabled }, true);
   };
 
@@ -242,6 +258,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
+          <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/70 via-transparent to-transparent" />
           <div className="absolute right-4 top-4">
             <Link href={`/profile/${encodeURIComponent(username)}`} className="btn btn-ghost rounded-full bg-[#0c0b10]/50 px-4 py-2 text-[11px] backdrop-blur-sm">
@@ -255,9 +272,20 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-24 w-24 text-3xl md:h-28 md:w-28" />
             </span>
           </div>
-          <h2 className="text-2xl font-semibold tracking-[-0.03em]" style={{ color: profile.nickColor || "#f5f2fb" }}>
-            {username}
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2
+              className="text-2xl font-semibold tracking-[-0.03em]"
+              style={{
+                color: profile.nickColor || "#f5f2fb",
+                textShadow: profile.nickGlow && profile.nickColor ? `0 0 20px ${profile.nickColor}` : undefined,
+              }}
+            >
+              {username}
+            </h2>
+            {profile.statusText && (
+              <span className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs text-[#d1c9e0]">{profile.statusText}</span>
+            )}
+          </div>
           {profile.bio ? (
             <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm leading-relaxed" style={{ color: profile.bioColor }}>
               {profile.bio}
@@ -341,6 +369,17 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               )}
             </div>
             <p className="mt-2 text-[11px] text-[#837b96]">Без баннера шапка берёт градиент стиля профиля</p>
+            <label className="label mb-2 mt-5 block" htmlFor="banner-dim">Затемнение баннера · {profile.bannerDim}%</label>
+            <input
+              id="banner-dim"
+              type="range"
+              min={0}
+              max={70}
+              value={profile.bannerDim}
+              onChange={(e) => patchLocal({ bannerDim: Number(e.target.value) })}
+              onPointerUp={(e) => save({ bannerDim: Number(e.currentTarget.value) }, true)}
+              className="w-full accent-[#a086ff]"
+            />
           </div>
         </div>
       </section>
@@ -365,6 +404,33 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               {s.label}
             </button>
           ))}
+        </div>
+
+        <div className="mb-7">
+          <label className="label mb-2 block" htmlFor="profile-status">Статус</label>
+          <input
+            id="profile-status"
+            type="text"
+            value={profile.statusText}
+            maxLength={48}
+            onChange={(e) => patchLocal({ statusText: e.target.value })}
+            placeholder="Свой статус со смайлом…"
+            className="field h-12 w-full px-4 text-sm"
+          />
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {["🎮 В игре", "😎 Чилю", "🌙 Не беспокоить", "🔥 В катке", "🛠️ Пишу конфиг", "👑 Босс", "💤 AFK", "🐸 Ква!"].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => patchLocal({ statusText: preset })}
+                className={`rounded-full border px-3 py-1.5 text-[11px] transition-all ${
+                  profile.statusText === preset ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -409,6 +475,13 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <ColorPicker label="Цвет ника" value={profile.nickColor} allowReset onChange={(v) => patchLocal({ nickColor: v })} />
           <ColorPicker label="Цвет описания" value={profile.bioColor} onChange={(v) => patchLocal({ bioColor: v })} />
+        </div>
+        <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[#f5f2fb]">Свечение ника</p>
+            <p className="text-[11px] text-[#837b96]">Неоновая подсветка ника в профиле и чате</p>
+          </div>
+          <Switch label="Свечение ника" on={profile.nickGlow} onToggle={() => patchLocal({ nickGlow: !profile.nickGlow })} />
         </div>
       </section>
 
@@ -470,6 +543,57 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             <Switch label="Пет за курсором" on={profile.petEnabled} onToggle={togglePet} />
           </div>
         </div>
+
+        <div className="mt-7 grid gap-6 md:grid-cols-2">
+          <div>
+            <label className="label mb-2 block" htmlFor="weather-intensity">
+              Плотность погоды · местами {profile.weatherIntensity}%
+            </label>
+            <input
+              id="weather-intensity"
+              type="range"
+              min={30}
+              max={150}
+              step={10}
+              value={profile.weatherIntensity}
+              onChange={(e) => applyInstant({ weatherIntensity: Number(e.target.value) })}
+              onPointerUp={(e) => save({ weatherIntensity: Number(e.currentTarget.value) }, true)}
+              className="w-full accent-[#a086ff]"
+            />
+            <p className="mt-1 text-[11px] text-[#837b96]">Сколько снега или дождя на экране</p>
+          </div>
+          <div>
+            <label className="label mb-2 block" htmlFor="pet-size">Размер пета · {profile.petSize}px</label>
+            <input
+              id="pet-size"
+              type="range"
+              min={36}
+              max={96}
+              step={4}
+              value={profile.petSize}
+              onChange={(e) => applyInstant({ petSize: Number(e.target.value) })}
+              onPointerUp={(e) => save({ petSize: Number(e.currentTarget.value) }, true)}
+              className="w-full accent-[#a086ff]"
+            />
+            <p className="mt-1 text-[11px] text-[#837b96]">Лягушка будет больше или миниатюрнее</p>
+          </div>
+        </div>
+
+        <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[#f5f2fb]">Отключить анимации интерфейса</p>
+            <p className="text-[11px] text-[#837b96]">Всё движение на сайте встанет — для слабых устройств и спокойствия</p>
+          </div>
+          <Switch
+            label="Отключить анимации"
+            on={profile.animationsOff}
+            onToggle={() => {
+              const animationsOff = !profile.animationsOff;
+              applyInstant({ animationsOff });
+              save({ animationsOff }, true);
+            }}
+          />
+        </div>
       </section>
 
       {/* ─── Save bar ─── */}
@@ -493,6 +617,12 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               theme: profile.theme,
               weather: profile.weather,
               petEnabled: profile.petEnabled,
+              statusText: profile.statusText,
+              bannerDim: profile.bannerDim,
+              nickGlow: profile.nickGlow,
+              weatherIntensity: profile.weatherIntensity,
+              petSize: profile.petSize,
+              animationsOff: profile.animationsOff,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

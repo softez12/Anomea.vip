@@ -43,7 +43,7 @@ const FOODS = ["🍰", "🍓", "🍩", "🪰", "🍬"];
  *    TikTok-style meme sign before coming back.
  * One rAF loop drives everything on refs; only bubble text is React state.
  */
-export default function CursorPet({ enabled }: { enabled: boolean }) {
+export default function CursorPet({ enabled, size = 56 }: { enabled: boolean; size?: number }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
@@ -88,7 +88,7 @@ export default function CursorPet({ enabled }: { enabled: boolean }) {
     let foodUntil = 0, foodDX = 0, foodDY = 0;
     let wanderUntil = 0, wanderX = 0, wanderY = 0, wanderAt = 0;
     let excursionUntil = 0, excursionX = 0, excursionY = 0;
-    let excursionAt = now0 + 12000 + Math.random() * 12000;
+    let excursionAt = now0 + 7000 + Math.random() * 23000;
     let memeAt = now0 + 5000;
     let bubbleUntil = 0;
     let memeIdx = 0, tiktokIdx = 0;
@@ -171,7 +171,7 @@ export default function CursorPet({ enabled }: { enabled: boolean }) {
       }
       if (!reduced && now >= excursionAt && now >= fleeUntil && now >= foodUntil) {
         excursion(now);
-        excursionAt = now + 26000 + Math.random() * 22000;
+        excursionAt = now + 7000 + Math.random() * 23000;
       }
       if (!reduced && now >= zoomAt && now >= excursionUntil && now >= foodUntil) {
         zoomX = 60 + Math.random() * Math.max(120, window.innerWidth - 160);
@@ -213,10 +213,14 @@ export default function CursorPet({ enabled }: { enabled: boolean }) {
       if (Math.abs(vx) > 30) dir = vx > 0 ? 1 : -1;
 
       let hop = 0;
+      let spin = 0;
       if (hopStart) {
-        const t = (now - hopStart) / 420;
+        const t = (now - hopStart) / 520;
         if (t >= 1) hopStart = 0;
-        else hop = -Math.sin(t * Math.PI) * 16;
+        else {
+          hop = -Math.sin(t * Math.PI) * 16;
+          spin = -360 * t * dir; // happy backflip while eating
+        }
       }
       const speed = Math.hypot(vx, vy);
       const bob = reduced ? 0 : Math.sin(now / 260) * Math.min(4, 1 + speed / 220);
@@ -224,7 +228,8 @@ export default function CursorPet({ enabled }: { enabled: boolean }) {
       const tilt = reduced ? 0 : Math.max(-10, Math.min(10, vx / 90));
 
       outer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      inner.style.transform = `scaleX(${dir}) rotate(${tilt * dir}deg) scale(1, ${squash}) translateY(${bob + hop}px)`;
+      const breathe = speed < 30 ? 1 + Math.sin(now / 900) * 0.025 : 1;
+      inner.style.transform = `scaleX(${dir}) rotate(${tilt * dir + spin}deg) scale(${breathe}, ${squash}) translateY(${bob + hop}px)`;
 
       // Fly snack lifecycle
       if (!reduced && now >= eatAt && !flyUntil && now >= excursionUntil) {
@@ -300,14 +305,16 @@ export default function CursorPet({ enabled }: { enabled: boolean }) {
       <div ref={foodRef} className="absolute text-[19px] opacity-0 transition-opacity duration-200" style={{ left: 40, top: 20 }}>
         🍰
       </div>
+      <div aria-hidden className="absolute left-1/2 top-full -mt-0.5 h-2 -translate-x-1/2 rounded-full bg-black/40 blur-[3px]" style={{ width: Math.max(24, size * 0.62) }} />
       <div ref={innerRef} style={{ willChange: "transform" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/features/pet.jpg"
           alt=""
-          width={56}
-          height={56}
-          className="h-14 w-14 rounded-full border-2 border-white/30 object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
+          width={size}
+          height={size}
+          style={{ width: size, height: size }}
+          className="rounded-full border-2 border-white/30 object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
           draggable={false}
         />
       </div>

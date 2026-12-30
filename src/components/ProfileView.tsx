@@ -96,6 +96,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             )}
+            <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/80 via-transparent to-transparent" />
           </div>
 
@@ -108,9 +109,20 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
 
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <h1 className="text-3xl font-semibold tracking-[-0.03em]" style={{ color: profile.nickColor || "#f5f2fb" }}>
-                  {user.username}
-                </h1>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1
+                    className="text-3xl font-semibold tracking-[-0.03em]"
+                    style={{
+                      color: profile.nickColor || "#f5f2fb",
+                      textShadow: profile.nickGlow && profile.nickColor ? `0 0 22px ${profile.nickColor}` : undefined,
+                    }}
+                  >
+                    {user.username}
+                  </h1>
+                  {profile.statusText && (
+                    <span className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs text-[#d1c9e0]">{profile.statusText}</span>
+                  )}
+                </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {data.roles.map((r) => (
                     <span key={r} className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.06] px-3 py-1 text-[11px] tracking-[0.08em] text-[#d1c9e0]">
@@ -216,13 +228,21 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {m.authorUsername && (
-                        <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} className="text-sm font-semibold hover:underline" style={{ color: m.authorNickColor || "#d9ccff" }}>
+                        <Link
+                          href={`/profile/${encodeURIComponent(m.authorUsername)}`}
+                          className="text-sm font-semibold hover:underline"
+                          style={{
+                            color: m.authorNickColor || "#d9ccff",
+                            textShadow: m.authorNickGlow && m.authorNickColor ? `0 0 12px ${m.authorNickColor}` : undefined,
+                          }}
+                        >
                           {m.authorUsername}
                         </Link>
                       )}
                       {m.authorBadges.slice(0, 4).map((b) => (
                         <BadgeIcon key={b.id} badge={b} size="xs" />
                       ))}
+                      {m.authorStatus && <span className="hidden text-[11px] text-[#6f6884] sm:inline">{m.authorStatus}</span>}
                       <span className="text-[11px] text-[#6f6884]">{fmtTime(m.createdAt)}</span>
                       {m.canDelete && (
                         <button
