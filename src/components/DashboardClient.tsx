@@ -210,7 +210,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                   ? "Безлимитный доступ ко всему кругу."
                   : subscription
                     ? `${plan?.name || subscription.plan} · до ${fmtDate(subscription.expiresAt)}`
-                    : "Тарифы от 299 ₽ в месяц."}
+                    : "Тарифы от 50 ₽ в месяц."}
               </p>
             </div>
             <div className="card p-7">
