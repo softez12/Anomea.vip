@@ -546,3 +546,8 @@ h1, h2, h3 {
   filter: drop-shadow(0 6px 14px rgba(70, 120, 255, 0.35));
   flex-shrink: 0;
 }
+
+/* Full-page background, so long pages never show white */
+html {
+  background: #0c0b10;
+}

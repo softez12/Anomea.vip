@@ -159,7 +159,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-20 pt-10">
-        <div className="fade-up mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="fade-up mb-10 flex flex-col gap-8">
           <div>
             <p className="label mb-3">Личный кабинет</p>
             <h1 className="text-3xl font-semibold tracking-[-0.035em] md:text-4xl">Здравствуйте, {username}</h1>
@@ -179,7 +179,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
-          <div className="tabs self-start">
+          <div className="tabs" style={{ display: "flex", width: "100%", justifyContent: "space-between" }}>
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
