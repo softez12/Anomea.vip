@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BuySubscriptionModal from "./BuySubscriptionModal";
 import ForumSection from "./ForumSection";
+import DownloadLoader from "./DownloadLoader";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -59,8 +60,6 @@ function pluralDays(n: number) {
 export default function DashboardClient({ username, isAdmin }: Props) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("overview");
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
   const [buyOpen, setBuyOpen] = useState(false);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [updatesLoading, setUpdatesLoading] = useState(true);
@@ -107,36 +106,28 @@ export default function DashboardClient({ username, isAdmin }: Props) {
     router.refresh();
   };
 
-  const handleDownload = async () => {
-    if (!hasAccess) {
-      setBuyOpen(true);
-      return;
+  const fetchFile = async (onProgress: (r: number | null) => void): Promise<Blob> => {
+    const res = await fetch("/api/download");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 402) await fetchData();
+      throw new Error(data.error || "Не удалось скачать файл");
     }
-    setDownloading(true);
-    setDownloadError("");
-    try {
-      const res = await fetch("/api/download");
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setDownloadError(data.error || "Не удалось скачать файл");
-        if (res.status === 402) await fetchData();
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "anomea-welcome.txt";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch {
-      setDownloadError("Нет соединения. Попробуйте ещё раз.");
-    } finally {
-      setDownloading(false);
+    const total = Number(res.headers.get("content-length")) || 0;
+    if (!res.body) return res.blob();
+    const reader = res.body.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      onProgress(total ? Math.min(received / total, 1) : null);
     }
+    return new Blob(chunks as BlobPart[], { type: "text/plain" });
   };
+
 
   const daysBar = subscription
     ? Math.min(100, Math.max(3, (subscription.daysLeft / ((plan?.months || 1) * 30)) * 100))
@@ -277,13 +268,12 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 ? "Исключительные материалы для участников круга — доступны в любой момент."
                 : "Скачивание откроется сразу после оформления подписки."}
             </p>
-            <button
-              onClick={handleDownload}
-              disabled={downloading}
-              className={`btn mx-auto w-full max-w-xs py-3.5 uppercase tracking-[0.2em] ${hasAccess ? "btn-primary" : "btn-locked"}`}
-            >
-              {downloading ? "Загрузка..." : hasAccess ? "Скачать" : "Недоступно"}
-            </button>
+            <DownloadLoader
+              onDownload={fetchFile}
+              filename="anomea-welcome.txt"
+              locked={!hasAccess}
+              onLocked={() => setSection("subscription")}
+            />
             {!hasAccess && (
               <button
                 onClick={() => setSection("subscription")}
@@ -292,7 +282,6 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 Посмотреть тарифы
               </button>
             )}
-            {downloadError && <p className="mt-5 text-xs text-[#c48b80]">{downloadError}</p>}
           </div>
         )}
 
