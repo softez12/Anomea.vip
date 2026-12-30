@@ -17,7 +17,7 @@ The admin account is created automatically on first use (schema + tables too),
 so there is no manual setup step. Default credentials:
 
 - Username: `ShowYT`
-- Password: `ghj123`
+- Password: `?????????????????`
 
 They can be overridden with the `ADMIN_USERNAME` / `ADMIN_PASSWORD`
 environment variables. If the account already exists with a different password,
