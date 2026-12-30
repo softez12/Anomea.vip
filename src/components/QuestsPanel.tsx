@@ -21,6 +21,8 @@ interface Stats {
   badgesEarned: number;
   badgesTotal: number;
   accountDays: number;
+  streakDays?: number;
+  downloadsCount?: number;
 }
 
 /** Forum "Задания и ачивки" tab: catalogue, progress and earned state. */
@@ -76,6 +78,9 @@ export default function QuestsPanel() {
         </span>
         <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#d1c9e0]">
           В круге: <strong className="text-white">{stats?.accountDays ?? 0} дн.</strong>
+        </span>
+        <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#d1c9e0]">
+          Серия дней: <strong className="text-white">{stats?.streakDays ?? 0} 🔥</strong>
         </span>
       </div>
 

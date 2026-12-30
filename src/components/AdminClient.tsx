@@ -404,7 +404,7 @@ export default function AdminClient({ username }: { username: string }) {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-4">
-          <span className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.2em] text-[#f5f2fb]/90"><AnomeaMark />ANOMEA</span>
+          <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]/90"><AnomeaMark />Anomea</span>
           <span className="label hidden sm:inline">Администрирование</span>
         </div>
         <div className="flex items-center gap-3">
@@ -428,13 +428,16 @@ export default function AdminClient({ username }: { username: string }) {
 
         <div className="fade-up delay-100 mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
-            { label: "Участники", value: users.length },
-            { label: "Свободные коды", value: freeInvites },
-            { label: "Активные подписки", value: activeCount },
-            { label: "Выручка", value: formatPrice(revenue) },
+            { label: "Участники", value: users.length, color: "#a086ff" },
+            { label: "Свободные коды", value: freeInvites, color: "#38bdf8" },
+            { label: "Активные подписки", value: activeCount, color: "#34d399" },
+            { label: "Выручка", value: formatPrice(revenue), color: "#f59e0b" },
           ].map((s) => (
             <div key={s.label} className="card-quiet p-5">
-              <p className="label mb-3">{s.label}</p>
+              <p className="label mb-3 flex items-center gap-2">
+                <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: s.color, boxShadow: `0 0 10px ${s.color}` }} />
+                {s.label}
+              </p>
               <p className="text-2xl font-medium">{s.value}</p>
             </div>
           ))}
@@ -447,6 +450,8 @@ export default function AdminClient({ username }: { username: string }) {
             </button>
           ))}
         </div>
+
+        <hr className="glow-line mb-8" aria-hidden />
 
         {loading && <p className="py-10 text-center text-xs text-[#958ea5]">Загрузка...</p>}
 

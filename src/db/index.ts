@@ -217,8 +217,14 @@ const SCHEMA_DDL = `
     weather TEXT NOT NULL DEFAULT 'none',
     pet_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     online_seconds INTEGER NOT NULL DEFAULT 0,
+    downloads_count INTEGER NOT NULL DEFAULT 0,
+    streak_days INTEGER NOT NULL DEFAULT 0,
+    last_visit_date TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS downloads_count INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_visit_date TEXT NOT NULL DEFAULT '';
   CREATE TABLE IF NOT EXISTS chat_messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     author_id UUID REFERENCES users(id) ON DELETE CASCADE,

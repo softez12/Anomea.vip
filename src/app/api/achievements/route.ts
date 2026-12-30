@@ -72,6 +72,8 @@ export async function GET() {
             badgesEarned: ownedMap.size,
             badgesTotal: ordered.length,
             accountDays: stats.accountDays,
+            streakDays: stats.streakDays,
+            downloadsCount: stats.downloadsCount,
           }
         : null,
       createdAt: user?.createdAt ?? null,

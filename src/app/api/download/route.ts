@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getSession, isOwner } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { getActiveSubscription } from "@/lib/subscription";
+import { profiles } from "@/db/schema";
+import { sql } from "drizzle-orm";
+import { evaluateAchievements } from "@/lib/achievements";
 
 export async function GET() {
   const session = await getSession();
@@ -20,6 +23,22 @@ export async function GET() {
         { status: 402 }
       );
     }
+  }
+
+  // Count the download (quest progress), then hand out the file.
+  try {
+    await ensureSchema();
+    const db = await getDb();
+    await db
+      .insert(profiles)
+      .values({ userId: session.userId, downloadsCount: 1, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: profiles.userId,
+        set: { downloadsCount: sql`${profiles.downloadsCount} + 1`, updatedAt: new Date() },
+      });
+    await evaluateAchievements(db, session);
+  } catch {
+    // Download itself must not fail because of quest bookkeeping.
   }
 
   // Return a simple text file as placeholder download

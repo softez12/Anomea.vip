@@ -129,6 +129,9 @@ export const profiles = pgTable("profiles", {
   weather: text("weather").notNull().default("none"),
   petEnabled: boolean("pet_enabled").notNull().default(false),
   onlineSeconds: integer("online_seconds").notNull().default(0),
+  downloadsCount: integer("downloads_count").notNull().default(0),
+  streakDays: integer("streak_days").notNull().default(0),
+  lastVisitDate: text("last_visit_date").notNull().default(""),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

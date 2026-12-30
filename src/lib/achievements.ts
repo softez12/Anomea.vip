@@ -1,6 +1,6 @@
 import { and, count, eq, ne } from "drizzle-orm";
 import type { AppDb } from "@/db";
-import { badges, forumPosts, profileMessages, profiles, supportReplies, subscriptions, userBadges, users } from "@/db/schema";
+import { badges, forumPosts, profileMessages, profiles, supportReplies, subscriptions, userBadges, userRoles, users } from "@/db/schema";
 
 /**
  * Badge catalogue + automatic quest evaluation.
@@ -36,6 +36,17 @@ export const BADGE_CATALOG: BadgeDef[] = [
   { id: "helper", emoji: "🆘", title: "Помощник", description: "Ответить в 5 тикетах поддержки", color: "#06b6d4" },
   { id: "veteran", emoji: "🛡️", title: "Ветеран", description: "Быть участником круга целый год", color: "#14b8a6" },
   { id: "collector", emoji: "🏅", title: "Коллекционер", description: "Собрать 10 значков", color: "#6366f1" },
+  { id: "artist", emoji: "🎨", title: "Художник", description: "Поставить аватар и баннер профиля", color: "#f472b6" },
+  { id: "meteorologist", emoji: "🌦️", title: "Метеоролог", description: "Включить снег или дождь в настройках сайта", color: "#7dd3fc" },
+  { id: "pet-friend", emoji: "🐸", title: "Друг лягушки", description: "Включить пета, который ходит за курсором", color: "#4ade80" },
+  { id: "recolor", emoji: "🌈", title: "Стиляга", description: "Сменить цвет сайта с фиолетового на другой", color: "#e879f9" },
+  { id: "download-first", emoji: "📥", title: "Первая загрузка", description: "Скачать материалы круга", color: "#60a5fa" },
+  { id: "archivist", emoji: "🗄️", title: "Архивариус", description: "Скачать материалы 25 раз", color: "#94a3b8" },
+  { id: "streak-7", emoji: "📅", title: "Неделя в круге", description: "Заходить на сайт 7 дней подряд", color: "#facc15" },
+  { id: "streak-30", emoji: "🗓️", title: "Железный", description: "Заходить на сайт 30 дней подряд", color: "#cbd5e1" },
+  { id: "beta-tester", emoji: "🧪", title: "Тестировщик", description: "Стать бета-тестером круга", color: "#2dd4bf" },
+  { id: "mailman", emoji: "✉️", title: "Почтальон", description: "Написать 10 сообщений на стенах профилей", color: "#fda4af" },
+  { id: "legend", emoji: "🏆", title: "Легенда", description: "Собрать все остальные значки заданий", color: "#fbbf24" },
 ];
 
 export interface AchievementStats {
@@ -52,6 +63,13 @@ export interface AchievementStats {
   bannerUrl: string | null;
   socialLink: string;
   badgesCount: number;
+  downloadsCount: number;
+  streakDays: number;
+  weather: string;
+  petEnabled: boolean;
+  theme: string;
+  isBeta: boolean;
+  wallSent: number;
 }
 
 export interface BadgeOwner {
@@ -100,6 +118,14 @@ export async function getStats(db: AppDb, owner: BadgeOwner): Promise<Achievemen
     .from(profileMessages)
     .where(and(eq(profileMessages.wallUserId, owner.userId), ne(profileMessages.authorId, owner.userId)));
   const [badgesRow] = await db.select({ n: count() }).from(userBadges).where(eq(userBadges.userId, owner.userId));
+  const [wallSentRow] = await db
+    .select({ n: count() })
+    .from(profileMessages)
+    .where(eq(profileMessages.authorId, owner.userId));
+  const betaRows = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(and(eq(userRoles.userId, owner.userId), eq(userRoles.role, "beta")));
   const now = Date.now();
   return {
     onlineSeconds: profile?.onlineSeconds ?? 0,
@@ -115,6 +141,13 @@ export async function getStats(db: AppDb, owner: BadgeOwner): Promise<Achievemen
     bannerUrl: profile?.bannerUrl ?? null,
     socialLink: profile?.socialLink ?? "",
     badgesCount: Number(badgesRow?.n ?? 0),
+    downloadsCount: profile?.downloadsCount ?? 0,
+    streakDays: profile?.streakDays ?? 0,
+    weather: profile?.weather ?? "none",
+    petEnabled: Boolean(profile?.petEnabled),
+    theme: profile?.theme ?? "violet",
+    isBeta: betaRows.length > 0,
+    wallSent: Number(wallSentRow?.n ?? 0),
   };
 }
 
@@ -134,6 +167,17 @@ export function unlockedSlugs(stats: AchievementStats): string[] {
   if (stats.mediaPosts >= 3) out.push("media-star");
   if (stats.supportReplies >= 5) out.push("helper");
   if (stats.accountDays >= 365) out.push("veteran");
+  if (stats.avatarUrl && stats.bannerUrl) out.push("artist");
+  if (stats.weather !== "none") out.push("meteorologist");
+  if (stats.petEnabled) out.push("pet-friend");
+  if (stats.theme !== "violet") out.push("recolor");
+  if (stats.downloadsCount >= 1) out.push("download-first");
+  if (stats.downloadsCount >= 25) out.push("archivist");
+  if (stats.streakDays >= 7) out.push("streak-7");
+  if (stats.streakDays >= 30) out.push("streak-30");
+  if (stats.isBeta) out.push("beta-tester");
+  if (stats.wallSent >= 10) out.push("mailman");
+  if (stats.badgesCount >= BADGE_CATALOG.length - 1) out.push("legend");
   return out;
 }
 
@@ -158,6 +202,17 @@ export function progressText(id: string, s: AchievementStats): string {
     }
     case "premium": return s.hasSubscription ? "Готово" : "Нет подписки";
     case "favorite": return s.wallReceived ? "Готово" : "Сообщений пока нет";
+    case "artist": return `${[s.avatarUrl, s.bannerUrl].filter(Boolean).length} / 2`;
+    case "meteorologist": return s.weather !== "none" ? "Включено" : "Погода выкл";
+    case "pet-friend": return s.petEnabled ? "Включён" : "Выключен";
+    case "recolor": return s.theme !== "violet" ? "Готово" : "Пока фиолет";
+    case "download-first": return s.downloadsCount ? "Готово" : "Нет загрузок";
+    case "archivist": return `${s.downloadsCount} / 25`;
+    case "streak-7": return `${s.streakDays} / 7 дн.`;
+    case "streak-30": return `${s.streakDays} / 30 дн.`;
+    case "beta-tester": return s.isBeta ? "Готово" : "Нет роли";
+    case "mailman": return `${s.wallSent} / 10`;
+    case "legend": return `${s.badgesCount} / ${BADGE_CATALOG.length - 1}`;
     default: return "";
   }
 }

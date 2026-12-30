@@ -7,6 +7,7 @@ import { evaluateAchievements } from "@/lib/achievements";
 
 /**
  * POST { seconds } — the cabinet reports focused online time (~60s ticks).
+ * Also maintains the daily-visit streak (UTC days) for streak quests.
  * Capped at 120s per call so a single request can't fake hours; the client
  * only counts time while the tab is visible.
  */
@@ -20,12 +21,26 @@ export async function POST(req: NextRequest) {
   try {
     await ensureSchema();
     const db = await getDb();
+    const [cur] = await db
+      .select({ streakDays: profiles.streakDays, lastVisitDate: profiles.lastVisitDate })
+      .from(profiles)
+      .where(sql`${profiles.userId} = ${session.userId}`);
+    const today = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    let streak = 1;
+    if (cur?.lastVisitDate === today) streak = cur.streakDays || 1;
+    else if (cur?.lastVisitDate === yesterday) streak = (cur.streakDays || 0) + 1;
     await db
       .insert(profiles)
-      .values({ userId: session.userId, onlineSeconds: seconds, updatedAt: new Date() })
+      .values({ userId: session.userId, onlineSeconds: seconds, streakDays: streak, lastVisitDate: today, updatedAt: new Date() })
       .onConflictDoUpdate({
         target: profiles.userId,
-        set: { onlineSeconds: sql`${profiles.onlineSeconds} + ${seconds}`, updatedAt: new Date() },
+        set: {
+          onlineSeconds: sql`${profiles.onlineSeconds} + ${seconds}`,
+          streakDays: streak,
+          lastVisitDate: today,
+          updatedAt: new Date(),
+        },
       });
     await evaluateAchievements(db, session);
     const [row] = await db

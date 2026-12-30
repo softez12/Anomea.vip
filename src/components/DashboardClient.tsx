@@ -11,6 +11,7 @@ import SupportSection from "./SupportSection";
 import ProfileEditor from "./ProfileEditor";
 import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
+import Avatar from "./Avatar";
 import { applyAppearance, type Weather } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
@@ -37,7 +38,7 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "profile" | "support";
+type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "settings" | "support";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Обзор" },
@@ -45,7 +46,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "subscription", label: "Подписка" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "forum", label: "Форум" },
-  { id: "profile", label: "Профиль" },
+  { id: "settings", label: "Настройки" },
   { id: "support", label: "Поддержка" },
 ];
 
@@ -112,6 +113,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     weather: "none",
     petEnabled: false,
   });
+  const [myAvatar, setMyAvatar] = useState<{ avatarUrl: string | null; nickColor: string }>({ avatarUrl: null, nickColor: "" });
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
 
@@ -137,6 +139,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             weather: (prof.profile.weather as Weather) || "none",
             petEnabled: Boolean(prof.profile.petEnabled),
           });
+          setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
       }
       if (updatesRes.ok) {
@@ -161,6 +164,12 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("section");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted && SECTIONS.some((x) => x.id === wanted)) go(wanted as Section);
+  }, []);
 
   // Site appearance (theme color) follows the saved preference everywhere.
   useEffect(() => {
@@ -218,14 +227,23 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />Anomea</span>
+          <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]"><AnomeaMark />Anomea</span>
           <div className="flex items-center gap-3">
             {isAdmin && (
               <Link href="/admin" className="btn btn-sand rounded-full px-4 py-2 text-xs tracking-[0.12em]">
                 Админ-панель
               </Link>
             )}
-            <span className="hidden text-xs text-[#958ea5] sm:inline">{username}</span>
+            <Link
+              href={`/profile/${encodeURIComponent(username)}`}
+              title="Мой профиль"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition-all duration-300 hover:border-white/25 hover:bg-white/[0.06]"
+            >
+              <Avatar username={username} avatarUrl={myAvatar.avatarUrl} nickColor={myAvatar.nickColor} className="h-8 w-8 text-xs" />
+              <span className="hidden text-xs font-medium sm:inline" style={{ color: myAvatar.nickColor || undefined }}>
+                {username}
+              </span>
+            </Link>
             <button
               onClick={handleLogout}
               className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.12em]"
@@ -269,6 +287,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
               </button>
             ))}
           </nav>
+          <hr className="glow-line mt-2" aria-hidden />
         </div>
 
         {/* Overview */}
@@ -483,9 +502,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         {/* Forum */}
         {visited.has("forum") && (<div hidden={section !== "forum"}><ForumSection /></div>)}
 
-        {/* Profile */}
-        {visited.has("profile") && (
-          <div hidden={section !== "profile"}>
+        {/* Settings: profile customization + site appearance */}
+        {visited.has("settings") && (
+          <div hidden={section !== "settings"}>
             <ProfileEditor username={username} onPrefsChange={setPrefs} />
           </div>
         )}

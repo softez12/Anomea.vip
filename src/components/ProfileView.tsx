@@ -86,9 +86,9 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-20 pt-8">
-        <div className="card fade-up overflow-hidden">
+        <div className="card fade-up">
           <div
-            className="relative aspect-[21/7] min-h-[160px] w-full"
+            className="relative aspect-[21/7] min-h-[160px] w-full overflow-hidden rounded-t-[19px]"
             style={profile.bannerUrl ? undefined : { background: styleGradient(profile.style) }}
           >
             {profile.bannerUrl && (
@@ -117,7 +117,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                 </div>
               </div>
               {data.isMe && (
-                <Link href="/dashboard" className="btn btn-sand rounded-full px-5 py-2.5 text-xs tracking-[0.1em]">
+                <Link href="/dashboard?section=settings" className="btn btn-sand rounded-full px-5 py-2.5 text-xs tracking-[0.1em]">
                   Редактировать профиль
                 </Link>
               )}

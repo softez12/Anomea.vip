@@ -208,9 +208,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
   return (
     <div className="space-y-6">
       {/* ─── Live preview ─── */}
-      <div className="card overflow-hidden">
+      <div className="card">
         <div
-          className="relative aspect-[21/8] min-h-[140px] w-full"
+          className="relative aspect-[21/8] min-h-[140px] w-full overflow-hidden rounded-t-[19px]"
           style={profile.bannerUrl ? undefined : { background: styleGradient(profile.style) }}
         >
           {profile.bannerUrl && (

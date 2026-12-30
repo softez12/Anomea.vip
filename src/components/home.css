@@ -38,7 +38,8 @@
   align-items: center;
   gap: 10px;
   color: #f5f3f8;
-  font-size: 18px;
+  font-family: "Unbounded Variable", "Manrope Variable", sans-serif;
+  font-size: 16px;
   font-weight: 680;
   letter-spacing: -0.025em;
 }
@@ -83,6 +84,7 @@
   text-transform: uppercase;
 }
 .landing h1 {
+  font-family: "Manrope Variable", sans-serif;
   margin: 25px 0 37px;
   font-size: clamp(52px, 5.4vw, 90px);
   line-height: 0.99;
