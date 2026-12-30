@@ -4,6 +4,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { signToken } from "@/lib/auth";
+import { isUserBanned } from "@/lib/bans";
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,6 +34,10 @@ export async function POST(req: NextRequest) {
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    }
+
+    if (await isUserBanned(user.id)) {
+      return NextResponse.json({ error: "Аккаунт заблокирован владельцем" }, { status: 403 });
     }
 
     // Create token

@@ -175,6 +175,11 @@ const SCHEMA_DDL = `
     author_id UUID REFERENCES users(id),
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS user_bans (
+    user_id UUID PRIMARY KEY REFERENCES users(id),
+    reason TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
   CREATE TABLE IF NOT EXISTS subscriptions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id),
@@ -186,16 +191,31 @@ const SCHEMA_DDL = `
   );
 `;
 
-export async function ensureSchema(): Promise<void> {
-  if (usePostgres) {
-    const client = getPool();
-    await client.query(SCHEMA_DDL);
-  } else {
-    // PGLite is a full PostgreSQL compiled to WASM — same DDL works.
-    const pg = await getPglite();
-    await pg.exec(SCHEMA_DDL);
+let schemaReady: Promise<void> | null = null;
+
+/**
+ * Creates tables once per process (the DDL is idempotent) and seeds the
+ * starter update log. Concurrent callers share the same promise. A failed
+ * attempt is retried on the next call.
+ */
+export function ensureSchema(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      if (usePostgres) {
+        const client = getPool();
+        await client.query(SCHEMA_DDL);
+      } else {
+        // PGLite is a full PostgreSQL compiled to WASM — same DDL works.
+        const pg = await getPglite();
+        await pg.exec(SCHEMA_DDL);
+      }
+      await seedDefaultUpdates();
+    })().catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
   }
-  await seedDefaultUpdates();
+  return schemaReady;
 }
 
 /**

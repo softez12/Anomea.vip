@@ -78,6 +78,15 @@ export const forumPosts = pgTable("forum_posts", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** Accounts banned by the owner. A row here blocks every session of that user. */
+export const userBans = pgTable("user_bans", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;

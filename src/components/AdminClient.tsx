@@ -20,6 +20,7 @@ interface User {
   isAdmin: boolean;
   createdAt: string;
   roles: string[];
+  banned: boolean;
 }
 
 const ASSIGNABLE: { id: string; label: string }[] = [
@@ -214,6 +215,22 @@ export default function AdminClient({ username }: { username: string }) {
     await fetchUsers();
   };
 
+  const handleBan = async (userId: string, banned: boolean, name: string) => {
+    if (!banned && !window.confirm(`Заблокировать ${name}? Вход и доступ будут закрыты.`)) return;
+    setActionError("");
+    const res = await fetch("/api/admin/bans", {
+      method: banned ? "DELETE" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setActionError(data.error || "Не удалось изменить блокировку");
+      return;
+    }
+    await fetchUsers();
+  };
+
   const handleRevoke = async (userId: string) => {
     setActionError("");
     const res = await fetch("/api/admin/subscriptions", {
@@ -403,6 +420,7 @@ export default function AdminClient({ username }: { username: string }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm">{user.username}</p>
                           {user.isAdmin && <span className="label text-[#c9b99a]">владелец</span>}
+                          {user.banned && <span className="label text-[#c48b80]">заблокирован</span>}
                         </div>
                         <p className="mt-1 text-xs text-[#8f897d]">
                           {active ? `Подписка до ${fmtDate(active.expiresAt)}` : "Без подписки"} · в круге с{" "}
@@ -411,6 +429,14 @@ export default function AdminClient({ username }: { username: string }) {
                       </div>
                       {!user.isAdmin && (
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => handleBan(user.id, user.banned, user.username)}
+                            className={`btn rounded-full px-4 py-2 text-xs ${
+                              user.banned ? "btn-sand" : "btn-ghost hover:text-[#c48b80]"
+                            }`}
+                          >
+                            {user.banned ? "Разблокировать" : "Заблокировать"}
+                          </button>
                           {ASSIGNABLE.map((r) => {
                             const has = user.roles.includes(r.id);
                             return (
