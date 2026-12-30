@@ -51,10 +51,10 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   };
 
   return (
-    <div className="fade-in">
-      <h2 className="mb-2 text-2xl font-light tracking-[0.1em]">Присоединиться</h2>
+    <div key={step} className="fade-in">
+      <h2 className="mb-2 text-2xl font-light tracking-[0.1em]">{step === "invite" ? "Регистрация" : "Создание аккаунта"}</h2>
       <p className="mb-8 text-sm text-[#8f897d]">
-        {step === "invite" ? "Введите код, который вам передали" : "Придумайте имя и пароль"}
+        {step === "invite" ? "Введите код приглашения для доступа." : "Придумайте имя пользователя и пароль."}
       </p>
 
       {step === "invite" ? (
