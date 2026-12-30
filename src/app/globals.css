@@ -507,3 +507,34 @@ h1, h2, h3 {
   letter-spacing: 0.16em;
   color: #958ea5;
 }
+
+/* ───────── Forum list rows ───────── */
+.forum-row {
+  transition: background-color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.forum-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+  transform: translateX(2px);
+}
+.forum-row[data-active="true"] {
+  background: linear-gradient(105deg, rgba(160, 134, 255, 0.14), rgba(160, 134, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(184, 162, 255, 0.25);
+}
+.forum-row .forum-icon {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+}
+.forum-row:hover .forum-icon,
+.forum-row[data-active="true"] .forum-icon {
+  transform: scale(1.06);
+  background: rgba(184, 162, 255, 0.12);
+}
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forum-row, .forum-row .forum-icon { transition: none; }
+  .forum-row:hover { transform: none; }
+}
