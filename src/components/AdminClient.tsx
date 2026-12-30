@@ -19,7 +19,13 @@ interface User {
   username: string;
   isAdmin: boolean;
   createdAt: string;
+  roles: string[];
 }
+
+const ASSIGNABLE: { id: string; label: string }[] = [
+  { id: "media", label: "Медиа" },
+  { id: "beta", label: "Бета тестер" },
+];
 
 interface UpdateEntry {
   id: string;
@@ -191,6 +197,21 @@ export default function AdminClient({ username }: { username: string }) {
     } finally {
       setGrantingUser(null);
     }
+  };
+
+  const handleToggleRole = async (userId: string, role: string, has: boolean) => {
+    setActionError("");
+    const res = await fetch("/api/admin/roles", {
+      method: has ? "DELETE" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, role }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setActionError(data.error || "Не удалось изменить роль");
+      return;
+    }
+    await fetchUsers();
   };
 
   const handleRevoke = async (userId: string) => {
@@ -389,7 +410,22 @@ export default function AdminClient({ username }: { username: string }) {
                         </p>
                       </div>
                       {!user.isAdmin && (
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          {ASSIGNABLE.map((r) => {
+                            const has = user.roles.includes(r.id);
+                            return (
+                              <button
+                                key={r.id}
+                                onClick={() => handleToggleRole(user.id, r.id, has)}
+                                className={`btn rounded-full px-3 py-1.5 text-[11px] ${
+                                  has ? "btn-sand" : "btn-ghost"
+                                }`}
+                              >
+                                {has ? "✓ " : ""}
+                                {r.label}
+                              </button>
+                            );
+                          })}
                           {active ? (
                             <button
                               onClick={() => handleRevoke(user.id)}

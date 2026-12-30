@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
-import { users } from "@/db/schema";
+import { users, userRoles } from "@/db/schema";
 import { getSession, isOwner } from "@/lib/auth";
 
 export async function GET() {
@@ -22,5 +22,13 @@ export async function GET() {
     .from(users)
     .orderBy(users.createdAt);
 
-  return NextResponse.json({ users: allUsers });
+  const roleRows = await db.select().from(userRoles);
+  const rolesByUser = new Map<string, string[]>();
+  for (const r of roleRows as { userId: string; role: string }[]) {
+    rolesByUser.set(r.userId, [...(rolesByUser.get(r.userId) || []), r.role]);
+  }
+
+  return NextResponse.json({
+    users: allUsers.map((u: (typeof allUsers)[number]) => ({ ...u, roles: rolesByUser.get(u.id) || [] })),
+  });
 }
