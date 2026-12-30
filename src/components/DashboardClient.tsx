@@ -270,7 +270,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
         style={{ background: "radial-gradient(ellipse 60% 100% at 50% -20%, color-mix(in srgb, var(--acc1) 13%, transparent), transparent 70%)" }}
       />
-      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]"><AnomeaMark />Anomea</span>
           <div className="flex items-center gap-3">

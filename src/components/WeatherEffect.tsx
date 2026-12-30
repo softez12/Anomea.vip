@@ -24,7 +24,7 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
     let h = 0;
     let raf = 0;
     let last = performance.now();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
 
     interface Flake { x: number; y: number; r: number; vy: number; phase: number; sway: number; a: number }
     interface Drop { x: number; y: number; len: number; vy: number }
@@ -98,7 +98,7 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
         phase: Math.random() * Math.PI * 2,
       }));
       const heartEmojis = ["💗", "💖", "💕", "🩷"];
-      hearts = Array.from({ length: Math.floor(Math.min(60, Math.floor(w / 20)) * scale) }, () => ({
+      hearts = Array.from({ length: Math.floor(Math.min(44, Math.floor(w / 24)) * scale) }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
         size: 11 + Math.random() * 9,

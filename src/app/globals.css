@@ -94,8 +94,8 @@
   /* Card surface flavours (Settings → cardStyle). */
   html[data-cards="glass"] .card {
     background: rgba(255, 255, 255, 0.045);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
   }
   html[data-cards="flat"] .card {
     box-shadow: none;

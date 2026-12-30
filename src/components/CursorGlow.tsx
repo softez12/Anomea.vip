@@ -33,13 +33,20 @@ export default function CursorGlow({ ring = false, glow = true, intensity = 100 
     let rx = -100, ry = -100;
     const ringEl = ringRef.current;
     const tick = () => {
-      x += (tx - x) * 0.08;
-      y += (ty - y) * 0.08;
-      el.style.transform = `translate3d(${x - 190}px, ${y - 190}px, 0)`;
+      // Skip style writes once settled — idle cursor costs ~nothing.
+      const dx = tx - x, dy = ty - y;
+      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
+        x += dx * 0.08;
+        y += dy * 0.08;
+        el.style.transform = `translate3d(${Math.round(x - 170)}px, ${Math.round(y - 170)}px, 0)`;
+      }
       if (ringEl) {
-        rx += (tx - rx) * 0.35;
-        ry += (ty - ry) * 0.35;
-        ringEl.style.transform = `translate3d(${rx - 16}px, ${ry - 16}px, 0)`;
+        const rdx = tx - rx, rdy = ty - ry;
+        if (Math.abs(rdx) > 0.3 || Math.abs(rdy) > 0.3) {
+          rx += rdx * 0.35;
+          ry += rdy * 0.35;
+          ringEl.style.transform = `translate3d(${Math.round(rx - 16)}px, ${Math.round(ry - 16)}px, 0)`;
+        }
         ringEl.style.opacity = shown ? "1" : "0";
       }
       raf = requestAnimationFrame(tick);
@@ -69,11 +76,10 @@ export default function CursorGlow({ ring = false, glow = true, intensity = 100 
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[1] h-[380px] w-[380px] rounded-full opacity-0 transition-opacity duration-700"
+      className="pointer-events-none fixed left-0 top-0 z-[1] h-[340px] w-[340px] rounded-full opacity-0 transition-opacity duration-700"
       style={{
         background:
-          "radial-gradient(circle, color-mix(in srgb, var(--acc1) 16%, transparent) 0%, color-mix(in srgb, var(--acc2) 7%, transparent) 45%, transparent 70%)",
-        mixBlendMode: "screen",
+          "radial-gradient(circle, color-mix(in srgb, var(--acc1) 15%, transparent) 0%, color-mix(in srgb, var(--acc2) 6%, transparent) 45%, transparent 70%)",
         willChange: "transform",
       }}
     />

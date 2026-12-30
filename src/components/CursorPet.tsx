@@ -132,8 +132,15 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
     let giftAt = 0, giftReactAt = 0, friendChatAt = 0, friendBubbleUntil = 0;
     let trickStart = 0;
     let sleepySaid = false;
+    let lastBubbleText = "";
 
     const say = (text: string, ms: number, align: "center" | "left" | "right" = "center") => {
+      // Avoid redundant re-renders for repeated phrases — just extend.
+      if (text === lastBubbleText && bubbleUntil > performance.now()) {
+        bubbleUntil = performance.now() + ms;
+        return;
+      }
+      lastBubbleText = text;
       setBubble(text);
       setBubbleAlign(align);
       bubbleUntil = performance.now() + ms;
@@ -340,7 +347,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
       const squash = reduced ? 1 : Math.max(0.82, 1 - Math.min(0.18, speed / 6000));
       const tilt = reduced ? 0 : Math.max(-10, Math.min(10, vx / 90));
 
-      outer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      outer.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
       const breathe = speed < 30 ? 1 + Math.sin(now / 900) * 0.025 : 1;
       const wave = now < excursionUntil ? Math.sin(now / 140) * 7 : 0; // waving the sign
       inner.style.transform = `scaleX(${dir}) rotate(${(tilt + wave) * dir + spin}deg) scale(${breathe}, ${squash}) translateY(${bob + hop}px)`;
@@ -353,7 +360,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
         friendY += (fty - friendY) * 0.07;
         const fbob = Math.sin(now / 170) * 3;
         const ftilt = Math.sin(now / 320) * 5;
-        friendEl.style.transform = `translate3d(${friendX}px, ${friendY + fbob}px, 0) rotate(${ftilt}deg)`;
+        friendEl.style.transform = `translate3d(${Math.round(friendX)}px, ${Math.round(friendY + fbob)}px, 0) rotate(${ftilt}deg)`;
       }
 
       // Fly snack lifecycle
@@ -430,6 +437,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
 
       if (bubbleUntil && now >= bubbleUntil) {
         bubbleUntil = 0;
+        lastBubbleText = "";
         setBubble(null);
       }
       } catch {
