@@ -103,52 +103,97 @@ export async function getDb(): Promise<AppDb> {
  * Creates the required tables if they do not exist yet. Safe to call on
  * every request. Uses a schema valid for the active backend.
  */
+const SCHEMA_DDL = `
+  CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS invite_codes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code TEXT NOT NULL UNIQUE,
+    used_by UUID REFERENCES users(id),
+    used_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    created_by UUID REFERENCES users(id)
+  );
+  CREATE TABLE IF NOT EXISTS update_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    version TEXT,
+    tag TEXT NOT NULL DEFAULT 'Новое',
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id),
+    plan TEXT NOT NULL,
+    price INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+`;
+
 export async function ensureSchema(): Promise<void> {
   if (usePostgres) {
     const client = getPool();
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        username TEXT NOT NULL UNIQUE,
-        password TEXT NOT NULL,
-        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW()
-      );
-    `);
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS invite_codes (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        code TEXT NOT NULL UNIQUE,
-        used_by UUID REFERENCES users(id),
-        used_at TIMESTAMP,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        created_by UUID REFERENCES users(id)
-      );
-    `);
-    return;
+    await client.query(SCHEMA_DDL);
+  } else {
+    // PGLite is a full PostgreSQL compiled to WASM — same DDL works.
+    const pg = await getPglite();
+    await pg.exec(SCHEMA_DDL);
   }
+  await seedDefaultUpdates();
+}
 
-  // PGLite is a full PostgreSQL compiled to WASM — same DDL works.
-  const pg = await getPglite();
-  await pg.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      username TEXT NOT NULL UNIQUE,
-      password TEXT NOT NULL,
-      is_admin BOOLEAN NOT NULL DEFAULT FALSE,
-      created_at TIMESTAMP NOT NULL DEFAULT NOW()
-    );
-  `);
-  await pg.exec(`
-    CREATE TABLE IF NOT EXISTS invite_codes (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      code TEXT NOT NULL UNIQUE,
-      used_by UUID REFERENCES users(id),
-      used_at TIMESTAMP,
-      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-      created_by UUID REFERENCES users(id)
-    );
-  `);
+/**
+ * Seeds a few starter update-log entries on a fresh database so the
+ * cabinet never looks empty. Runs only when the table is empty.
+ */
+async function seedDefaultUpdates(): Promise<void> {
+  try {
+    const db = await getDb();
+    const { updateLogs } = schema;
+    const existing = await db.select({ id: updateLogs.id }).from(updateLogs).limit(1);
+    if (existing.length > 0) return;
+
+    const now = new Date();
+    const seeds = [
+      {
+        title: "Добро пожаловать в новый anomea.vip",
+        description:
+          "Мы полностью обновили личный кабинет: теперь здесь есть подписка, лента обновлений круга и удобная загрузка материалов. Следите за новостями — всё важное будет появляться в этом ленте.",
+        version: "v2.0",
+        tag: "Новое",
+        createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 6),
+      },
+      {
+        title: "Кнопка «Купить подписку»",
+        description:
+          "Добавлена возможность оформить подписку прямо из личного кабинета. Выберите тариф на 1, 3 или 12 месяцев — доступ продлится автоматически.",
+        version: "v2.0",
+        tag: "Новое",
+        createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 3),
+      },
+      {
+        title: "Улучшен дизайн и скорость",
+        description:
+          "Обновили оформление сайта: плавные анимации, стеклянные карточки и новый тёмный стиль. Если что-то выглядит не так — напишите нам, исправим.",
+        version: "v2.1",
+        tag: "Улучшение",
+        createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24),
+      },
+    ];
+    await db.insert(updateLogs).values(seeds);
+  } catch (err) {
+    // Seeding must never break requests — schema creation is the priority.
+    console.error("seedDefaultUpdates failed:", err);
+  }
 }
 
 /**

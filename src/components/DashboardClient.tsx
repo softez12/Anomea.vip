@@ -1,15 +1,75 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import BuySubscriptionModal from "./BuySubscriptionModal";
+import { getPlan, formatPrice } from "@/lib/plans";
 
 interface Props {
   username: string;
 }
 
+interface UpdateEntry {
+  id: string;
+  title: string;
+  description: string;
+  version: string | null;
+  tag: string;
+  createdAt: string;
+  authorUsername: string | null;
+}
+
+interface SubscriptionInfo {
+  plan: string;
+  expiresAt: string;
+  daysLeft: number;
+}
+
+const TAG_STYLES: Record<string, string> = {
+  "Новое": "bg-violet-500/15 text-violet-300 border-violet-400/30",
+  "Улучшение": "bg-sky-500/15 text-sky-300 border-sky-400/30",
+  "Исправление": "bg-amber-500/15 text-amber-300 border-amber-400/30",
+  "Важное": "bg-rose-500/15 text-rose-300 border-rose-400/30",
+};
+
 export default function DashboardClient({ username }: Props) {
   const router = useRouter();
   const [downloading, setDownloading] = useState(false);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const [updates, setUpdates] = useState<UpdateEntry[]>([]);
+  const [updatesLoading, setUpdatesLoading] = useState(true);
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [memberSince, setMemberSince] = useState<string | null>(null);
+  const [showAllUpdates, setShowAllUpdates] = useState(false);
+  // Captured once on mount so render stays pure.
+  const [now] = useState(() => Date.now());
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [updatesRes, meRes] = await Promise.all([
+        fetch("/api/updates"),
+        fetch("/api/auth/me"),
+      ]);
+      if (updatesRes.ok) {
+        const data = await updatesRes.json();
+        setUpdates(data.updates || []);
+      }
+      if (meRes.ok) {
+        const me = await meRes.json();
+        setSubscription(me.subscription || null);
+        setMemberSince(me.createdAt || null);
+      }
+    } catch {
+      // best-effort: cabinet still renders without live data
+    } finally {
+      setUpdatesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchData();
+  }, [fetchData]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -19,7 +79,6 @@ export default function DashboardClient({ username }: Props) {
 
   const handleDownload = () => {
     setDownloading(true);
-    // Simulate a download — in real usage point to actual file
     const link = document.createElement("a");
     link.href = "/api/download";
     link.download = "anomea.zip";
@@ -29,11 +88,29 @@ export default function DashboardClient({ username }: Props) {
     setTimeout(() => setDownloading(false), 2500);
   };
 
+  const fmtDate = (dateStr: string) =>
+    new Date(dateStr).toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+  const memberDays = memberSince
+    ? Math.max(0, Math.floor((now - new Date(memberSince).getTime()) / 86400000))
+    : 0;
+
+  const plan = subscription ? getPlan(subscription.plan) : undefined;
+  const progress = subscription
+    ? Math.min(100, Math.max(4, (subscription.daysLeft / Math.max(1, (plan?.months || 1) * 30)) * 100))
+    : 0;
+
+  const visibleUpdates = showAllUpdates ? updates : updates.slice(0, 4);
+
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#080808]">
+    <div className="relative min-h-screen w-full bg-[#07070b] text-white overflow-x-hidden">
       {/* Background */}
       <div
-        className="absolute inset-0 z-0"
+        className="absolute inset-0 z-0 opacity-40"
         style={{
           backgroundImage: "url('/images/hero-bg.jpg')",
           backgroundSize: "cover",
@@ -41,133 +118,390 @@ export default function DashboardClient({ username }: Props) {
         }}
       />
       <div className="hero-glow pointer-events-none absolute inset-0 z-0" />
-      <div className="absolute inset-0 z-0 bg-black/65" />
+      <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/70 via-black/80 to-[#07070b]" />
+      <div className="orb" style={{ width: 320, height: 320, background: "#7c3aed", top: "-80px", right: "-60px" }} />
+      <div className="orb" style={{ width: 260, height: 260, background: "#d946ef", bottom: "10%", left: "-100px", animationDelay: "-4s", opacity: 0.3 }} />
 
       {/* Top nav */}
-      <nav className="relative z-10 flex items-center justify-between px-6 py-8 md:px-10">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center border border-white/40 text-white font-light text-lg"
-            style={{ letterSpacing: "0.05em" }}>
-            N
+      <nav className="sticky top-0 z-20 border-b border-white/10 bg-black/50 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 md:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white font-light text-lg shadow-lg shadow-violet-500/40">
+              A
+            </div>
+            <div className="hidden sm:block">
+              <p className="text-white text-sm font-light tracking-[0.2em] uppercase leading-none">anomea.vip</p>
+              <p className="text-white/35 text-[10px] tracking-[0.25em] uppercase mt-1">Личный кабинет</p>
+            </div>
           </div>
-          <span className="text-white/60 text-xs font-light tracking-[0.25em] uppercase hidden sm:block">
-            Личный кабинет
-          </span>
-        </div>
-        <div className="flex items-center gap-5">
-          <span className="text-white/70 text-xs font-light tracking-[0.15em]">
-            {username}
-          </span>
-          <button
-            onClick={handleLogout}
-            className="btn-ghost rounded-full px-5 py-2 text-xs font-light tracking-[0.2em] uppercase"
-          >
-            Выйти
-          </button>
+          <div className="flex items-center gap-3">
+            {subscription ? (
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-emerald-300">
+                <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Подписка активна · {subscription.daysLeft} дн.
+              </span>
+            ) : (
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-amber-300">
+                Нет подписки
+              </span>
+            )}
+            <button
+              onClick={() => setBuyOpen(true)}
+              className="btn-gradient rounded-full px-5 py-2.5 text-[11px] font-medium tracking-[0.2em] uppercase flex items-center gap-2"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <path d="M16 10a4 4 0 01-8 0" />
+              </svg>
+              Купить подписку
+            </button>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/40 to-fuchsia-500/40 border border-white/20 text-sm font-light">
+                {username.charAt(0).toUpperCase()}
+              </div>
+              <button
+                onClick={handleLogout}
+                className="btn-ghost rounded-full px-4 py-2 text-[11px] font-light tracking-[0.2em] uppercase"
+              >
+                Выйти
+              </button>
+            </div>
+          </div>
         </div>
       </nav>
 
-      {/* Main */}
-      <div className="relative z-10 flex min-h-[calc(100vh-160px)] items-center justify-center px-4">
-        <div className="glass-card fade-up rounded-3xl w-full max-w-lg p-8 md:p-12 glow-white">
-          {/* Avatar */}
-          <div className="flex justify-center mb-7">
-            <div className="relative">
-              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-white/25 to-transparent blur-md" />
-              <div className="relative w-24 h-24 rounded-full border border-white/20 flex items-center justify-center bg-white/5">
-                <span className="text-white/90 text-4xl font-extralight">
+      <main className="relative z-10 mx-auto max-w-6xl px-5 md:px-8 py-10">
+        {/* Profile hero */}
+        <section className="glass-card fade-up rounded-3xl p-7 md:p-10 mb-6 relative overflow-hidden">
+          <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl pointer-events-none" />
+          <div className="relative flex flex-col md:flex-row md:items-center gap-7">
+            <div className="relative shrink-0">
+              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 blur-lg opacity-60" />
+              <div className="relative h-24 w-24 rounded-full border border-white/25 bg-gradient-to-br from-violet-600/60 to-fuchsia-600/40 flex items-center justify-center">
+                <span className="text-white text-4xl font-extralight">
                   {username.charAt(0).toUpperCase()}
                 </span>
               </div>
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 border-2 border-[#0c0c14]">
+                <span className="h-2 w-2 rounded-full bg-white" />
+              </span>
             </div>
-          </div>
-
-          <div className="text-center">
-            <p
-              className="text-white/40 text-[10px] font-light mb-2"
-              style={{ letterSpacing: "0.35em" }}
-            >
-              ЛИЧНЫЙ КАБИNET
-            </p>
-            <h2
-              className="text-white font-extralight text-2xl mb-1"
-              style={{ letterSpacing: "0.25em" }}
-            >
-              ДОБРО ПОЖАЛОВАТЬ
-            </h2>
-            <p className="text-white/65 font-light text-sm mb-1">{username}</p>
-            <p className="text-white/30 text-xs mb-8" style={{ letterSpacing: "0.1em" }}>
-              Член закрытого круга
-            </p>
-          </div>
-
-          {/* PROMINENT DOWNLOAD BUTTON */}
-          <button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="btn-primary w-full rounded-2xl py-5 text-sm font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3"
-          >
-            {downloading ? (
-              <>
-                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Скачивание...
-              </>
-            ) : (
-              <>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                  <polyline points="7,10 12,15 17,10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Скачать файл
-              </>
-            )}
-          </button>
-
-          <p className="text-white/25 text-center text-[10px] mt-4 mb-8" style={{ letterSpacing: "0.15em" }}>
-            Исключительные материалы для участников круга
-          </p>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 mb-6">
-            <div className="flex-1 h-px bg-white/10" />
-            <span className="text-white/25 text-[10px] tracking-[0.15em]">ОБЩЕСТВО</span>
-            <div className="flex-1 h-px bg-white/10" />
-          </div>
-
-          {/* Mini stats */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-white/35 text-[9px] tracking-[0.2em] uppercase mb-1">Статус</p>
-              <p className="text-white text-sm font-light flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Активный
+            <div className="flex-1 min-w-0">
+              <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">
+                Личный кабинет · Член круга
               </p>
+              <h1 className="text-3xl md:text-4xl font-extralight tracking-[0.12em] uppercase truncate">
+                {username}
+              </h1>
+              <p className="text-white/45 text-sm font-light mt-2">
+                {memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}
+                {memberDays > 0 && ` · ${memberDays} ${memberDays === 1 ? "день" : memberDays < 5 ? "дня" : "дней"} с нами`}
+              </p>
+              <div className="flex flex-wrap gap-2 mt-4">
+                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-white/70">
+                  Статус: активный
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-white/70">
+                  Доступ: полный
+                </span>
+                {subscription && (
+                  <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[10px] tracking-[0.15em] uppercase text-violet-200">
+                    {plan ? plan.name : subscription.plan}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-white/35 text-[9px] tracking-[0.2em] uppercase mb-1">Доступ</p>
-              <p className="text-white text-sm font-light">Полный</p>
+            <div className="shrink-0 flex flex-col gap-3 w-full md:w-auto">
+              <button
+                onClick={handleDownload}
+                disabled={downloading}
+                className="btn-primary rounded-2xl px-7 py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3"
+              >
+                {downloading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Скачивание...
+                  </>
+                ) : (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                      <polyline points="7,10 12,15 17,10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Скачать файл
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => setBuyOpen(true)}
+                className="btn-gradient rounded-2xl px-7 py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2"
+              >
+                {subscription ? "Продлить подписку" : "Купить подписку"}
+              </button>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Bottom */}
-      <div className="relative z-10 flex items-center justify-between px-6 py-8 md:px-10">
-        <div className="flex items-center gap-8">
-          <span className="text-white/20 text-[10px] tracking-[0.2em] uppercase font-light">Люди</span>
-          <span className="w-8 h-px bg-white/10" />
-          <span className="text-white/20 text-[10px] tracking-[0.2em] uppercase font-light">Идеи</span>
-          <span className="w-8 h-px bg-white/10" />
-          <span className="text-white/20 text-[10px] tracking-[0.2em] uppercase font-light">Возможности</span>
+        {/* Stats row — new in cabinet */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 fade-up delay-100">
+          <div className="glass-card card-hover rounded-2xl p-5">
+            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Дней в круге</p>
+            <p className="text-white text-3xl font-extralight">{memberDays}</p>
+            <p className="text-white/30 text-[11px] mt-1 font-light">с момента регистрации</p>
+          </div>
+          <div className="glass-card card-hover rounded-2xl p-5">
+            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Обновлений</p>
+            <p className="text-white text-3xl font-extralight">{updates.length}</p>
+            <p className="text-white/30 text-[11px] mt-1 font-light">в ленте круга</p>
+          </div>
+          <div className="glass-card card-hover rounded-2xl p-5">
+            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Подписка</p>
+            <p className="text-white text-3xl font-extralight">
+              {subscription ? `${subscription.daysLeft}` : "—"}
+            </p>
+            <p className="text-white/30 text-[11px] mt-1 font-light">
+              {subscription ? "дней осталось" : "не оформлена"}
+            </p>
+          </div>
+          <div className="glass-card card-hover rounded-2xl p-5">
+            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Статус</p>
+            <p className="text-white text-lg font-light flex items-center gap-2 mt-1">
+              <span className="pulse-dot h-2 w-2 rounded-full bg-emerald-400" />
+              {subscription ? "Premium" : "Участник"}
+            </p>
+            <p className="text-white/30 text-[11px] mt-1 font-light">
+              {subscription ? "полный доступ" : "базовый доступ"}
+            </p>
+          </div>
+        </section>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Left: subscription + updates */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Subscription card */}
+            <section className="glass-card fade-up delay-200 rounded-3xl p-7 md:p-8 relative overflow-hidden">
+              <div className="absolute top-0 right-0 h-40 w-40 rounded-full bg-fuchsia-600/15 blur-3xl pointer-events-none" />
+              <div className="relative">
+                <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
+                  <div>
+                    <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-1.5">Подписка</p>
+                    <h2 className="text-white text-xl font-extralight tracking-[0.15em] uppercase">
+                      {subscription ? "Ваш тариф" : "Нет активной подписки"}
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => setBuyOpen(true)}
+                    className="btn-gradient rounded-xl px-5 py-3 text-[11px] font-medium tracking-[0.2em] uppercase"
+                  >
+                    {subscription ? "Продлить" : "Купить подписку"}
+                  </button>
+                </div>
+
+                {subscription ? (
+                  <>
+                    <div className="flex items-end justify-between flex-wrap gap-2 mb-3">
+                      <p className="text-white text-2xl font-extralight">
+                        {plan ? plan.name : subscription.plan}
+                      </p>
+                      <p className="text-white/45 text-sm font-light">
+                        до {fmtDate(subscription.expiresAt)} · осталось {subscription.daysLeft} дн.
+                      </p>
+                    </div>
+                    <div className="h-2.5 rounded-full bg-white/10 overflow-hidden mb-5">
+                      <div
+                        className="progress-shine h-full rounded-full transition-all duration-700"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      {["Доступ ко всем материалам", "Лента обновлений", "Закрытые рассылки"].map((f) => (
+                        <div key={f} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-2">
+                          <span className="text-emerald-300 text-sm">✓</span>
+                          <span className="text-white/65 text-xs font-light">{f}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
+                    <p className="text-white/55 text-sm font-light mb-1">
+                      Оформите подписку, чтобы открыть максимум круга
+                    </p>
+                    <p className="text-white/30 text-xs font-light mb-5">
+                      Тарифы от {formatPrice(299)} · активация мгновенная
+                    </p>
+                    <button
+                      onClick={() => setBuyOpen(true)}
+                      className="btn-gradient rounded-xl px-8 py-3.5 text-xs font-medium tracking-[0.25em] uppercase"
+                    >
+                      Купить подписку
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Update log */}
+            <section className="glass-card fade-up delay-300 rounded-3xl p-7 md:p-8">
+              <div className="flex items-center justify-between mb-7">
+                <div>
+                  <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-1.5">Апдейт-лог</p>
+                  <h2 className="text-white text-xl font-extralight tracking-[0.15em] uppercase">
+                    Что нового в круге
+                  </h2>
+                </div>
+                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-white/60">
+                  {updates.length} записей
+                </span>
+              </div>
+
+              {updatesLoading ? (
+                <div className="space-y-4">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="animate-pulse rounded-2xl bg-white/5 h-24" />
+                  ))}
+                </div>
+              ) : updates.length === 0 ? (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-10 text-center">
+                  <p className="text-white/40 text-sm font-light">Пока нет обновлений</p>
+                  <p className="text-white/25 text-xs font-light mt-1">Новые записи появятся здесь</p>
+                </div>
+              ) : (
+                <>
+                  <div className="relative">
+                    <div className="absolute left-[7px] top-2 bottom-2 w-px bg-gradient-to-b from-violet-500/50 via-white/10 to-transparent" />
+                    <div className="space-y-6">
+                      {visibleUpdates.map((u, idx) => (
+                        <article key={u.id} className="relative pl-8 fade-in" style={{ animationDelay: `${idx * 0.08}s` }}>
+                          <span className="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full border-2 border-violet-400 bg-[#0c0c14] shadow-[0_0_12px_rgba(139,92,246,0.6)]" />
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            {u.version && (
+                              <span className="rounded-full bg-white text-black px-2.5 py-0.5 text-[10px] font-medium tracking-[0.1em]">
+                                {u.version}
+                              </span>
+                            )}
+                            <span className={`rounded-full border px-2.5 py-0.5 text-[10px] tracking-[0.1em] uppercase ${TAG_STYLES[u.tag] || TAG_STYLES["Новое"]}`}>
+                              {u.tag}
+                            </span>
+                            <span className="text-white/30 text-[11px] font-light">
+                              {fmtDate(u.createdAt)}
+                              {u.authorUsername ? ` · ${u.authorUsername}` : ""}
+                            </span>
+                          </div>
+                          <h3 className="text-white text-base font-light mb-1.5">{u.title}</h3>
+                          <p className="text-white/50 text-sm font-light leading-relaxed whitespace-pre-wrap">{u.description}</p>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                  {updates.length > 4 && (
+                    <button
+                      onClick={() => setShowAllUpdates((v) => !v)}
+                      className="btn-ghost w-full rounded-xl py-3.5 mt-7 text-[11px] font-light tracking-[0.25em] uppercase"
+                    >
+                      {showAllUpdates ? "Свернуть" : `Показать все (${updates.length})`}
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+
+          {/* Right column */}
+          <div className="space-y-6">
+            {/* Download card */}
+            <section className="glass-card fade-up delay-200 rounded-3xl p-7 border-shine">
+              <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">Материалы</p>
+              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-3">
+                Скачать файл
+              </h2>
+              <p className="text-white/45 text-sm font-light leading-relaxed mb-6">
+                Исключительные материалы для участников круга — доступны в любой момент.
+              </p>
+              <button
+                onClick={handleDownload}
+                disabled={downloading}
+                className="btn-primary w-full rounded-2xl py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-3"
+              >
+                {downloading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Скачивание...
+                  </>
+                ) : (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                      <polyline points="7,10 12,15 17,10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Скачать файл
+                  </>
+                )}
+              </button>
+            </section>
+
+            {/* Perks — new block */}
+            <section className="glass-card fade-up delay-300 rounded-3xl p-7">
+              <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">Преимущества</p>
+              <h2 className="text-white text-xl font-extralight tracking-[0.12em] uppercase mb-5">
+                Что даёт круг
+              </h2>
+              <ul className="space-y-4">
+                {[
+                  { t: "Люди", d: "Закрытое сообщество без лишнего шума" },
+                  { t: "Идеи", d: "Материалы и разборы только для своих" },
+                  { t: "Возможности", d: "Ранний доступ к новинкам и анонсам" },
+                  { t: "Обновления", d: "Лента изменений — вы всегда в курсе" },
+                ].map((item) => (
+                  <li key={item.t} className="flex gap-3.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600/30 to-fuchsia-600/30 border border-violet-400/25 text-violet-200 text-xs font-light">
+                      {item.t.charAt(0)}
+                    </span>
+                    <span>
+                      <span className="block text-white text-sm font-light">{item.t}</span>
+                      <span className="block text-white/40 text-xs font-light mt-0.5 leading-relaxed">{item.d}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Quote */}
+            <section className="glass-card fade-up delay-400 rounded-3xl p-7">
+              <p className="text-white/70 text-sm font-light leading-relaxed italic">
+                «Ближе к кругу — ближе к возможностям. Мы рядом, пока вы в круге.»
+              </p>
+              <p className="text-white/30 text-[11px] tracking-[0.2em] uppercase mt-4">— anomea.vip</p>
+            </section>
+          </div>
         </div>
-        <span className="text-white/20 text-[10px] tracking-[0.2em] uppercase font-light">
-          Только по приглашению
-        </span>
-      </div>
+      </main>
+
+      <footer className="relative z-10 border-t border-white/10 mt-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 md:px-8 py-6">
+          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">
+            Люди · Идеи · Возможности
+          </span>
+          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">
+            Только по приглашению
+          </span>
+        </div>
+      </footer>
+
+      <BuySubscriptionModal
+        open={buyOpen}
+        onClose={() => setBuyOpen(false)}
+        onSuccess={fetchData}
+      />
     </div>
   );
 }
