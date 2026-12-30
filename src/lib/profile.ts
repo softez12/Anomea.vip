@@ -39,6 +39,10 @@ export interface ProfileData {
   profileTint: string;
   showOnline: boolean;
   hideBadges: boolean;
+  petActive: boolean;
+  glowIntensity: number;
+  wallOpen: boolean;
+  showStats: boolean;
   lastSeen: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
@@ -81,6 +85,10 @@ export const DEFAULT_PROFILE: ProfileData = {
   profileTint: "",
   showOnline: true,
   hideBadges: false,
+  petActive: true,
+  glowIntensity: 100,
+  wallOpen: true,
+  showStats: true,
   lastSeen: null,
   avatarUrl: null,
   bannerUrl: null,
@@ -125,6 +133,10 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     profileTint: typeof row.profileTint === "string" && HEX_RE.test(row.profileTint) ? row.profileTint : "",
     showOnline: row.showOnline !== false,
     hideBadges: Boolean(row.hideBadges),
+    petActive: row.petActive !== false,
+    glowIntensity: typeof row.glowIntensity === "number" ? Math.min(100, Math.max(20, row.glowIntensity)) : 100,
+    wallOpen: row.wallOpen !== false,
+    showStats: row.showStats !== false,
     lastSeen: row.lastSeen ? new Date(row.lastSeen as unknown as string).toISOString() : null,
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
@@ -174,6 +186,10 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.profileTint !== undefined) values.profileTint = patch.profileTint;
   if (patch.showOnline !== undefined) values.showOnline = patch.showOnline;
   if (patch.hideBadges !== undefined) values.hideBadges = patch.hideBadges;
+  if (patch.petActive !== undefined) values.petActive = patch.petActive;
+  if (patch.glowIntensity !== undefined) values.glowIntensity = patch.glowIntensity;
+  if (patch.wallOpen !== undefined) values.wallOpen = patch.wallOpen;
+  if (patch.showStats !== undefined) values.showStats = patch.showStats;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;
@@ -191,7 +207,7 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
 
 /* ───────── validation helpers (shared by profile routes) ───────── */
 
-export const AVATAR_FRAMES = ["none", "gradient", "gold", "neon", "rainbow", "ice", "fire", "crystal"] as const;
+export const AVATAR_FRAMES = ["none", "gradient", "gold", "neon", "rainbow", "ice", "fire", "crystal", "ocean", "galaxy", "mint", "rose"] as const;
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 export const MAX_IMAGE_CHARS = 400_000; // compressed jpeg data URL budget

@@ -92,6 +92,12 @@ export async function PATCH(req: NextRequest) {
   if (body.profileTint === "" || isHexColor(body.profileTint)) patch.profileTint = body.profileTint;
   if (typeof body.showOnline === "boolean") patch.showOnline = body.showOnline;
   if (typeof body.hideBadges === "boolean") patch.hideBadges = body.hideBadges;
+  if (typeof body.petActive === "boolean") patch.petActive = body.petActive;
+  if (typeof body.glowIntensity === "number" && Number.isFinite(body.glowIntensity)) {
+    patch.glowIntensity = Math.min(100, Math.max(20, Math.floor(body.glowIntensity)));
+  }
+  if (typeof body.wallOpen === "boolean") patch.wallOpen = body.wallOpen;
+  if (typeof body.showStats === "boolean") patch.showStats = body.showStats;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

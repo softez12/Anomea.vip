@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, ilike } from "drizzle-orm";
 import { getSession, isOwner } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
-import { profileMessages, users } from "@/db/schema";
+import { profileMessages, profiles, users } from "@/db/schema";
 import { evaluateAchievements } from "@/lib/achievements";
 
 /** POST — write a message on someone's profile wall. Body: { body } */
@@ -25,6 +25,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
     if (!target) return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 });
     if (target.id === session.userId) {
       return NextResponse.json({ error: "Нельзя писать самому себе" }, { status: 400 });
+    }
+    const [targetProfile] = await db
+      .select({ wallOpen: profiles.wallOpen })
+      .from(profiles)
+      .where(eq(profiles.userId, target.id));
+    if (targetProfile && targetProfile.wallOpen === false) {
+      return NextResponse.json({ error: "Пользователь закрыл стену для сообщений" }, { status: 403 });
     }
 
     const [created] = await db

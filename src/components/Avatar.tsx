@@ -4,7 +4,7 @@ interface Props {
   username: string;
   avatarUrl?: string | null;
   nickColor?: string;
-  /** none | gradient | gold | neon | rainbow | ice | fire | crystal */
+  /** none | gradient | gold | neon | rainbow | ice | fire | crystal | ocean | galaxy | mint | rose */
   frame?: string;
   /** round | square | hex */
   shape?: string;
@@ -21,6 +21,10 @@ const FRAME_BG: Record<string, string> = {
   ice: "linear-gradient(135deg, #a5f3fc, #38bdf8 55%, #e0f2fe)",
   fire: "linear-gradient(135deg, #ef4444, #f97316 50%, #fbbf24)",
   crystal: "linear-gradient(135deg, #c4b5fd, #818cf8 40%, #67e8f9 75%, #f0abfc)",
+  ocean: "linear-gradient(135deg, #0ea5e9, #14b8a6 55%, #2dd4bf)",
+  galaxy: "conic-gradient(from 200deg, #312e81, #7c3aed, #db2777, #312e81)",
+  mint: "linear-gradient(135deg, #6ee7b7, #a7f3d0 55%, #34d399)",
+  rose: "linear-gradient(135deg, #fb7185, #fda4af 50%, #f9a8d4)",
 };
 
 const HEX_CLIP = "polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)";

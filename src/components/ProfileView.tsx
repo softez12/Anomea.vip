@@ -168,11 +168,13 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               <SocialChips values={profile} legacy={profile.socialLink} />
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-[#958ea5]">
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">В круге с {fmtDate(user.createdAt)}</span>
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Онлайн: {onlineHours} ч</span>
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Значков: {badges.length}</span>
-            </div>
+            {profile.showStats && (
+              <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-[#958ea5]">
+                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">В круге с {fmtDate(user.createdAt)}</span>
+                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Онлайн: {onlineHours} ч</span>
+                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Значков: {badges.length}</span>
+              </div>
+            )}
 
             {profile.hideBadges ? null : badges.length > 0 ? (
               <div className="mt-7">
@@ -194,9 +196,11 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
           <p className="label mb-2">Стена</p>
           <h2 className="mb-5 text-2xl font-semibold tracking-[-0.03em]">Сообщения в профиле</h2>
 
-          {data.isMe ? (
+          {data.isMe || !profile.wallOpen ? (
             <div className="card-quiet mb-6 p-5 text-sm text-[#958ea5]">
-              Это ваш профиль. Другие участники могут писать вам на стену — каждое первое сообщение даст значок «Любимчик» 💌
+              {data.isMe
+                ? "Это ваш профиль. Другие участники могут писать вам на стену — каждое первое сообщение даст значок «Любимчик» 💌"
+                : "Пользователь закрыл стену для сообщений 🔒"}
             </div>
           ) : (
             <form

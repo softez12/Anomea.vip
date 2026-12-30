@@ -16,6 +16,11 @@ const MEMES = [
   "хочу ещё мемов 🎬",
   "зевок~ 🥱",
   "пятничный ква 🐸",
+  "ещё! ещё! 😍",
+  "лут-лут 🍩",
+  "gg wp 👌",
+  "ква всем 💚",
+  "мем? мем! 🎬",
 ];
 
 /** TikTok-style memes the pet digs up on its screen-edge excursions. */
@@ -30,14 +35,25 @@ const TIKTOK_MEMES = [
   "байт года: я и муха 🪰",
   "мышечная память? у лягушки — да 🐸",
   "топ мувмент: упал — встал — ква 😂",
+  "когда раунд длился 2 минуты, а эйс — за 3 секунды 💀",
+  "POV: ты надел наушники, а тиммейт орёт в микро 🎧😂",
+  "когда конфиг лучше тебя самого играет 😎",
+  "один тап — и лобби в шоке 🤯",
+  "когда сосед снова топает в 3 часа ночи 😤",
+  "байт: бесплатный скин за регистрацию… почти поверил 🤡",
+  "когда FPS просел, а префа всё равно залетела 🔥",
+  "тот самый друг: «я не играю с читами»… играет 🫣",
+  "когда утро, а ты уже на сайте с кофе ☕😂",
+  "легенда гласит: лягушка до сих пор смотрит этот мем 🐸",
 ];
 
 const FLEE_PHRASES = ["Ква! 😾", "Эй! Не тыккай! 🐸", "Убегаю! 💨", "Руки прочь! 🙈"];
 const YUM_PHRASES = ["ням! 😋", "вкусно! 🍰", "ещё! 😍", "ква-ням 🐸", "топ! 👌"];
 const FOODS = ["🍰", "🍓", "🍩", "🪰", "🍬"];
 const FRIENDS = ["🐱", "🐶", "🦊", "🐼", "🦉", "🦄", "🐰", "🐻"];
-const FRIEND_PHRASES = ["мяу! 🐱", "привет! 👋", "у меня тоже лапки 🐾", "давай дружить 💚", "я с мемами! 🎬", "муррр 😻", "ква? 🐸"];
+const FRIEND_PHRASES = ["мяу! 🐱", "привет! 👋", "у меня тоже лапки 🐾", "давай дружить 💚", "я с мемами! 🎬", "муррр 😻", "ква? 🐸", "го катку! 🎮", "я твой друг 🐸", "мур-мяу 🐾"];
 const HEARTS = ["❤️", "💖", "💚", "💛", "💜", "🩷"];
+const LOVE_PHRASES = ["мур! 💚", "люблю! 🐸", "счастлив! 😍", "ква-любовь 💕", "ещё погладь 🥺"];
 
 /**
  * The frog pet lives behind the cursor:
@@ -50,7 +66,7 @@ const HEARTS = ["❤️", "💖", "💚", "💛", "💜", "🩷"];
  *    TikTok-style meme sign before coming back.
  * One rAF loop drives everything on refs; only bubble text is React state.
  */
-export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled: boolean; size?: number; skinFilter?: string }) {
+export default function CursorPet({ enabled, size = 56, skinFilter, active = true }: { enabled: boolean; size?: number; skinFilter?: string; active?: boolean }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
@@ -211,6 +227,13 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
       const d = Math.hypot(e.clientX - x, e.clientY - y);
+      if (d < 55) {
+        // Petted right on the frog: happy spin + hearts instead of fleeing.
+        trickStart = performance.now();
+        burstHearts();
+        say(LOVE_PHRASES[Math.floor(Math.random() * LOVE_PHRASES.length)], 1700);
+        return;
+      }
       if (d < 110) fleeFrom(e.clientX, e.clientY, performance.now());
     };
     const onDblClick = (e: MouseEvent) => {
@@ -243,15 +266,16 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       if (!reduced && now >= fleeUntil && distToCursor < 64 && mouseSpeed > 700) {
         fleeFrom(tx, ty, now);
       }
-      if (now >= excursionAt && now >= excursionUntil && now >= fleeUntil && now >= foodUntil) {
+      if (active && now >= excursionAt && now >= excursionUntil && now >= fleeUntil && now >= foodUntil) {
         excursion(now);
         excursionAt = now + 6000 + Math.random() * 6000;
       }
       if (excursionBubbleAt && now >= excursionBubbleAt) {
         excursionBubbleAt = 0;
+        hopStart = now;
         say(`🎬 ${pendingMeme}`, 4500, excursionX < window.innerWidth / 2 ? "left" : "right");
       }
-      if (welcomeAt && now >= welcomeAt) {
+      if (active && welcomeAt && now >= welcomeAt) {
         welcomeAt = 0;
         const m = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
         tiktokIdx++;
@@ -361,7 +385,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
 
       // Meme chatter bubbles — content, not motion: shown even with
       // reduced-motion, because enabling the pet is an explicit opt-in.
-      if (now >= memeAt && now >= excursionUntil && now >= fleeUntil && !welcomeAt) {
+      if (active && now >= memeAt && now >= excursionUntil && now >= fleeUntil && !welcomeAt) {
         if (Math.random() < 0.5) {
           const m = TIKTOK_MEMES[tiktokIdx % TIKTOK_MEMES.length];
           tiktokIdx++;
@@ -399,7 +423,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         friendBubbleUntil = 0;
         setFriendBubble(null);
       }
-      if (now - lastMouseT > 18000 && !sleepySaid && now >= excursionUntil) {
+      if (active && now - lastMouseT > 18000 && !sleepySaid && now >= excursionUntil) {
         sleepySaid = true;
         say("💤 баю-бай…", 2800);
       }
@@ -427,7 +451,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       window.removeEventListener("contextmenu", onContextMenu);
       document.documentElement.removeEventListener("mouseleave", onLeave);
     };
-  }, [enabled, supported]);
+  }, [enabled, supported, active]);
 
   if (!enabled || !supported) return null;
   return (

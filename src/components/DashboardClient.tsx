@@ -148,6 +148,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             cardStyle: prof.profile.cardStyle || "default",
             uiRadius: prof.profile.uiRadius || "default",
             cursorRing: Boolean(prof.profile.cursorRing),
+            petActive: prof.profile.petActive !== false,
+            glowIntensity: prof.profile.glowIntensity ?? 100,
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -204,6 +206,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   useEffect(() => {
     document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
+    document.documentElement.classList.toggle("font-round", prefs.fontStyle === "round");
     document.documentElement.classList.toggle("font-mono", prefs.fontStyle === "mono");
   }, [prefs.fontStyle]);
 
@@ -378,6 +381,18 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                 >
                   Апдейт-лог
                 </button>
+                <button
+                  onClick={() => go("forum")}
+                  className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
+                >
+                  Форум и квесты
+                </button>
+                <Link
+                  href={`/profile/${encodeURIComponent(username)}`}
+                  className="btn btn-ghost px-6 py-3 text-xs uppercase tracking-[0.15em]"
+                >
+                  Мой профиль ↗
+                </Link>
               </div>
             </div>
 
@@ -612,8 +627,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       </footer>
 
       {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
-      {(prefs.cursorGlow || prefs.cursorRing) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} />}
-      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} />}
+      {(prefs.cursorGlow || prefs.cursorRing) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} intensity={prefs.glowIntensity} />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} />}
 
       <BuySubscriptionModal
         open={buyOpen}

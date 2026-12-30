@@ -19,6 +19,9 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "ocean", label: "Океан", acc1: "#22d3ee", acc2: "#67e8f9" },
   { id: "sunset", label: "Закат", acc1: "#fb923c", acc2: "#f472b6" },
   { id: "toxic", label: "Токсик", acc1: "#a3e635", acc2: "#34d399" },
+  { id: "mono", label: "Моно", acc1: "#e5e7eb", acc2: "#9ca3af" },
+  { id: "crimson", label: "Багрец", acc1: "#ef4444", acc2: "#f97316" },
+  { id: "aurora", label: "Аврора", acc1: "#2dd4bf", acc2: "#a78bfa" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);
@@ -75,6 +78,16 @@ export const PROFILE_STYLES: ProfileStyle[] = [
     label: "Конфета",
     gradient: "linear-gradient(115deg, #831843 0%, #db2777 48%, #f9a8d4 100%)",
   },
+  {
+    id: "forest",
+    label: "Лес",
+    gradient: "linear-gradient(115deg, #052e16 0%, #15803d 52%, #86efac 100%)",
+  },
+  {
+    id: "gold",
+    label: "Золото",
+    gradient: "linear-gradient(115deg, #1c1005 0%, #92400e 48%, #fbbf24 100%)",
+  },
 ];
 
 export const PROFILE_STYLE_IDS = PROFILE_STYLES.map((s) => s.id);
@@ -83,7 +96,7 @@ export function styleGradient(id: string): string {
   return (PROFILE_STYLES.find((s) => s.id === id) || PROFILE_STYLES[0]).gradient;
 }
 
-export const WEATHERS = ["none", "snow", "rain", "stars", "petals"] as const;
+export const WEATHERS = ["none", "snow", "rain", "stars", "petals", "leaves", "bubbles", "hearts"] as const;
 export type Weather = (typeof WEATHERS)[number];
 
 /** Page background flavours (see html[data-bg] rules in globals.css). */
@@ -123,6 +136,7 @@ export const FONT_STYLES = [
   { id: "unbounded", label: "Unbounded" },
   { id: "clean", label: "Чистый" },
   { id: "mono", label: "Моноширинный" },
+  { id: "round", label: "Круглый" },
 ] as const;
 export const FONT_STYLE_IDS = FONT_STYLES.map((f) => f.id);
 
@@ -177,6 +191,8 @@ export interface SitePrefs {
   cardStyle: string;
   uiRadius: string;
   cursorRing: boolean;
+  petActive: boolean;
+  glowIntensity: number;
 }
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
@@ -196,4 +212,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   cardStyle: "default",
   uiRadius: "default",
   cursorRing: false,
+  petActive: true,
+  glowIntensity: 100,
 };

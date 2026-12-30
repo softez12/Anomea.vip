@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
  * A soft halo of the site accent colour that lazily follows the cursor.
  * One rAF loop, transform-only writes — cheap on any device. Desktop only.
  */
-export default function CursorGlow({ ring = false, glow = true }: { ring?: boolean; glow?: boolean }) {
+export default function CursorGlow({ ring = false, glow = true, intensity = 100 }: { ring?: boolean; glow?: boolean; intensity?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +27,7 @@ export default function CursorGlow({ ring = false, glow = true }: { ring?: boole
         shown = true;
         x = tx;
         y = ty;
-        el.style.opacity = glow ? "1" : "0";
+        el.style.opacity = glow ? String(Math.max(0.15, Math.min(1, intensity / 100))) : "0";
       }
     };
     let rx = -100, ry = -100;
@@ -50,7 +50,7 @@ export default function CursorGlow({ ring = false, glow = true }: { ring?: boole
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, [glow]);
+  }, [glow, intensity]);
 
   return (
     <>

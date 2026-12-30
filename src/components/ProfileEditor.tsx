@@ -40,6 +40,10 @@ const AVATAR_FRAME_OPTIONS = [
   { id: "ice", label: "Лёд" },
   { id: "fire", label: "Огонь" },
   { id: "crystal", label: "Кристалл" },
+  { id: "ocean", label: "Океан" },
+  { id: "galaxy", label: "Галактика" },
+  { id: "mint", label: "Мята" },
+  { id: "rose", label: "Роза" },
 ];
 
 const SOCIAL_KEYS = { tg: "tgLink", youtube: "youtubeLink", discord: "discordLink", vk: "vkLink" } as const;
@@ -181,7 +185,15 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         setError(json.error || "Не удалось сохранить");
         return false;
       }
-      setProfile(json.profile);
+      if (!json.profile) {
+        setError("Сессия могла устареть. Обновите страницу и попробуйте ещё раз.");
+        return false;
+      }
+      // Silent field-level saves must NOT replace local state: several can be
+      // in flight at once and an older response would revert fresh edits
+      // ("всё пропадает"). Local state is already correct (optimistic);
+      // only the full save-bar syncs authoritatively from the server.
+      if (!silent) setProfile(json.profile);
       setBadges(json.badges || []);
       onPrefsChange?.({
         theme: json.profile.theme,
@@ -200,6 +212,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         cardStyle: json.profile.cardStyle,
         uiRadius: json.profile.uiRadius,
         cursorRing: json.profile.cursorRing,
+        petActive: json.profile.petActive,
+        glowIntensity: json.profile.glowIntensity,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -257,6 +271,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       cardStyle: merged.cardStyle,
       uiRadius: merged.uiRadius,
       cursorRing: merged.cursorRing,
+      petActive: merged.petActive,
+      glowIntensity: merged.glowIntensity,
     });
   };
 
@@ -604,6 +620,20 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             </div>
             <Switch label="Скрыть значки" on={profile.hideBadges} onToggle={() => { patchLocal({ hideBadges: !profile.hideBadges }); save({ hideBadges: !profile.hideBadges }, true); }} />
           </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[#f5f2fb]">Стена открыта</p>
+              <p className="text-[11px] text-[#837b96]">Другие могут писать вам на стену. Выкл — стена закрыта</p>
+            </div>
+            <Switch label="Стена открыта" on={profile.wallOpen} onToggle={() => { patchLocal({ wallOpen: !profile.wallOpen }); save({ wallOpen: !profile.wallOpen }, true); }} />
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[#f5f2fb]">Показывать статистику</p>
+              <p className="text-[11px] text-[#837b96]">Плашки «В круге с…», «Онлайн», «Значков» в профиле</p>
+            </div>
+            <Switch label="Показывать статистику" on={profile.showStats} onToggle={() => { patchLocal({ showStats: !profile.showStats }); save({ showStats: !profile.showStats }, true); }} />
+          </div>
         </div>
       </section>
 
@@ -640,6 +670,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                   { id: "rain", label: "🌧️ Дождь" },
                   { id: "stars", label: "⭐ Звёзды" },
                   { id: "petals", label: "🌸 Лепестки" },
+                  { id: "leaves", label: "🍂 Листья" },
+                  { id: "bubbles", label: "🫧 Пузыри" },
+                  { id: "hearts", label: "💕 Сердечки" },
                 ] as { id: Weather; label: string }[]
               ).map((w) => (
                 <button
@@ -738,6 +771,38 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               const cursorGlow = !profile.cursorGlow;
               applyInstant({ cursorGlow });
               save({ cursorGlow }, true);
+            }}
+          />
+        </div>
+        <div className="mt-5">
+          <label className="label mb-2 block" htmlFor="glow-intensity">
+            Яркость свечения · {profile.glowIntensity}%
+          </label>
+          <input
+            id="glow-intensity"
+            type="range"
+            min={20}
+            max={100}
+            step={5}
+            value={profile.glowIntensity}
+            onChange={(e) => applyInstant({ glowIntensity: Number(e.target.value) })}
+            onPointerUp={(e) => save({ glowIntensity: Number(e.currentTarget.value) }, true)}
+            className="w-full accent-[#a086ff]"
+          />
+        </div>
+
+        <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[#f5f2fb]">Активный пет</p>
+            <p className="text-[11px] text-[#837b96]">Экскурсии за мемами, друзья и болтовня. Выкл — лягушка просто тихо ходит следом</p>
+          </div>
+          <Switch
+            label="Активный пет"
+            on={profile.petActive}
+            onToggle={() => {
+              const petActive = !profile.petActive;
+              applyInstant({ petActive });
+              save({ petActive }, true);
             }}
           />
         </div>
@@ -953,6 +1018,10 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               profileTint: profile.profileTint,
               showOnline: profile.showOnline,
               hideBadges: profile.hideBadges,
+              petActive: profile.petActive,
+              glowIntensity: profile.glowIntensity,
+              wallOpen: profile.wallOpen,
+              showStats: profile.showStats,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"
