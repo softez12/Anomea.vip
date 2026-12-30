@@ -8,6 +8,7 @@ import BadgeIcon from "./BadgeIcon";
 import { styleGradient } from "@/lib/appearance";
 import type { ProfileData, WallMessage } from "@/lib/profile";
 import type { OwnedBadge } from "@/lib/achievements";
+import { SocialChips } from "./SocialLinks";
 
 export interface PublicProfileData {
   user: { id: string; username: string; createdAt: string; isOwner: boolean };
@@ -79,13 +80,13 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link href="/dashboard" className="text-sm text-[#958ea5] transition-colors hover:text-white">← В кабинет</Link>
           <span className="text-xs text-[#837b96]">Профиль участника</span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 pb-20 pt-8">
+      <main className="mx-auto max-w-6xl px-6 pb-20 pt-8">
         <div className="card fade-up">
           <div
             className="relative aspect-[21/7] min-h-[160px] w-full overflow-hidden rounded-t-[19px]"
@@ -100,7 +101,9 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
 
           <div className="relative px-6 pb-7 md:px-9">
             <div className="-mt-14 mb-4 md:-mt-16">
-              <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-28 w-28 border-4 border-[#14121c] text-4xl md:h-32 md:w-32" />
+              <span className="inline-block rounded-full bg-[#14121c] p-1">
+                <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-28 w-28 text-4xl md:h-32 md:w-32" />
+              </span>
             </div>
 
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -131,18 +134,9 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               <p className="mt-5 text-sm text-[#837b96]">Описание пока не заполнено</p>
             )}
 
-            {profile.socialLink && (
-              <p className="mt-4 text-sm text-[#958ea5]">
-                🔗{" "}
-                {profile.socialLink.startsWith("http") ? (
-                  <a href={profile.socialLink} target="_blank" rel="noopener noreferrer" className="text-[#d9ccff] underline-offset-2 hover:underline">
-                    {profile.socialLink}
-                  </a>
-                ) : (
-                  <span className="text-[#d9ccff]">{profile.socialLink}</span>
-                )}
-              </p>
-            )}
+            <div className="mt-4">
+              <SocialChips values={profile} legacy={profile.socialLink} />
+            </div>
 
             <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-[#958ea5]">
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">В круге с {fmtDate(user.createdAt)}</span>
@@ -214,7 +208,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                 <div key={m.id} className="card group flex items-start gap-3.5 p-5">
                   {m.authorUsername ? (
                     <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
-                      <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} className="h-11 w-11 text-sm" />
+                      <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} frame={m.authorAvatarFrame} className="h-11 w-11 text-sm" />
                     </Link>
                   ) : (
                     <Avatar username="?" className="h-11 w-11 text-sm" />

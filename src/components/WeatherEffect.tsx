@@ -15,7 +15,6 @@ export default function WeatherEffect({ type }: { type: Weather }) {
     if (type === "none") return;
     const canvas = ref.current;
     if (!canvas) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -37,13 +36,13 @@ export default function WeatherEffect({ type }: { type: Weather }) {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const snowCount = Math.min(180, Math.floor(w / 9));
-      const rainCount = Math.min(220, Math.floor(w / 6));
+      const snowCount = Math.min(240, Math.floor(w / 6));
+      const rainCount = Math.min(260, Math.floor(w / 5));
       flakes = Array.from({ length: snowCount }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 0.8 + Math.random() * 2.2,
-        s: 0.4 + Math.random() * 1.1,
+        r: 1.1 + Math.random() * 2.6,
+        s: 0.5 + Math.random() * 1.3,
         phase: Math.random() * Math.PI * 2,
         sway: 0.4 + Math.random() * 1.2,
       }));
@@ -58,7 +57,7 @@ export default function WeatherEffect({ type }: { type: Weather }) {
     const tick = () => {
       ctx.clearRect(0, 0, w, h);
       if (type === "snow") {
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
         const t = performance.now() / 1000;
         for (const f of flakes) {
           f.y += f.s;
@@ -71,8 +70,8 @@ export default function WeatherEffect({ type }: { type: Weather }) {
           ctx.fill();
         }
       } else {
-        ctx.strokeStyle = "rgba(174,194,255,0.45)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(174,194,255,0.6)";
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         for (const d of drops) {
           d.y += d.s;

@@ -12,6 +12,7 @@ interface ChatMessage {
   authorId: string | null;
   authorUsername: string | null;
   authorAvatar: string | null;
+  authorAvatarFrame?: string;
   authorNickColor: string;
   authorBadges: BadgeLike[];
   canDelete: boolean;
@@ -166,7 +167,7 @@ export default function ChatPanel() {
             <div key={m.id} className="group flex items-start gap-3">
               {m.authorUsername ? (
                 <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} aria-label={`Профиль ${m.authorUsername}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
-                  <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} className="h-10 w-10 text-sm" />
+                  <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} frame={m.authorAvatarFrame} className="h-10 w-10 text-sm" />
                 </Link>
               ) : (
                 <Avatar username="?" className="h-10 w-10 text-sm" />

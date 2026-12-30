@@ -210,6 +210,11 @@ const SCHEMA_DDL = `
     bio_color TEXT NOT NULL DEFAULT '#d1c9e0',
     nick_color TEXT NOT NULL DEFAULT '',
     social_link TEXT NOT NULL DEFAULT '',
+    tg_link TEXT NOT NULL DEFAULT '',
+    youtube_link TEXT NOT NULL DEFAULT '',
+    discord_link TEXT NOT NULL DEFAULT '',
+    vk_link TEXT NOT NULL DEFAULT '',
+    avatar_frame TEXT NOT NULL DEFAULT 'none',
     avatar_url TEXT,
     banner_url TEXT,
     style TEXT NOT NULL DEFAULT 'default',
@@ -222,6 +227,11 @@ const SCHEMA_DDL = `
     last_visit_date TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS tg_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS youtube_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS discord_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS vk_link TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_frame TEXT NOT NULL DEFAULT 'none';
   ALTER TABLE profiles ADD COLUMN IF NOT EXISTS downloads_count INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE profiles ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_visit_date TEXT NOT NULL DEFAULT '';

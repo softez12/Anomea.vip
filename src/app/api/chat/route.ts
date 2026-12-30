@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
         authorId: chatMessages.authorId,
         authorUsername: users.username,
         authorAvatar: profiles.avatarUrl,
+        authorAvatarFrame: profiles.avatarFrame,
         authorNickColor: profiles.nickColor,
       })
       .from(chatMessages)

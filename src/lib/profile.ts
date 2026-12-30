@@ -12,6 +12,11 @@ export interface ProfileData {
   bioColor: string;
   nickColor: string;
   socialLink: string;
+  tgLink: string;
+  youtubeLink: string;
+  discordLink: string;
+  vkLink: string;
+  avatarFrame: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
   style: string;
@@ -26,6 +31,11 @@ export const DEFAULT_PROFILE: ProfileData = {
   bioColor: "#d1c9e0",
   nickColor: "",
   socialLink: "",
+  tgLink: "",
+  youtubeLink: "",
+  discordLink: "",
+  vkLink: "",
+  avatarFrame: "none",
   avatarUrl: null,
   bannerUrl: null,
   style: "default",
@@ -42,6 +52,11 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     bioColor: row.bioColor || DEFAULT_PROFILE.bioColor,
     nickColor: row.nickColor ?? "",
     socialLink: row.socialLink ?? "",
+    tgLink: row.tgLink ?? "",
+    youtubeLink: row.youtubeLink ?? "",
+    discordLink: row.discordLink ?? "",
+    vkLink: row.vkLink ?? "",
+    avatarFrame: (AVATAR_FRAMES as readonly string[]).includes(row.avatarFrame) ? row.avatarFrame : "none",
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
     style: PROFILE_STYLE_IDS.includes(row.style) ? row.style : "default",
@@ -63,6 +78,11 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.bioColor !== undefined) values.bioColor = patch.bioColor;
   if (patch.nickColor !== undefined) values.nickColor = patch.nickColor;
   if (patch.socialLink !== undefined) values.socialLink = patch.socialLink;
+  if (patch.tgLink !== undefined) values.tgLink = patch.tgLink;
+  if (patch.youtubeLink !== undefined) values.youtubeLink = patch.youtubeLink;
+  if (patch.discordLink !== undefined) values.discordLink = patch.discordLink;
+  if (patch.vkLink !== undefined) values.vkLink = patch.vkLink;
+  if (patch.avatarFrame !== undefined) values.avatarFrame = patch.avatarFrame;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;
@@ -79,6 +99,8 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
 }
 
 /* ───────── validation helpers (shared by profile routes) ───────── */
+
+export const AVATAR_FRAMES = ["none", "gradient", "gold", "neon", "rainbow"] as const;
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 export const MAX_IMAGE_CHARS = 400_000; // compressed jpeg data URL budget
@@ -130,6 +152,7 @@ export interface WallMessage {
   authorId: string | null;
   authorUsername: string | null;
   authorAvatar: string | null;
+  authorAvatarFrame: string;
   authorNickColor: string;
   authorBadges: OwnedBadge[];
   canDelete: boolean;
@@ -145,6 +168,7 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
       authorId: profileMessages.authorId,
       authorUsername: users.username,
       authorAvatar: profiles.avatarUrl,
+      authorAvatarFrame: profiles.avatarFrame,
       authorNickColor: profiles.nickColor,
     })
     .from(profileMessages)
@@ -162,6 +186,7 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
     authorId: r.authorId,
     authorUsername: r.authorUsername,
     authorAvatar: r.authorAvatar,
+    authorAvatarFrame: r.authorAvatarFrame || "none",
     authorNickColor: r.authorNickColor || "",
     authorBadges: (r.authorId && badgeMap.get(r.authorId)) || [],
     canDelete: Boolean(

@@ -62,6 +62,10 @@ export interface AchievementStats {
   avatarUrl: string | null;
   bannerUrl: string | null;
   socialLink: string;
+  tgLink: string;
+  youtubeLink: string;
+  discordLink: string;
+  vkLink: string;
   badgesCount: number;
   downloadsCount: number;
   streakDays: number;
@@ -140,6 +144,10 @@ export async function getStats(db: AppDb, owner: BadgeOwner): Promise<Achievemen
     avatarUrl: profile?.avatarUrl ?? null,
     bannerUrl: profile?.bannerUrl ?? null,
     socialLink: profile?.socialLink ?? "",
+    tgLink: profile?.tgLink ?? "",
+    youtubeLink: profile?.youtubeLink ?? "",
+    discordLink: profile?.discordLink ?? "",
+    vkLink: profile?.vkLink ?? "",
     badgesCount: Number(badgesRow?.n ?? 0),
     downloadsCount: profile?.downloadsCount ?? 0,
     streakDays: profile?.streakDays ?? 0,
@@ -157,7 +165,8 @@ export function unlockedSlugs(stats: AchievementStats): string[] {
   if (stats.postsTotal >= 1) out.push("first-post");
   if (stats.cfgPosts >= 1) out.push("pioneer");
   if (stats.bio.trim()) out.push("pretty");
-  if (stats.avatarUrl && stats.bannerUrl && stats.bio.trim() && stats.socialLink.trim()) out.push("gold");
+  const anySocial = stats.socialLink.trim() || stats.tgLink.trim() || stats.youtubeLink.trim() || stats.discordLink.trim() || stats.vkLink.trim();
+  if (stats.avatarUrl && stats.bannerUrl && stats.bio.trim() && anySocial) out.push("gold");
   if (stats.hasSubscription) out.push("premium");
   if (stats.wallReceived >= 1) out.push("favorite");
   if (stats.onlineSeconds >= 100 * 3600) out.push("persistent");
@@ -197,7 +206,7 @@ export function progressText(id: string, s: AchievementStats): string {
     case "collector": return `${s.badgesCount} / 10`;
     case "pretty": return s.bio.trim() ? "Готово" : "Описание пусто";
     case "gold": {
-      const parts = [s.avatarUrl, s.bannerUrl, s.bio.trim(), s.socialLink.trim()].filter(Boolean).length;
+      const parts = [s.avatarUrl, s.bannerUrl, s.bio.trim(), s.socialLink.trim() || s.tgLink.trim() || s.youtubeLink.trim() || s.discordLink.trim() || s.vkLink.trim()].filter(Boolean).length;
       return `${parts} / 4`;
     }
     case "premium": return s.hasSubscription ? "Готово" : "Нет подписки";

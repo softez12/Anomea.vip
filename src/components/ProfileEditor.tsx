@@ -12,6 +12,7 @@ import {
   type Weather,
 } from "@/lib/appearance";
 import type { ProfileData } from "@/lib/profile";
+import { SOCIALS, SocialChips, SocialIcon } from "./SocialLinks";
 
 interface Props {
   username: string;
@@ -20,6 +21,16 @@ interface Props {
 }
 
 const COLOR_PRESETS = ["#f5f2fb", "#b8a2ff", "#7dd3fc", "#22d3ee", "#34d399", "#a9d8c0", "#fbbf24", "#fb923c", "#f87171", "#fda4af"];
+
+const AVATAR_FRAME_OPTIONS = [
+  { id: "none", label: "Без рамки" },
+  { id: "gradient", label: "Градиент" },
+  { id: "gold", label: "Золото" },
+  { id: "neon", label: "Неон" },
+  { id: "rainbow", label: "Радуга" },
+];
+
+const SOCIAL_KEYS = { tg: "tgLink", youtube: "youtubeLink", discord: "discordLink", vk: "vkLink" } as const;
 
 /** Downscale an uploaded image on the client and return a compact jpeg data URL. */
 async function fileToDataUrl(file: File, maxDim: number, quality = 0.8): Promise<string> {
@@ -203,6 +214,20 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
   const chooseTheme = (id: string) => {
     patchLocal({ theme: id });
     applyAppearance(id); // instant preview across the whole cabinet
+    save({ theme: id }, true);
+  };
+
+  const chooseWeather = (weather: Weather) => {
+    patchLocal({ weather });
+    onPrefsChange?.({ theme: profile.theme, weather, petEnabled: profile.petEnabled });
+    save({ weather }, true);
+  };
+
+  const togglePet = () => {
+    const petEnabled = !profile.petEnabled;
+    patchLocal({ petEnabled });
+    onPrefsChange?.({ theme: profile.theme, weather: profile.weather as Weather, petEnabled });
+    save({ petEnabled }, true);
   };
 
   return (
@@ -226,7 +251,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         </div>
         <div className="relative px-6 pb-6 md:px-8">
           <div className="-mt-12 mb-4 md:-mt-14">
-            <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-24 w-24 border-4 border-[#14121c] text-3xl md:h-28 md:w-28" />
+            <span className="inline-block rounded-full bg-[#14121c] p-1">
+              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-24 w-24 text-3xl md:h-28 md:w-28" />
+            </span>
           </div>
           <h2 className="text-2xl font-semibold tracking-[-0.03em]" style={{ color: profile.nickColor || "#f5f2fb" }}>
             {username}
@@ -238,7 +265,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
           ) : (
             <p className="mt-2 text-sm text-[#837b96]">Добавьте описание профиля ниже — и получите значок «Красивый».</p>
           )}
-          {profile.socialLink && <p className="mt-2 text-xs text-[#958ea5]">🔗 {profile.socialLink}</p>}
+          <div className="mt-4">
+            <SocialChips values={profile} legacy={profile.socialLink} />
+          </div>
           {badges.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2.5">
               {badges.map((b) => (
@@ -258,7 +287,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
             <div className="mb-3 flex items-center gap-4">
-              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-16 w-16 text-xl" />
+              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-16 w-16 text-xl" />
               <div className="text-xs leading-relaxed text-[#958ea5]">
                 <p className="font-medium text-[#d1c9e0]">Аватарка</p>
                 <p>Квадратная картинка, сожмётся автоматически</p>
@@ -272,6 +301,22 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               {profile.avatarUrl && (
                 <button type="button" onClick={() => save({ avatarUrl: null }, true)} className="btn btn-ghost rounded-full px-4 py-2 text-xs">Убрать</button>
               )}
+            </div>
+            <p className="label mb-2.5 mt-6 block">Рамка аватарки</p>
+            <div className="flex flex-wrap gap-2">
+              {AVATAR_FRAME_OPTIONS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => { patchLocal({ avatarFrame: f.id }); save({ avatarFrame: f.id }, true); }}
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition-all ${
+                    profile.avatarFrame === f.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={f.id} className="h-6 w-6 text-[10px]" />
+                  {f.label}
+                </button>
+              ))}
             </div>
           </div>
           <div>
@@ -338,18 +383,25 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             <p className="mt-1 text-right text-[10px] text-[#6f6884]">{profile.bio.length} / 280</p>
           </div>
           <div>
-            <label className="label mb-2 block" htmlFor="profile-social">Ссылка / ник в соцсетях</label>
-            <input
-              id="profile-social"
-              type="text"
-              value={profile.socialLink}
-              maxLength={120}
-              onChange={(e) => patchLocal({ socialLink: e.target.value })}
-              placeholder="@telegram или https://…"
-              className="field h-12 w-full px-4 text-sm"
-            />
+            <p className="label mb-2 block">Соцсети</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {SOCIALS.map((soc) => (
+                <label key={soc.id} className="field flex h-12 items-center gap-2.5 px-3.5">
+                  <span className="shrink-0 text-[#b9b1c9]"><SocialIcon id={soc.id} /></span>
+                  <input
+                    type="text"
+                    value={profile[SOCIAL_KEYS[soc.id]]}
+                    maxLength={120}
+                    onChange={(e) => patchLocal({ [SOCIAL_KEYS[soc.id]]: e.target.value } as Partial<ProfileData>)}
+                    placeholder={soc.placeholder}
+                    aria-label={soc.label}
+                    className="w-full min-w-0 bg-transparent text-sm outline-none"
+                  />
+                </label>
+              ))}
+            </div>
             <p className="mt-2 text-[11px] leading-relaxed text-[#837b96]">
-              Вместе с аватарой, баннером и описанием даёт значок «Голд» 👑
+              Любая из соцсетей вместе с аватарой, баннером и описанием даёт значок «Голд» 👑
             </p>
           </div>
         </div>
@@ -396,7 +448,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                 <button
                   key={w.id}
                   type="button"
-                  onClick={() => patchLocal({ weather: w.id })}
+                  onClick={() => chooseWeather(w.id)}
                   className={`rounded-full border px-4 py-2 text-xs transition-all ${
                     profile.weather === w.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
                   }`}
@@ -412,10 +464,10 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               <img src="/features/pet.jpg" alt="" width={40} height={40} className="h-10 w-10 rounded-full border border-white/15 object-cover" />
               <div>
                 <p className="text-sm font-medium text-[#f5f2fb]">Пет за курсором</p>
-                <p className="text-[11px] text-[#837b96]">Лягушка будет ходить следом за мышкой</p>
+                <p className="text-[11px] text-[#837b96]">Ходит за мышкой, ест мух и мемы. ПКМ рядом с ней — покормить 🍰</p>
               </div>
             </div>
-            <Switch label="Пет за курсором" on={profile.petEnabled} onToggle={() => patchLocal({ petEnabled: !profile.petEnabled })} />
+            <Switch label="Пет за курсором" on={profile.petEnabled} onToggle={togglePet} />
           </div>
         </div>
       </section>
@@ -432,6 +484,11 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               bioColor: profile.bioColor,
               nickColor: profile.nickColor,
               socialLink: profile.socialLink,
+              tgLink: profile.tgLink,
+              youtubeLink: profile.youtubeLink,
+              discordLink: profile.discordLink,
+              vkLink: profile.vkLink,
+              avatarFrame: profile.avatarFrame,
               style: profile.style,
               theme: profile.theme,
               weather: profile.weather,

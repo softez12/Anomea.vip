@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { users } from "@/db/schema";
 import {
+  AVATAR_FRAMES,
   getProfile,
   upsertProfile,
   isHexColor,
@@ -48,6 +49,13 @@ export async function PATCH(req: NextRequest) {
   if (isHexColor(body.bioColor)) patch.bioColor = body.bioColor;
   if (body.nickColor === "" || isHexColor(body.nickColor)) patch.nickColor = body.nickColor;
   if (typeof body.socialLink === "string") patch.socialLink = cleanText(body.socialLink.trim(), 120);
+  if (typeof body.tgLink === "string") patch.tgLink = cleanText(body.tgLink.trim(), 120);
+  if (typeof body.youtubeLink === "string") patch.youtubeLink = cleanText(body.youtubeLink.trim(), 120);
+  if (typeof body.discordLink === "string") patch.discordLink = cleanText(body.discordLink.trim(), 120);
+  if (typeof body.vkLink === "string") patch.vkLink = cleanText(body.vkLink.trim(), 120);
+  if (typeof body.avatarFrame === "string" && (AVATAR_FRAMES as readonly string[]).includes(body.avatarFrame)) {
+    patch.avatarFrame = body.avatarFrame;
+  }
   if (body.avatarUrl === null || isImageDataUrl(body.avatarUrl)) patch.avatarUrl = body.avatarUrl;
   if (body.bannerUrl === null || isImageDataUrl(body.bannerUrl)) patch.bannerUrl = body.bannerUrl;
   if (typeof body.style === "string" && PROFILE_STYLE_IDS.includes(body.style)) patch.style = body.style;

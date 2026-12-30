@@ -402,7 +402,7 @@ export default function AdminClient({ username }: { username: string }) {
 
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-4">
           <span className="font-display flex items-center gap-2.5 text-[15px] font-semibold text-[#f5f2fb]/90"><AnomeaMark />Anomea</span>
           <span className="label hidden sm:inline">Администрирование</span>
@@ -421,7 +421,7 @@ export default function AdminClient({ username }: { username: string }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 pb-16">
+      <main className="mx-auto max-w-6xl px-6 pb-16">
         <div className="fade-up mb-10">
           <h1 className="text-3xl font-medium tracking-[0.06em]">Панель владельца</h1>
         </div>
