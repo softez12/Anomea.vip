@@ -51,6 +51,14 @@ const AVATAR_FRAME_OPTIONS = [
 
 const SOCIAL_KEYS = { tg: "tgLink", youtube: "youtubeLink", discord: "discordLink", vk: "vkLink" } as const;
 
+/** Gradient thumbnails for CSS-only background scenes. */
+const BG_CSS_THUMBS: Record<string, string> = {
+  aurora:
+    "radial-gradient(ellipse at 20% 20%, rgba(45,212,191,.55), transparent 55%), radial-gradient(ellipse at 80% 30%, rgba(167,139,250,.5), transparent 55%), radial-gradient(ellipse at 50% 90%, rgba(244,114,182,.4), transparent 60%), #0b0a12",
+  waves:
+    "repeating-radial-gradient(circle at 50% 120%, rgba(125,211,252,.35) 0 2px, transparent 2px 18px), linear-gradient(160deg,#082f49,#0c0b12)",
+};
+
 /** Downscale an uploaded image on the client and return a compact jpeg data URL. */
 async function fileToDataUrl(file: File, maxDim: number, quality = 0.8): Promise<string> {
   const url = URL.createObjectURL(file);
@@ -325,8 +333,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         </div>
         <div className="relative px-6 pb-6 md:px-8">
           <div className="-mt-12 mb-4 md:-mt-14">
-            <span className="inline-block rounded-full bg-[#14121c] p-1">
-              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} className="h-24 w-24 text-3xl md:h-28 md:w-28" />
+            <span className="inline-block rounded-full bg-[#14121c] p-1" style={{ width: profile.avatarSize + 8, height: profile.avatarSize + 8 }}>
+              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} className="h-full w-full text-3xl" />
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -421,6 +429,18 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                 </button>
               ))}
             </div>
+            <label className="label mb-2 mt-6 block" htmlFor="avatar-size">Размер аватарки в профиле · {profile.avatarSize}px</label>
+            <input
+              id="avatar-size"
+              type="range"
+              min={72}
+              max={176}
+              step={4}
+              value={profile.avatarSize}
+              onChange={(e) => patchLocal({ avatarSize: Number(e.target.value) })}
+              onPointerUp={(e) => save({ avatarSize: Number(e.currentTarget.value) }, true)}
+              className="w-full accent-[#a086ff]"
+            />
           </div>
           <div>
             <div className="mb-3">
@@ -986,8 +1006,12 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                       profile.bgPreset === b.id && !profile.bgUrl ? "border-white/70 shadow-[0_10px_24px_-10px_var(--acc1)]" : "border-white/10 hover:border-white/35"
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={b.url} alt="" className="h-14 w-24 object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" />
+                    {b.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={b.url} alt="" className="h-14 w-24 object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" />
+                    ) : (
+                      <div aria-hidden className="h-14 w-24 transition-transform duration-300 group-hover:scale-110" style={{ background: BG_CSS_THUMBS[b.id] }} />
+                    )}
                     <span className="absolute inset-x-0 bottom-0 bg-[#0c0b10]/70 py-1 text-center text-[10px] font-semibold text-white backdrop-blur-sm">{b.label}</span>
                   </button>
                 ))}
@@ -1122,6 +1146,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               bgBlur: profile.bgBlur,
               bannerPos: profile.bannerPos,
               bioAlign: profile.bioAlign,
+              avatarSize: profile.avatarSize,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

@@ -203,6 +203,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       root.style.setProperty("--bg-dim", String(Math.min(0.97, Math.max(0.4, prefs.bgDim / 100))));
       root.style.setProperty("--bg-blur", `${prefs.bgBlur}px`);
       root.dataset.bg = "custom";
+    } else if (prefs.bgPreset === "aurora" || prefs.bgPreset === "waves") {
+      root.dataset.bg = prefs.bgPreset;
     } else {
       root.dataset.bg = prefs.siteBg;
     }
