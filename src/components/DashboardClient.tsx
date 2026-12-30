@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import BuySubscriptionModal from "./BuySubscriptionModal";
 import ForumSection from "./ForumSection";
 import DownloadLoader from "./DownloadLoader";
+import AnomeaMark from "./AnomeaMark";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -135,16 +136,16 @@ export default function DashboardClient({ username, isAdmin }: Props) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[#ece6db]/[0.06] bg-[#111110]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <span className="text-sm tracking-[0.35em] text-[#ece6db]/85">ANOMEA</span>
+          <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />anomea</span>
           <div className="flex items-center gap-3">
             {isAdmin && (
               <Link href="/admin" className="btn btn-sand rounded-full px-4 py-2 text-xs tracking-[0.12em]">
                 Админ-панель
               </Link>
             )}
-            <span className="hidden text-xs text-[#8f897d] sm:inline">{username}</span>
+            <span className="hidden text-xs text-[#958ea5] sm:inline">{username}</span>
             <button
               onClick={handleLogout}
               className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.12em]"
@@ -159,8 +160,8 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         <div className="fade-up mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="label mb-3">Личный кабинет</p>
-            <h1 className="text-3xl font-light tracking-[0.05em] md:text-4xl">Здравствуйте, {username}</h1>
-            <p className="mt-2 text-sm text-[#8f897d]">
+            <h1 className="text-3xl font-semibold tracking-[-0.035em] md:text-4xl">Здравствуйте, {username}</h1>
+            <p className="mt-2 text-sm text-[#958ea5]">
               {memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}
             </p>
             {roles.length > 0 && (
@@ -168,7 +169,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 {roles.map((r) => (
                   <span
                     key={r}
-                    className="rounded-full border border-[#c9b99a]/25 bg-[#c9b99a]/[0.06] px-3 py-1 text-[11px] tracking-[0.08em] text-[#d9ccb2]"
+                    className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.06] px-3 py-1 text-[11px] tracking-[0.08em] text-[#d1c9e0]"
                   >
                     {ROLE_LABEL[r] || r}
                   </span>
@@ -195,17 +196,17 @@ export default function DashboardClient({ username, isAdmin }: Props) {
           <div className="fade-in grid gap-5 md:grid-cols-3">
             <div className="card p-7">
               <p className="label mb-5">Доступ</p>
-              <p className="text-2xl font-light">{hasAccess ? "Полный" : "Ограничен"}</p>
-              <p className="mt-2 text-xs leading-relaxed text-[#8f897d]">
+              <p className="text-2xl font-medium">{hasAccess ? "Полный" : "Ограничен"}</p>
+              <p className="mt-2 text-xs leading-relaxed text-[#958ea5]">
                 {hasAccess ? "Материалы открыты для скачивания." : "Оформите подписку, чтобы открыть материалы."}
               </p>
             </div>
             <div className="card p-7">
               <p className="label mb-5">Подписка</p>
-              <p className="text-2xl font-light">
+              <p className="text-2xl font-medium">
                 {isAdmin ? "Владелец" : subscription ? `${subscription.daysLeft} ${pluralDays(subscription.daysLeft)}` : "Нет"}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[#8f897d]">
+              <p className="mt-2 text-xs leading-relaxed text-[#958ea5]">
                 {isAdmin
                   ? "Безлимитный доступ ко всему кругу."
                   : subscription
@@ -215,16 +216,16 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             </div>
             <div className="card p-7">
               <p className="label mb-5">В круге</p>
-              <p className="text-2xl font-light">
+              <p className="text-2xl font-medium">
                 {memberDays} {pluralDays(memberDays)}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[#8f897d]">Со дня регистрации.</p>
+              <p className="mt-2 text-xs leading-relaxed text-[#958ea5]">Со дня регистрации.</p>
             </div>
 
             <div className="card flex flex-col justify-between gap-6 p-7 md:col-span-3 md:flex-row md:items-center">
               <div>
                 <p className="label mb-3">Быстрый доступ</p>
-                <p className="text-sm text-[#8f897d]">
+                <p className="text-sm text-[#958ea5]">
                   {hasAccess ? "Скачайте свежие материалы круга." : "Откройте материалы, оформив подписку."}
                 </p>
               </div>
@@ -249,8 +250,8 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         {/* Materials */}
         {section === "materials" && (
           <div className="fade-in card mx-auto max-w-xl p-8 md:p-10 text-center">
-            <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#ece6db]/10 bg-[#ece6db]/[0.03]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9b99a" strokeWidth="1.6">
+            <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f2fb]/10 bg-[#f5f2fb]/[0.03]">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b8a2ff" strokeWidth="1.6">
                 {hasAccess ? (
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
                 ) : (
@@ -262,8 +263,8 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </svg>
             </div>
             <p className="label mb-3">Материалы круга</p>
-            <h2 className="mb-3 text-2xl font-light">{hasAccess ? "Скачать файл" : "Материалы закрыты"}</h2>
-            <p className="mx-auto mb-8 max-w-sm text-sm leading-relaxed text-[#8f897d]">
+            <h2 className="mb-3 text-2xl font-medium">{hasAccess ? "Скачать файл" : "Материалы закрыты"}</h2>
+            <p className="mx-auto mb-8 max-w-sm text-sm leading-relaxed text-[#958ea5]">
               {hasAccess
                 ? "Исключительные материалы для участников круга — доступны в любой момент."
                 : "Скачивание откроется сразу после оформления подписки."}
@@ -277,7 +278,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             {!hasAccess && (
               <button
                 onClick={() => setSection("subscription")}
-                className="mt-5 text-xs text-[#c9b99a] transition-colors hover:text-[#ece6db]"
+                className="mt-5 text-xs text-[#b8a2ff] transition-colors hover:text-[#f5f2fb]"
               >
                 Посмотреть тарифы
               </button>
@@ -291,8 +292,8 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             {isAdmin ? (
               <div className="card p-8 md:p-10">
                 <p className="label mb-3">Владелец круга</p>
-                <h2 className="mb-3 text-2xl font-light">Доступ без ограничений</h2>
-                <p className="max-w-md text-sm leading-relaxed text-[#8f897d]">
+                <h2 className="mb-3 text-2xl font-medium">Доступ без ограничений</h2>
+                <p className="max-w-md text-sm leading-relaxed text-[#958ea5]">
                   Все материалы открыты. Подписки участникам выдаются в админ-панели.
                 </p>
               </div>
@@ -301,14 +302,14 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                   <div>
                     <p className="label mb-3">Ваш тариф</p>
-                    <h2 className="text-2xl font-light">{plan ? plan.name : subscription.plan}</h2>
+                    <h2 className="text-2xl font-medium">{plan ? plan.name : subscription.plan}</h2>
                   </div>
-                  <p className="text-sm text-[#8f897d]">
+                  <p className="text-sm text-[#958ea5]">
                     до {fmtDate(subscription.expiresAt)} · {subscription.daysLeft} {pluralDays(subscription.daysLeft)}
                   </p>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#ece6db]/10">
-                  <div className="h-full rounded-full bg-[#c9b99a] transition-all duration-700" style={{ width: `${daysBar}%` }} />
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#f5f2fb]/10">
+                  <div className="h-full rounded-full bg-[#b8a2ff] transition-all duration-700" style={{ width: `${daysBar}%` }} />
                 </div>
                 <button
                   onClick={() => setBuyOpen(true)}
@@ -320,19 +321,19 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             ) : (
               <div className="card p-8 md:p-10">
                 <p className="label mb-3">Тарифы</p>
-                <h2 className="mb-2 text-2xl font-light">Выберите подписку</h2>
-                <p className="mb-8 text-sm text-[#8f897d]">Доступ открывается сразу после оформления.</p>
+                <h2 className="mb-2 text-2xl font-medium">Выберите подписку</h2>
+                <p className="mb-8 text-sm text-[#958ea5]">Доступ открывается сразу после оформления.</p>
                 <div className="grid gap-3 md:grid-cols-3">
                   {PLANS.map((p) => (
                     <button
                       key={p.id}
                       onClick={() => setBuyOpen(true)}
-                      className="card-quiet p-5 text-left transition-colors hover:border-[#c9b99a]/40"
+                      className="card-quiet p-5 text-left transition-colors hover:border-[#b8a2ff]/40"
                     >
-                      <p className="text-xs text-[#8f897d]">{p.name}</p>
-                      <p className="mt-3 text-xl font-light">{formatPrice(p.price)}</p>
+                      <p className="text-xs text-[#958ea5]">{p.name}</p>
+                      <p className="mt-3 text-xl font-medium">{formatPrice(p.price)}</p>
                       {p.oldPrice && (
-                        <p className="mt-0.5 text-[11px] text-[#8f897d] line-through">{formatPrice(p.oldPrice)}</p>
+                        <p className="mt-0.5 text-[11px] text-[#958ea5] line-through">{formatPrice(p.oldPrice)}</p>
                       )}
                     </button>
                   ))}
@@ -350,29 +351,29 @@ export default function DashboardClient({ username, isAdmin }: Props) {
           <div className="fade-in card p-8 md:p-10">
             <div className="mb-8">
               <p className="label mb-3">Апдейт-лог</p>
-              <h2 className="text-2xl font-light">Что нового в круге</h2>
+              <h2 className="text-2xl font-medium">Что нового в круге</h2>
             </div>
 
             {updatesLoading ? (
-              <p className="text-sm text-[#8f897d]">Загрузка...</p>
+              <p className="text-sm text-[#958ea5]">Загрузка...</p>
             ) : updates.length === 0 ? (
-              <p className="text-sm text-[#8f897d]">Пока нет обновлений.</p>
+              <p className="text-sm text-[#958ea5]">Пока нет обновлений.</p>
             ) : (
               <>
                 <ol className="space-y-8">
                   {(showAllUpdates ? updates : updates.slice(0, 4)).map((u) => (
                     <li
                       key={u.id}
-                      className="grid gap-2 border-t border-[#ece6db]/[0.07] pt-7 first:border-t-0 first:pt-0 md:grid-cols-[130px_1fr] md:gap-8"
+                      className="grid gap-2 border-t border-[#f5f2fb]/[0.07] pt-7 first:border-t-0 first:pt-0 md:grid-cols-[130px_1fr] md:gap-8"
                     >
-                      <div className="text-xs text-[#8f897d]">
+                      <div className="text-xs text-[#958ea5]">
                         <p>{fmtDate(u.createdAt)}</p>
-                        {u.version && <p className="mt-1 text-[#c9b99a]">{u.version}</p>}
+                        {u.version && <p className="mt-1 text-[#b8a2ff]">{u.version}</p>}
                       </div>
                       <div>
-                        <p className="label mb-2 text-[#c9b99a]/80">{u.tag}</p>
-                        <h3 className="mb-2 text-base font-light">{u.title}</h3>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#8f897d]">{u.description}</p>
+                        <p className="label mb-2 text-[#b8a2ff]/80">{u.tag}</p>
+                        <h3 className="mb-2 text-base font-medium">{u.title}</h3>
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#958ea5]">{u.description}</p>
                       </div>
                     </li>
                   ))}
@@ -380,7 +381,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
                 {updates.length > 4 && (
                   <button
                     onClick={() => setShowAllUpdates((v) => !v)}
-                    className="mt-8 text-xs text-[#8f897d] transition-colors hover:text-[#ece6db]"
+                    className="mt-8 text-xs text-[#958ea5] transition-colors hover:text-[#f5f2fb]"
                   >
                     {showAllUpdates ? "Свернуть" : `Показать все (${updates.length})`}
                   </button>

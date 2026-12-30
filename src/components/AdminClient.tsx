@@ -302,14 +302,14 @@ export default function AdminClient({ username }: { username: string }) {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-4">
-          <span className="text-sm tracking-[0.35em] text-[#ece6db]/80">ANOMEA</span>
+          <span className="text-sm tracking-[0.35em] text-[#f5f2fb]/80">ANOMEA</span>
           <span className="label hidden sm:inline">Администрирование</span>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/dashboard" className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase">
             Кабинет
           </Link>
-          <span className="hidden text-xs text-[#8f897d] md:inline">{username}</span>
+          <span className="hidden text-xs text-[#958ea5] md:inline">{username}</span>
           <button
             onClick={handleLogout}
             className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase"
@@ -321,7 +321,7 @@ export default function AdminClient({ username }: { username: string }) {
 
       <main className="mx-auto max-w-5xl px-6 pb-16">
         <div className="fade-up mb-10">
-          <h1 className="text-3xl font-light tracking-[0.06em]">Панель владельца</h1>
+          <h1 className="text-3xl font-medium tracking-[0.06em]">Панель владельца</h1>
         </div>
 
         <div className="fade-up delay-100 mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -333,7 +333,7 @@ export default function AdminClient({ username }: { username: string }) {
           ].map((s) => (
             <div key={s.label} className="card-quiet p-5">
               <p className="label mb-3">{s.label}</p>
-              <p className="text-2xl font-light">{s.value}</p>
+              <p className="text-2xl font-medium">{s.value}</p>
             </div>
           ))}
         </div>
@@ -346,13 +346,13 @@ export default function AdminClient({ username }: { username: string }) {
           ))}
         </div>
 
-        {loading && <p className="py-10 text-center text-xs text-[#8f897d]">Загрузка...</p>}
+        {loading && <p className="py-10 text-center text-xs text-[#958ea5]">Загрузка...</p>}
 
         {/* Invites */}
         {tab === "invites" && !loading && (
           <section className="fade-in">
             <div className="mb-6 flex items-center justify-between">
-              <p className="text-sm text-[#8f897d]">{freeInvites} свободных кодов</p>
+              <p className="text-sm text-[#958ea5]">{freeInvites} свободных кодов</p>
               <button
                 onClick={handleGenerateInvite}
                 disabled={generating}
@@ -362,7 +362,7 @@ export default function AdminClient({ username }: { username: string }) {
               </button>
             </div>
             {invites.length === 0 ? (
-              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Кодов пока нет</p>
+              <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">Кодов пока нет</p>
             ) : (
               <div className="space-y-2">
                 {invites.map((invite) => (
@@ -372,7 +372,7 @@ export default function AdminClient({ username }: { username: string }) {
                   >
                     <div className="min-w-0">
                       <p className="truncate font-mono text-sm tracking-widest">{invite.code}</p>
-                      <p className="mt-1 text-xs text-[#8f897d]">
+                      <p className="mt-1 text-xs text-[#958ea5]">
                         {invite.usedBy
                           ? `Использован: ${invite.usedByUsername || "—"}${invite.usedAt ? " · " + fmtDate(invite.usedAt) : ""}`
                           : `Создан ${fmtDate(invite.createdAt)}`}
@@ -388,7 +388,7 @@ export default function AdminClient({ username }: { username: string }) {
                         </button>
                         <button
                           onClick={() => handleDeleteInvite(invite.id)}
-                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#e9a4af]"
                         >
                           Удалить
                         </button>
@@ -404,9 +404,9 @@ export default function AdminClient({ username }: { username: string }) {
         {/* Users + subscriptions */}
         {tab === "users" && !loading && (
           <section className="fade-in">
-            {actionError && <p className="mb-4 text-xs text-[#c48b80]">{actionError}</p>}
+            {actionError && <p className="mb-4 text-xs text-[#e9a4af]">{actionError}</p>}
             {users.length === 0 ? (
-              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Участников пока нет</p>
+              <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">Участников пока нет</p>
             ) : (
               <div className="space-y-2">
                 {users.map((user) => {
@@ -419,10 +419,10 @@ export default function AdminClient({ username }: { username: string }) {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm">{user.username}</p>
-                          {user.isAdmin && <span className="label text-[#c9b99a]">владелец</span>}
-                          {user.banned && <span className="label text-[#c48b80]">заблокирован</span>}
+                          {user.isAdmin && <span className="label text-[#b8a2ff]">владелец</span>}
+                          {user.banned && <span className="label text-[#e9a4af]">заблокирован</span>}
                         </div>
-                        <p className="mt-1 text-xs text-[#8f897d]">
+                        <p className="mt-1 text-xs text-[#958ea5]">
                           {active ? `Подписка до ${fmtDate(active.expiresAt)}` : "Без подписки"} · в круге с{" "}
                           {fmtDate(user.createdAt)}
                         </p>
@@ -432,7 +432,7 @@ export default function AdminClient({ username }: { username: string }) {
                           <button
                             onClick={() => handleBan(user.id, user.banned, user.username)}
                             className={`btn rounded-full px-4 py-2 text-xs ${
-                              user.banned ? "btn-sand" : "btn-ghost hover:text-[#c48b80]"
+                              user.banned ? "btn-sand" : "btn-ghost hover:text-[#e9a4af]"
                             }`}
                           >
                             {user.banned ? "Разблокировать" : "Заблокировать"}
@@ -455,7 +455,7 @@ export default function AdminClient({ username }: { username: string }) {
                           {active ? (
                             <button
                               onClick={() => handleRevoke(user.id)}
-                              className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
+                              className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#e9a4af]"
                             >
                               Забрать
                             </button>
@@ -467,7 +467,7 @@ export default function AdminClient({ username }: { username: string }) {
                                 className="field px-3 py-2 text-xs"
                               >
                                 {PLANS.map((p) => (
-                                  <option key={p.id} value={p.id} className="bg-[#181816]">
+                                  <option key={p.id} value={p.id} className="bg-[#14121c]">
                                     {p.name}
                                   </option>
                                 ))}
@@ -494,7 +494,7 @@ export default function AdminClient({ username }: { username: string }) {
         {tab === "subscriptions" && !loading && (
           <section className="fade-in">
             {subscriptions.length === 0 ? (
-              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Подписок пока нет</p>
+              <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">Подписок пока нет</p>
             ) : (
               <div className="space-y-2">
                 {subscriptions.map((s) => (
@@ -502,12 +502,12 @@ export default function AdminClient({ username }: { username: string }) {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm">{s.username || "—"}</p>
-                        <span className={`label ${s.isActive ? "text-[#9db39a]" : "text-[#8f897d]"}`}>
+                        <span className={`label ${s.isActive ? "text-[#a9d8c0]" : "text-[#958ea5]"}`}>
                           {s.isActive ? "активна" : "истекла"}
                         </span>
-                        {s.status === "granted" && <span className="label text-[#c9b99a]">выдана владельцем</span>}
+                        {s.status === "granted" && <span className="label text-[#b8a2ff]">выдана владельцем</span>}
                       </div>
-                      <p className="mt-1 text-xs text-[#8f897d]">
+                      <p className="mt-1 text-xs text-[#958ea5]">
                         {getPlan(s.plan)?.name || s.plan} · {fmtDate(s.createdAt)} → {fmtDate(s.expiresAt)}
                       </p>
                     </div>
@@ -524,7 +524,7 @@ export default function AdminClient({ username }: { username: string }) {
           <section className="fade-in grid gap-8 md:grid-cols-5">
             <div className="card p-6 md:col-span-2 md:h-fit">
               <p className="label mb-3">Новая запись</p>
-              <h2 className="mb-6 text-lg font-light">Добавить в апдейт-лог</h2>
+              <h2 className="mb-6 text-lg font-medium">Добавить в апдейт-лог</h2>
               <div className="space-y-3">
                 <input
                   type="text"
@@ -549,7 +549,7 @@ export default function AdminClient({ username }: { username: string }) {
                     className="field w-full px-4 py-3 text-sm"
                   >
                     {TAGS.map((t) => (
-                      <option key={t} value={t} className="bg-[#181816]">
+                      <option key={t} value={t} className="bg-[#14121c]">
                         {t}
                       </option>
                     ))}
@@ -563,7 +563,7 @@ export default function AdminClient({ username }: { username: string }) {
                   onChange={(e) => setUpdDescription(e.target.value)}
                   className="field w-full resize-y px-4 py-3 text-sm"
                 />
-                {updError && <p className="text-xs text-[#c48b80]">{updError}</p>}
+                {updError && <p className="text-xs text-[#e9a4af]">{updError}</p>}
                 <button
                   onClick={handleAddUpdate}
                   disabled={updSaving}
@@ -576,24 +576,24 @@ export default function AdminClient({ username }: { username: string }) {
 
             <div className="space-y-3 md:col-span-3">
               {updates.length === 0 ? (
-                <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Записей пока нет</p>
+                <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">Записей пока нет</p>
               ) : (
                 updates.map((u) => (
                   <div key={u.id} className="card-quiet p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="label mb-2 text-[#c9b99a]/80">
+                        <p className="label mb-2 text-[#b8a2ff]/80">
                           {u.tag}
                           {u.version ? ` · ${u.version}` : ""} · {fmtDate(u.createdAt)}
                         </p>
                         <h3 className="text-sm">{u.title}</h3>
-                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[#8f897d]">
+                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[#958ea5]">
                           {u.description}
                         </p>
                       </div>
                       <button
                         onClick={() => handleDeleteUpdate(u.id)}
-                        className="btn btn-ghost shrink-0 rounded-full px-3 py-1.5 text-[11px] hover:text-[#c48b80]"
+                        className="btn btn-ghost shrink-0 rounded-full px-3 py-1.5 text-[11px] hover:text-[#e9a4af]"
                       >
                         Удалить
                       </button>
