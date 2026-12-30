@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice, PLANS, getPlan } from "@/lib/plans";
+import AnomeaMark from "./AnomeaMark";
 
 interface InviteCode {
   id: string;
@@ -302,7 +303,7 @@ export default function AdminClient({ username }: { username: string }) {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-4">
-          <span className="text-sm tracking-[0.35em] text-[#f5f2fb]/80">ANOMEA</span>
+          <span className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.2em] text-[#f5f2fb]/90"><AnomeaMark />ANOMEA</span>
           <span className="label hidden sm:inline">Администрирование</span>
         </div>
         <div className="flex items-center gap-3">

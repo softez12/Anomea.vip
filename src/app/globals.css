@@ -562,3 +562,22 @@ html {
   width: 34px;
   height: 34px;
 }
+
+/* Logo tile: rounded so the PNG background reads as part of the design */
+.anomea-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+/* Section tabs: one scrollable row on phones, no uneven wrapping */
+@media (max-width: 720px) {
+  .tabs {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs > * { flex-shrink: 0; }
+}
