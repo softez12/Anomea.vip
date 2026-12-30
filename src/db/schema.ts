@@ -97,9 +97,21 @@ export const supportTickets = pgTable("support_tickets", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** Replies from the owner or beta testers to a support ticket. */
+export const supportReplies = pgTable("support_replies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: uuid("ticket_id")
+    .notNull()
+    .references(() => supportTickets.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
 export type SupportTicket = typeof supportTickets.$inferSelect;
+export type SupportReply = typeof supportReplies.$inferSelect;
