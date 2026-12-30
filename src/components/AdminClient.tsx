@@ -300,21 +300,13 @@ export default function AdminClient({ username }: { username: string }) {
           ))}
         </div>
 
-        <nav className="mb-8 flex gap-6 overflow-x-auto border-b border-[#ece6db]/[0.08]">
+        <div className="tabs mb-8">
           {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`-mb-px whitespace-nowrap border-b pb-3 text-xs tracking-[0.15em] uppercase transition-colors ${
-                tab === t.id
-                  ? "border-[#c9b99a] text-[#ece6db]"
-                  : "border-transparent text-[#8f897d] hover:text-[#ece6db]"
-              }`}
-            >
+            <button key={t.id} data-active={tab === t.id} onClick={() => setTab(t.id)} className="tab">
               {t.label}
             </button>
           ))}
-        </nav>
+        </div>
 
         {loading && <p className="py-10 text-center text-xs text-[#8f897d]">Загрузка...</p>}
 
