@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, uuid, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, integer, primaryKey } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -48,7 +48,38 @@ export const subscriptions = pgTable("subscriptions", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/**
+ * Extra roles granted by the owner (ShowYT): "media", "beta".
+ * "member" is implicit for everyone; "owner" belongs only to ShowYT.
+ */
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.role] })]
+);
+
+/**
+ * Forum posts. kind: "kfg" (config + file-sharing link), "media", "news".
+ * `link` is used only by "kfg" and must be a URL to an external file host.
+ */
+export const forumPosts = pgTable("forum_posts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  link: text("link"),
+  authorId: uuid("author_id").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
+export type ForumPost = typeof forumPosts.$inferSelect;

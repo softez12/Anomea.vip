@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BuySubscriptionModal from "./BuySubscriptionModal";
+import ForumSection from "./ForumSection";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -27,14 +28,22 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-type Section = "overview" | "materials" | "subscription" | "updates";
+type Section = "overview" | "materials" | "subscription" | "updates" | "forum";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Обзор" },
   { id: "materials", label: "Материалы" },
   { id: "subscription", label: "Подписка" },
   { id: "updates", label: "Апдейт-лог" },
+  { id: "forum", label: "Форум" },
 ];
+
+const ROLE_LABEL: Record<string, string> = {
+  owner: "Овнер",
+  member: "Участник",
+  media: "Медиа",
+  beta: "Бета тестер",
+};
 
 const fmtDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
@@ -57,6 +66,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
   const [updatesLoading, setUpdatesLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
+  const [roles, setRoles] = useState<string[]>([]);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
 
@@ -77,6 +87,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
         const me = await meRes.json();
         setSubscription(me.subscription || null);
         setMemberSince(me.createdAt || null);
+        setRoles(me.roles || []);
       }
     } catch {
       // The page still renders without live data.
@@ -161,6 +172,18 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             <p className="mt-2 text-sm text-[#8f897d]">
               {memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}
             </p>
+            {roles.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {roles.map((r) => (
+                  <span
+                    key={r}
+                    className="rounded-full border border-[#c9b99a]/25 bg-[#c9b99a]/[0.06] px-3 py-1 text-[11px] tracking-[0.08em] text-[#d9ccb2]"
+                  >
+                    {ROLE_LABEL[r] || r}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div className="tabs self-start">
             {SECTIONS.map((s) => (
@@ -329,6 +352,9 @@ export default function DashboardClient({ username, isAdmin }: Props) {
             )}
           </div>
         )}
+
+        {/* Forum */}
+        {section === "forum" && <ForumSection />}
 
         {/* Updates */}
         {section === "updates" && (
