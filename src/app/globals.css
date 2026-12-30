@@ -288,3 +288,119 @@
   .forum-card, .forum-btn, .forum-composer, .forum-avatar, .forum-arrow { transition: none; }
   .forum-card:hover, .forum-btn:hover { transform: none; }
 }
+
+/* ───────── Download loader ───────── */
+.dl-btn {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease, background-color 0.5s ease;
+}
+.dl-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -14px rgba(201, 185, 154, 0.7);
+}
+.dl-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+.dl-btn:disabled {
+  cursor: progress;
+}
+.dl-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(17, 17, 16, 0.12), rgba(17, 17, 16, 0.02));
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: inherit;
+}
+.dl-indeterminate {
+  width: 40%;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(17, 17, 16, 0.14), transparent);
+  animation: dlSweep 1.4s ease-in-out infinite;
+}
+@keyframes dlSweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+.dl-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: dlSpin 0.8s linear infinite;
+}
+@keyframes dlSpin {
+  to { transform: rotate(360deg); }
+}
+.dl-label {
+  display: inline-block;
+  animation: dlLabel 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes dlLabel {
+  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.dl-arrow {
+  animation: dlBob 2.2s ease-in-out infinite;
+}
+@keyframes dlBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+.dl-check {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: dlDraw 0.5s 0.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes dlDraw {
+  to { stroke-dashoffset: 0; }
+}
+.dl-done {
+  background-color: #9db39a !important;
+  animation: dlPulse 0.7s ease;
+}
+@keyframes dlPulse {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.dl-error {
+  background-color: #c48b80 !important;
+  animation: dlShake 0.4s ease;
+}
+@keyframes dlShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* ───────── Softer global motion ───────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.fade-up,
+.fade-in {
+  animation-duration: 0.9s;
+}
+.fade-up { animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+.delay-100 { animation-delay: 0.12s; }
+.delay-200 { animation-delay: 0.24s; }
+.card {
+  transition: border-color 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+}
+.tab {
+  transition: color 0.3s ease, background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.45s ease;
+}
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-fill, .dl-indeterminate, .dl-spinner, .dl-label, .dl-arrow, .dl-check, .dl-done, .dl-error { animation: none; }
+  .dl-check { stroke-dashoffset: 0; }
+  .dl-btn, .card, .btn { transition: none; }
+}
