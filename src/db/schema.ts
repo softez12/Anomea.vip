@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, integer } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -17,5 +17,38 @@ export const inviteCodes = pgTable("invite_codes", {
   createdBy: uuid("created_by").references(() => users.id),
 });
 
+/**
+ * Update log (changelog) entries.
+ * Only the admin account (ShowYT) can create / delete entries.
+ * Every logged-in member can read them in the personal cabinet.
+ */
+export const updateLogs = pgTable("update_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  version: text("version"),
+  tag: text("tag").notNull().default("Новое"),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Subscription purchases. One row per purchase; the "current"
+ * subscription of a user is the latest row with a future expiresAt.
+ */
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  plan: text("plan").notNull(),
+  price: integer("price").notNull().default(0),
+  status: text("status").notNull().default("active"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
+export type UpdateLog = typeof updateLogs.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;

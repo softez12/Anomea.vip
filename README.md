@@ -5,8 +5,10 @@ An invitation-only membership site built with Next.js, Drizzle ORM and PostgreSQ
 ## Features
 
 - Landing page with invite-code registration and sign-in
-- Member dashboard with a download area
-- Admin panel for generating/deleting invite codes and viewing members
+- Member dashboard with a download area, subscription card and update log
+- "Купить подписку" modal with 1 / 3 / 12 month plans (demo checkout, see `src/app/api/subscription/buy`)
+- Update log (апдейт-лог): only the admin `ShowYT` can add or delete entries; all members can read them
+- Separate admin panel at `/admin` (tabs: invites, members, update log, subscriptions)
 - JWT cookie sessions (7 days)
 
 ## Admin account
