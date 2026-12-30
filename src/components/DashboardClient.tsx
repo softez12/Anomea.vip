@@ -138,7 +138,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
           <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />anomea</span>
           <div className="flex items-center gap-3">
@@ -179,7 +179,7 @@ export default function DashboardClient({ username, isAdmin }: Props) {
               </div>
             )}
           </div>
-          <div className="tabs" style={{ display: "flex", width: "100%", justifyContent: "space-between" }}>
+          <div className="tabs" style={{ display: "flex", width: "100%", justifyContent: "space-between", flexWrap: "wrap", gap: "0.25rem" }}>
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
