@@ -159,6 +159,7 @@ export const profiles = pgTable("profiles", {
   bgBlur: integer("bg_blur").notNull().default(0),
   bannerPos: text("banner_pos").notNull().default("center"),
   bioAlign: text("bio_align").notNull().default("left"),
+  avatarSize: integer("avatar_size").notNull().default(128),
   avatarUrl: text("avatar_url"),
   bannerUrl: text("banner_url"),
   style: text("style").notNull().default("default"),

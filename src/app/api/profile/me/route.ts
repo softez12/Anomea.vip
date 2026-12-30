@@ -107,6 +107,9 @@ export async function PATCH(req: NextRequest) {
   }
   if (typeof body.bannerPos === "string" && (BANNER_POSITION_IDS as readonly string[]).includes(body.bannerPos)) patch.bannerPos = body.bannerPos;
   if (typeof body.bioAlign === "string" && (BIO_ALIGN_IDS as readonly string[]).includes(body.bioAlign)) patch.bioAlign = body.bioAlign;
+  if (typeof body.avatarSize === "number" && Number.isFinite(body.avatarSize)) {
+    patch.avatarSize = Math.min(176, Math.max(72, Math.floor(body.avatarSize)));
+  }
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

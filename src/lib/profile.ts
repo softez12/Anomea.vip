@@ -48,6 +48,7 @@ export interface ProfileData {
   bgBlur: number;
   bannerPos: string;
   bioAlign: string;
+  avatarSize: number;
   lastSeen: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
@@ -99,6 +100,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   bgBlur: 0,
   bannerPos: "center",
   bioAlign: "left",
+  avatarSize: 128,
   lastSeen: null,
   avatarUrl: null,
   bannerUrl: null,
@@ -152,6 +154,7 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     bgBlur: typeof row.bgBlur === "number" ? Math.min(12, Math.max(0, row.bgBlur)) : 0,
     bannerPos: BANNER_POSITION_IDS.includes(row.bannerPos as (typeof BANNER_POSITION_IDS)[number]) ? row.bannerPos : "center",
     bioAlign: BIO_ALIGN_IDS.includes(row.bioAlign as (typeof BIO_ALIGN_IDS)[number]) ? row.bioAlign : "left",
+    avatarSize: typeof row.avatarSize === "number" ? Math.min(176, Math.max(72, row.avatarSize)) : 128,
     lastSeen: row.lastSeen ? new Date(row.lastSeen as unknown as string).toISOString() : null,
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
@@ -210,6 +213,7 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.bgBlur !== undefined) values.bgBlur = patch.bgBlur;
   if (patch.bannerPos !== undefined) values.bannerPos = patch.bannerPos;
   if (patch.bioAlign !== undefined) values.bioAlign = patch.bioAlign;
+  if (patch.avatarSize !== undefined) values.avatarSize = patch.avatarSize;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;

@@ -118,8 +118,8 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
 
           <div className="relative px-6 pb-7 md:px-9">
             <div className="-mt-14 mb-4 md:-mt-16">
-              <span className="inline-block rounded-full bg-[#14121c] p-1">
-                <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} online={onlineNow} className="h-28 w-28 text-4xl md:h-32 md:w-32" />
+              <span className="inline-block rounded-full bg-[#14121c] p-1" style={{ width: profile.avatarSize + 8, height: profile.avatarSize + 8 }}>
+                <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} online={onlineNow} className="h-full w-full text-4xl" />
               </span>
             </div>
 

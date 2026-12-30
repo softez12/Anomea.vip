@@ -91,6 +91,29 @@
       linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
   }
 
+  /* CSS background scenes (Settings → bgPreset aurora/waves). Aurora animates
+     via transform only — compositor-friendly, no repaints. */
+  html[data-bg="aurora"] body::before {
+    inset: -6%;
+    background:
+      radial-gradient(ellipse 60% 45% at 18% 12%, rgba(45, 212, 191, 0.17), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 82% 22%, rgba(167, 139, 250, 0.16), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 50% 95%, rgba(244, 114, 182, 0.11), transparent 70%),
+      linear-gradient(160deg, #0a0912 0%, #0d0b18 55%, #08070e 100%);
+    animation: auroraScene 14s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes auroraScene {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.04); }
+    to { transform: translate3d(2%, 1.5%, 0) scale(1.12); }
+  }
+  html[data-bg="waves"] body::before {
+    background:
+      repeating-radial-gradient(circle at 50% 118%, rgba(125, 211, 252, 0.09) 0 2px, transparent 2px 26px),
+      radial-gradient(ellipse at 50% -10%, rgba(56, 189, 248, 0.12), transparent 55%),
+      linear-gradient(160deg, #0a0c12 0%, #0d1119 55%, #090a10 100%);
+  }
+
   /* Card surface flavours (Settings → cardStyle). */
   html[data-cards="glass"] .card {
     background: rgba(255, 255, 255, 0.045);

@@ -180,6 +180,8 @@ export const BG_PRESETS = [
   { id: "sunset", label: "Закат", url: "/bg/sunset.jpg" },
   { id: "ocean", label: "Глубина", url: "/bg/ocean.jpg" },
   { id: "city", label: "Неон-город", url: "/bg/city.jpg" },
+  { id: "aurora", label: "Аврора", url: "" },
+  { id: "waves", label: "Волны", url: "" },
 ] as const;
 export const BG_PRESET_IDS = BG_PRESETS.map((b) => b.id);
 export function bgPresetUrl(id: string): string {
