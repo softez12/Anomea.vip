@@ -9,9 +9,8 @@ import "./home.css";
 
 function Mark() {
   return (
-    <svg className="anomea-mark" viewBox="0 0 36 32" aria-hidden="true">
-      <path fill="currentColor" fillRule="evenodd" d="M18 1 36 31H25l-3-5H10l-3 5H0L18 1Zm-1 13-4 7h8Z" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/brand/logo.png" alt="" width={30} height={30} className="anomea-mark object-contain" />
   );
 }
 

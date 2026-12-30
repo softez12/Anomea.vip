@@ -141,13 +141,13 @@
   /* Segmented tab bar (cabinet + admin) */
   .tabs {
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.3rem;
     border-radius: 999px;
     background: rgba(245, 242, 251, 0.04);
     border: 1px solid rgba(245, 242, 251, 0.07);
     max-width: 100%;
-    overflow-x: auto;
     scrollbar-width: none;
   }
   .tab {
@@ -537,4 +537,12 @@ h1, h2, h3 {
 @media (prefers-reduced-motion: reduce) {
   .forum-row, .forum-row .forum-icon { transition: none; }
   .forum-row:hover { transform: none; }
+}
+
+/* Logo image, used in cabinet header and landing */
+.anomea-mark {
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 6px 14px rgba(70, 120, 255, 0.35));
+  flex-shrink: 0;
 }

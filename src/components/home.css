@@ -43,10 +43,10 @@
   letter-spacing: -0.025em;
 }
 .anomea-mark {
-  width: 26px;
-  height: 23px;
-  color: var(--acid);
-  filter: drop-shadow(0 0 12px #9f84ff8c);
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(70, 120, 255, 0.35));
 }
 .landing .btn {
   display: inline-flex;
