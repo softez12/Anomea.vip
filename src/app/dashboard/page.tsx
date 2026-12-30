@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import DashboardClient from "@/components/DashboardClient";
 
@@ -10,5 +10,5 @@ export default async function DashboardPage() {
     redirect("/");
   }
 
-  return <DashboardClient username={session.username} isAdmin={session.isAdmin} />;
+  return <DashboardClient username={session.username} isAdmin={isOwner(session)} />;
 }

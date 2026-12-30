@@ -33,3 +33,11 @@ export async function getSession(): Promise<JWTPayload | null> {
   if (!token) return null;
   return verifyToken(token);
 }
+
+/** The only account allowed to run admin actions (grants, updates, invites). */
+export const OWNER_USERNAME = process.env.ADMIN_USERNAME || "ShowYT";
+
+/** True only for a valid session of the owner account (ShowYT). */
+export function isOwner(session: JWTPayload | null | undefined): boolean {
+  return Boolean(session && session.isAdmin && session.username === OWNER_USERNAME);
+}

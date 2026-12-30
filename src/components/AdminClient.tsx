@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getPlan, formatPrice, PLANS } from "@/lib/plans";
+import { formatPrice, PLANS, getPlan } from "@/lib/plans";
 
 interface InviteCode {
   id: string;
@@ -43,10 +43,6 @@ interface SubscriptionRow {
   isActive: boolean;
 }
 
-interface Props {
-  username: string;
-}
-
 type Tab = "invites" | "users" | "updates" | "subscriptions";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -56,28 +52,32 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "subscriptions", label: "Подписки" },
 ];
 
-export default function AdminClient({ username }: Props) {
+const TAGS = ["Новое", "Улучшение", "Исправление", "Важное"];
+
+const fmtDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+
+export default function AdminClient({ username }: { username: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("invites");
   const [invites, setInvites] = useState<InviteCode[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
-  const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
-  const [grantingUser, setGrantingUser] = useState<string | null>(null);
-  const [actionError, setActionError] = useState("");
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
-  // Update-log form state
+  const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
+  const [grantingUser, setGrantingUser] = useState<string | null>(null);
+
   const [updTitle, setUpdTitle] = useState("");
   const [updDescription, setUpdDescription] = useState("");
   const [updVersion, setUpdVersion] = useState("");
   const [updTag, setUpdTag] = useState("Новое");
   const [updError, setUpdError] = useState("");
   const [updSaving, setUpdSaving] = useState(false);
-  const [updSuccess, setUpdSuccess] = useState("");
 
   const fetchInvites = useCallback(async () => {
     setLoading(true);
@@ -93,10 +93,7 @@ export default function AdminClient({ username }: Props) {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const [usersRes, subsRes] = await Promise.all([
-        fetch("/api/admin/users"),
-        fetch("/api/admin/subscriptions"),
-      ]);
+      const [usersRes, subsRes] = await Promise.all([fetch("/api/admin/users"), fetch("/api/admin/subscriptions")]);
       const data = await usersRes.json();
       setUsers(data.users || []);
       if (subsRes.ok) {
@@ -107,12 +104,6 @@ export default function AdminClient({ username }: Props) {
       setLoading(false);
     }
   }, []);
-
-  // Users with an active subscription right now.
-  const activeSubByUser = new Map<string, SubscriptionRow>();
-  for (const s of subscriptions) {
-    if (s.isActive && !activeSubByUser.has(s.userId)) activeSubByUser.set(s.userId, s);
-  }
 
   const fetchUpdates = useCallback(async () => {
     setLoading(true);
@@ -128,9 +119,11 @@ export default function AdminClient({ username }: Props) {
   const fetchSubscriptions = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/subscriptions");
-      const data = await res.json();
+      const [subsRes, usersRes] = await Promise.all([fetch("/api/admin/subscriptions"), fetch("/api/admin/users")]);
+      const data = await subsRes.json();
       setSubscriptions(data.subscriptions || []);
+      const userData = await usersRes.json();
+      setUsers(userData.users || []);
     } finally {
       setLoading(false);
     }
@@ -143,6 +136,11 @@ export default function AdminClient({ username }: Props) {
     else if (tab === "updates") fetchUpdates();
     else fetchSubscriptions();
   }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions]);
+
+  const activeByUser = new Map<string, SubscriptionRow>();
+  for (const s of subscriptions) {
+    if (s.isActive && !activeByUser.has(s.userId)) activeByUser.set(s.userId, s);
+  }
 
   const handleGenerateInvite = async () => {
     setGenerating(true);
@@ -170,63 +168,26 @@ export default function AdminClient({ username }: Props) {
   const handleCopy = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopied(code);
-    setTimeout(() => setCopied(null), 2000);
-  };
-
-  const handleAddUpdate = async () => {
-    setUpdError("");
-    setUpdSuccess("");
-    if (!updTitle.trim() || !updDescription.trim()) {
-      setUpdError("Заполните заголовок и описание");
-      return;
-    }
-    setUpdSaving(true);
-    try {
-      const res = await fetch("/api/updates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: updTitle.trim(),
-          description: updDescription.trim(),
-          version: updVersion.trim() || undefined,
-          tag: updTag,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setUpdError(data.error || "Не удалось добавить запись");
-        return;
-      }
-      setUpdTitle("");
-      setUpdDescription("");
-      setUpdVersion("");
-      setUpdSuccess("Запись добавлена в апдейт-лог ✓");
-      await fetchUpdates();
-    } catch {
-      setUpdError("Ошибка соединения. Попробуйте ещё раз.");
-    } finally {
-      setUpdSaving(false);
-    }
+    setTimeout(() => setCopied(null), 1800);
   };
 
   const handleGrant = async (userId: string) => {
-    const planId = grantPlan[userId] || "month";
     setActionError("");
     setGrantingUser(userId);
     try {
       const res = await fetch("/api/admin/subscriptions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, planId }),
+        body: JSON.stringify({ userId, planId: grantPlan[userId] || "month" }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setActionError(data.error || "Не удалось выдать подписку");
         return;
       }
       await fetchUsers();
     } catch {
-      setActionError("Ошибка соединения. Попробуйте ещё раз.");
+      setActionError("Нет соединения. Попробуйте ещё раз.");
     } finally {
       setGrantingUser(null);
     }
@@ -246,6 +207,40 @@ export default function AdminClient({ username }: Props) {
     await fetchUsers();
   };
 
+  const handleAddUpdate = async () => {
+    setUpdError("");
+    if (!updTitle.trim() || !updDescription.trim()) {
+      setUpdError("Заполните заголовок и описание");
+      return;
+    }
+    setUpdSaving(true);
+    try {
+      const res = await fetch("/api/updates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: updTitle.trim(),
+          description: updDescription.trim(),
+          version: updVersion.trim() || undefined,
+          tag: updTag,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setUpdError(data.error || "Не удалось добавить запись");
+        return;
+      }
+      setUpdTitle("");
+      setUpdDescription("");
+      setUpdVersion("");
+      await fetchUpdates();
+    } catch {
+      setUpdError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setUpdSaving(false);
+    }
+  };
+
   const handleDeleteUpdate = async (id: string) => {
     await fetch("/api/updates", {
       method: "DELETE",
@@ -261,242 +256,152 @@ export default function AdminClient({ username }: Props) {
     router.refresh();
   };
 
-  const fmtDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString("ru-RU", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-
-  const activeSubs = subscriptions.filter((s) => s.isActive).length;
+  const freeInvites = invites.filter((i) => !i.usedBy).length;
+  const activeCount = subscriptions.filter((s) => s.isActive).length;
   const revenue = subscriptions.reduce((sum, s) => sum + (s.price || 0), 0);
 
   return (
-    <div className="relative min-h-screen bg-[#07070b] text-white overflow-x-hidden">
-      <div className="hero-glow pointer-events-none absolute inset-0 z-0" />
-      <div className="orb" style={{ width: 300, height: 300, background: "#7c3aed", top: "-100px", right: "-80px", opacity: 0.35 }} />
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+        <div className="flex items-center gap-4">
+          <span className="text-sm tracking-[0.35em] text-[#ece6db]/80">ANOMEA</span>
+          <span className="label hidden sm:inline">Администрирование</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/dashboard" className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase">
+            Кабинет
+          </Link>
+          <span className="hidden text-xs text-[#8f897d] md:inline">{username}</span>
+          <button
+            onClick={handleLogout}
+            className="btn btn-ghost rounded-full px-4 py-2 text-xs tracking-[0.15em] uppercase"
+          >
+            Выйти
+          </button>
+        </div>
+      </header>
 
-      {/* Top nav — separate admin area */}
-      <nav className="sticky top-0 z-20 border-b border-white/10 bg-black/50 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 md:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white font-light text-lg shadow-lg shadow-violet-500/40">
-              A
+      <main className="mx-auto max-w-5xl px-6 pb-16">
+        <div className="fade-up mb-10">
+          <h1 className="text-3xl font-light tracking-[0.06em]">Панель владельца</h1>
+        </div>
+
+        <div className="fade-up delay-100 mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            { label: "Участники", value: users.length },
+            { label: "Свободные коды", value: freeInvites },
+            { label: "Активные подписки", value: activeCount },
+            { label: "Выручка", value: formatPrice(revenue) },
+          ].map((s) => (
+            <div key={s.label} className="card-quiet p-5">
+              <p className="label mb-3">{s.label}</p>
+              <p className="text-2xl font-light">{s.value}</p>
             </div>
-            <div className="hidden sm:block">
-              <p className="text-white text-sm font-light tracking-[0.2em] uppercase leading-none">anomea.vip</p>
-              <p className="text-violet-300/80 text-[10px] tracking-[0.25em] uppercase mt-1">Админ-панель · ShowYT</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1.5 text-[10px] tracking-[0.15em] uppercase text-violet-200">
-              <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-violet-300" />
-              {username}
-            </span>
-            <Link
-              href="/dashboard"
-              className="btn-ghost rounded-full px-5 py-2.5 text-[11px] font-light tracking-[0.2em] uppercase"
-            >
-              Личный кабинет
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="btn-ghost rounded-full px-5 py-2.5 text-[11px] font-light tracking-[0.2em] uppercase"
-            >
-              Выйти
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      <div className="relative z-10 mx-auto max-w-6xl px-5 md:px-8 py-10">
-        {/* Header */}
-        <div className="fade-up mb-8">
-          <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">
-            Отдельная вкладка · только для ShowYT
-          </p>
-          <h1 className="text-white font-extralight text-3xl md:text-4xl tracking-[0.25em] uppercase">
-            Администрация
-          </h1>
-          <p className="text-white/35 text-sm font-light mt-2 tracking-[0.1em]">
-            Управление кругом: приглашения, участники, апдейт-лог и подписки
-          </p>
+          ))}
         </div>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 fade-up delay-100">
-          <div className="glass-card card-hover rounded-2xl p-5">
-            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Участники</p>
-            <p className="text-white text-3xl font-extralight">{users.length}</p>
-          </div>
-          <div className="glass-card card-hover rounded-2xl p-5">
-            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Коды приглашений</p>
-            <p className="text-white text-3xl font-extralight">{invites.length}</p>
-            <p className="text-white/30 text-[11px] mt-1 font-light">
-              {invites.filter((i) => !i.usedBy).length} свободных
-            </p>
-          </div>
-          <div className="glass-card card-hover rounded-2xl p-5">
-            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Активные подписки</p>
-            <p className="text-white text-3xl font-extralight">{activeSubs}</p>
-            <p className="text-white/30 text-[11px] mt-1 font-light">выручка: {formatPrice(revenue)}</p>
-          </div>
-          <div className="glass-card card-hover rounded-2xl p-5">
-            <p className="text-white/35 text-[10px] tracking-[0.2em] uppercase mb-2">Записей в логе</p>
-            <p className="text-white text-3xl font-extralight">{updates.length}</p>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-1 mb-7 border-b border-white/10 overflow-x-auto fade-up delay-200">
+        <nav className="mb-8 flex gap-6 overflow-x-auto border-b border-[#ece6db]/[0.08]">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`whitespace-nowrap px-5 md:px-6 py-3.5 text-[11px] font-light tracking-[0.2em] uppercase transition-colors border-b-2 -mb-px ${
+              className={`-mb-px whitespace-nowrap border-b pb-3 text-xs tracking-[0.15em] uppercase transition-colors ${
                 tab === t.id
-                  ? "border-violet-400 text-white"
-                  : "border-transparent text-white/30 hover:text-white/60"
+                  ? "border-[#c9b99a] text-[#ece6db]"
+                  : "border-transparent text-[#8f897d] hover:text-[#ece6db]"
               }`}
             >
               {t.label}
             </button>
           ))}
-        </div>
+        </nav>
 
-        {/* Invites Tab */}
-        {tab === "invites" && (
-          <div className="fade-in">
-            <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
-              <p className="text-white/40 text-xs tracking-[0.1em] font-light">
-                {invites.filter((i) => !i.usedBy).length} доступных кодов
-              </p>
+        {loading && <p className="py-10 text-center text-xs text-[#8f897d]">Загрузка...</p>}
+
+        {/* Invites */}
+        {tab === "invites" && !loading && (
+          <section className="fade-in">
+            <div className="mb-6 flex items-center justify-between">
+              <p className="text-sm text-[#8f897d]">{freeInvites} свободных кодов</p>
               <button
                 onClick={handleGenerateInvite}
                 disabled={generating}
-                className="btn-gradient rounded-xl px-6 py-3 text-[11px] font-medium tracking-[0.2em] uppercase flex items-center gap-2"
+                className="btn btn-primary px-5 py-2.5 text-xs uppercase tracking-[0.15em]"
               >
-                {generating ? (
-                  "Создание..."
-                ) : (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    Создать код
-                  </>
-                )}
+                {generating ? "Создание..." : "Создать код"}
               </button>
             </div>
-
-            {loading ? (
-              <div className="text-center py-16 text-white/25 text-xs tracking-[0.2em] uppercase">Загрузка...</div>
-            ) : invites.length === 0 ? (
-              <div className="text-center py-16 border border-white/10 rounded-2xl">
-                <p className="text-white/25 text-xs tracking-[0.2em] uppercase">Кодов приглашений пока нет</p>
-              </div>
+            {invites.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Кодов пока нет</p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {invites.map((invite) => (
                   <div
                     key={invite.id}
-                    className={`flex items-center justify-between gap-3 p-4 rounded-2xl border transition-colors ${
-                      invite.usedBy
-                        ? "border-white/8 bg-white/[0.015] opacity-60"
-                        : "border-white/12 bg-white/[0.04] hover:border-violet-400/40"
-                    }`}
+                    className={`card-quiet flex items-center justify-between gap-4 p-4 ${invite.usedBy ? "opacity-50" : ""}`}
                   >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          invite.usedBy ? "bg-white/20" : "bg-emerald-400 pulse-dot"
-                        }`}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-white font-mono text-sm tracking-widest truncate">{invite.code}</p>
-                        <p className="text-white/30 text-xs mt-0.5 font-light">
-                          {invite.usedBy
-                            ? `Использован: ${invite.usedByUsername || "неизвестно"}${invite.usedAt ? " · " + fmtDate(invite.usedAt) : ""}`
-                            : `Создан ${fmtDate(invite.createdAt)}`}
-                        </p>
-                      </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-sm tracking-widest">{invite.code}</p>
+                      <p className="mt-1 text-xs text-[#8f897d]">
+                        {invite.usedBy
+                          ? `Использован: ${invite.usedByUsername || "—"}${invite.usedAt ? " · " + fmtDate(invite.usedAt) : ""}`
+                          : `Создан ${fmtDate(invite.createdAt)}`}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!invite.usedBy && (
+                    {!invite.usedBy && (
+                      <div className="flex shrink-0 gap-2">
                         <button
                           onClick={() => handleCopy(invite.code)}
-                          className="text-white/50 hover:text-white text-[11px] tracking-[0.1em] uppercase transition-colors px-3 py-2 border border-white/15 rounded-xl hover:border-violet-400/50"
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs"
                         >
-                          {copied === invite.code ? "Скопировано!" : "Копировать"}
+                          {copied === invite.code ? "Скопировано" : "Копировать"}
                         </button>
-                      )}
-                      {!invite.usedBy && (
                         <button
                           onClick={() => handleDeleteInvite(invite.id)}
-                          className="text-red-400/60 hover:text-red-400 text-[11px] tracking-[0.1em] uppercase transition-colors px-3 py-2 border border-red-500/15 rounded-xl hover:border-red-400/40"
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
                         >
                           Удалить
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Users Tab */}
-        {tab === "users" && (
-          <div className="fade-in">
-            {actionError && <p className="text-red-400 text-xs mb-4">{actionError}</p>}
-            {loading ? (
-              <div className="text-center py-16 text-white/25 text-xs tracking-[0.2em] uppercase">Загрузка...</div>
-            ) : users.length === 0 ? (
-              <div className="text-center py-16 border border-white/10 rounded-2xl">
-                <p className="text-white/25 text-xs tracking-[0.2em] uppercase">Пока нет участников</p>
-              </div>
+        {/* Users + subscriptions */}
+        {tab === "users" && !loading && (
+          <section className="fade-in">
+            {actionError && <p className="mb-4 text-xs text-[#c48b80]">{actionError}</p>}
+            {users.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Участников пока нет</p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {users.map((user) => {
-                  const active = activeSubByUser.get(user.id);
+                  const active = activeByUser.get(user.id);
                   return (
                     <div
                       key={user.id}
-                      className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-violet-400/40 transition-colors"
+                      className="card-quiet flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between"
                     >
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center bg-gradient-to-br from-violet-600/30 to-fuchsia-600/30 text-white/80 text-sm font-light shrink-0">
-                          {user.username.charAt(0).toUpperCase()}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm">{user.username}</p>
+                          {user.isAdmin && <span className="label text-[#c9b99a]">владелец</span>}
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-white text-sm font-light">{user.username}</p>
-                            {user.isAdmin && (
-                              <span className="text-[9px] tracking-[0.2em] uppercase bg-violet-500/20 text-violet-200 border border-violet-400/30 px-2 py-0.5 rounded-full">
-                                Админ
-                              </span>
-                            )}
-                            {active ? (
-                              <span className="text-[9px] tracking-[0.2em] uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-                                Подписка до {fmtDate(active.expiresAt)}
-                              </span>
-                            ) : (
-                              <span className="text-[9px] tracking-[0.2em] uppercase bg-white/5 text-white/40 border border-white/15 px-2 py-0.5 rounded-full">
-                                Без подписки
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-white/30 text-xs mt-0.5 font-light">В кругу с {fmtDate(user.createdAt)}</p>
-                        </div>
+                        <p className="mt-1 text-xs text-[#8f897d]">
+                          {active ? `Подписка до ${fmtDate(active.expiresAt)}` : "Без подписки"} · в круге с{" "}
+                          {fmtDate(user.createdAt)}
+                        </p>
                       </div>
                       {!user.isAdmin && (
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex shrink-0 items-center gap-2">
                           {active ? (
                             <button
                               onClick={() => handleRevoke(user.id)}
-                              className="text-red-400/70 hover:text-red-400 text-[11px] tracking-[0.1em] uppercase px-3 py-2.5 border border-red-500/20 rounded-xl hover:border-red-400/40 transition-colors"
+                              className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#c48b80]"
                             >
                               Забрать
                             </button>
@@ -505,10 +410,10 @@ export default function AdminClient({ username }: Props) {
                               <select
                                 value={grantPlan[user.id] || "month"}
                                 onChange={(e) => setGrantPlan({ ...grantPlan, [user.id]: e.target.value })}
-                                className="input-dark rounded-xl px-3 py-2.5 text-xs"
+                                className="field px-3 py-2 text-xs"
                               >
                                 {PLANS.map((p) => (
-                                  <option key={p.id} value={p.id}>
+                                  <option key={p.id} value={p.id} className="bg-[#181816]">
                                     {p.name}
                                   </option>
                                 ))}
@@ -516,7 +421,7 @@ export default function AdminClient({ username }: Props) {
                               <button
                                 onClick={() => handleGrant(user.id)}
                                 disabled={grantingUser === user.id}
-                                className="btn-gradient rounded-xl px-4 py-2.5 text-[11px] font-medium tracking-[0.15em] uppercase"
+                                className="btn btn-sand rounded-full px-4 py-2 text-xs"
                               >
                                 {grantingUser === user.id ? "..." : "Выдать"}
                               </button>
@@ -529,185 +434,123 @@ export default function AdminClient({ username }: Props) {
                 })}
               </div>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Updates Tab — only ShowYT can add */}
-        {tab === "updates" && (
-          <div className="fade-in">
-            <div className="grid lg:grid-cols-5 gap-6">
-              {/* Add form */}
-              <div className="lg:col-span-2">
-                <div className="glass-card rounded-3xl p-6 md:p-7 border-shine sticky top-24">
-                  <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">Новая запись</p>
-                  <h2 className="text-white text-lg font-extralight tracking-[0.12em] uppercase mb-5">
-                    Добавить в апдейт-лог
-                  </h2>
-                  <div className="space-y-3">
-                    <input
-                      type="text"
-                      placeholder="Заголовок *"
-                      value={updTitle}
-                      onChange={(e) => setUpdTitle(e.target.value)}
-                      maxLength={120}
-                      className="input-dark w-full rounded-xl px-4 py-3.5 text-sm"
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        placeholder="Версия (напр. v2.2)"
-                        value={updVersion}
-                        onChange={(e) => setUpdVersion(e.target.value)}
-                        maxLength={20}
-                        className="input-dark w-full rounded-xl px-4 py-3.5 text-sm"
-                      />
-                      <select
-                        value={updTag}
-                        onChange={(e) => setUpdTag(e.target.value)}
-                        className="input-dark w-full rounded-xl px-4 py-3.5 text-sm"
-                      >
-                        <option value="Новое">Новое</option>
-                        <option value="Улучшение">Улучшение</option>
-                        <option value="Исправление">Исправление</option>
-                        <option value="Важное">Важное</option>
-                      </select>
-                    </div>
-                    <textarea
-                      placeholder="Описание обновления *"
-                      value={updDescription}
-                      onChange={(e) => setUpdDescription(e.target.value)}
-                      maxLength={2000}
-                      rows={5}
-                      className="input-dark w-full rounded-xl px-4 py-3.5 text-sm resize-y"
-                    />
-                    {updError && <p className="text-red-400 text-xs">{updError}</p>}
-                    {updSuccess && <p className="text-emerald-300 text-xs">{updSuccess}</p>}
-                    <button
-                      onClick={handleAddUpdate}
-                      disabled={updSaving}
-                      className="btn-gradient w-full rounded-xl py-4 text-[11px] font-medium tracking-[0.25em] uppercase"
-                    >
-                      {updSaving ? "Добавление..." : "Опубликовать"}
-                    </button>
-                    <p className="text-white/25 text-[10px] font-light text-center">
-                      Запись сразу появится в личных кабинетах всех участников
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* List */}
-              <div className="lg:col-span-3">
-                {loading ? (
-                  <div className="text-center py-16 text-white/25 text-xs tracking-[0.2em] uppercase">Загрузка...</div>
-                ) : updates.length === 0 ? (
-                  <div className="text-center py-16 border border-white/10 rounded-2xl">
-                    <p className="text-white/25 text-xs tracking-[0.2em] uppercase">Записей пока нет</p>
-                    <p className="text-white/20 text-xs font-light mt-2">Добавьте первую запись в форме слева</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {updates.map((u) => (
-                      <div
-                        key={u.id}
-                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:border-violet-400/40 transition-colors"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 mb-2">
-                              {u.version && (
-                                <span className="rounded-full bg-white text-black px-2.5 py-0.5 text-[10px] font-medium tracking-[0.1em]">
-                                  {u.version}
-                                </span>
-                              )}
-                              <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-0.5 text-[10px] tracking-[0.1em] uppercase text-violet-200">
-                                {u.tag}
-                              </span>
-                              <span className="text-white/30 text-[11px] font-light">{fmtDate(u.createdAt)}</span>
-                            </div>
-                            <h3 className="text-white text-base font-light">{u.title}</h3>
-                            <p className="text-white/50 text-sm font-light leading-relaxed mt-1.5 whitespace-pre-wrap">
-                              {u.description}
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => handleDeleteUpdate(u.id)}
-                            className="shrink-0 text-red-400/60 hover:text-red-400 text-[11px] tracking-[0.1em] uppercase transition-colors px-3 py-2 border border-red-500/15 rounded-xl hover:border-red-400/40"
-                          >
-                            Удалить
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Subscriptions Tab */}
-        {tab === "subscriptions" && (
-          <div className="fade-in">
-            {loading ? (
-              <div className="text-center py-16 text-white/25 text-xs tracking-[0.2em] uppercase">Загрузка...</div>
-            ) : subscriptions.length === 0 ? (
-              <div className="text-center py-16 border border-white/10 rounded-2xl">
-                <p className="text-white/25 text-xs tracking-[0.2em] uppercase">Покупок пока нет</p>
-                <p className="text-white/20 text-xs font-light mt-2">Когда участники начнут покупать подписку — они появятся здесь</p>
-              </div>
+        {tab === "subscriptions" && !loading && (
+          <section className="fade-in">
+            {subscriptions.length === 0 ? (
+              <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Подписок пока нет</p>
             ) : (
-              <div className="space-y-2.5">
-                {subscriptions.map((s) => {
-                  const plan = getPlan(s.plan);
-                  return (
-                    <div
-                      key={s.id}
-                      className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-violet-400/40 transition-colors"
-                    >
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center bg-gradient-to-br from-violet-600/30 to-fuchsia-600/30 text-white/80 text-sm font-light shrink-0">
-                          {(s.username || "?").charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-white text-sm font-light">{s.username || "Неизвестно"}</p>
-                            {s.status === "granted" && (
-                              <span className="text-[9px] tracking-[0.2em] uppercase px-2 py-0.5 rounded-full border bg-violet-500/15 text-violet-200 border-violet-400/30">
-                                Выдана админом
-                              </span>
-                            )}
-                            <span
-                              className={`text-[9px] tracking-[0.2em] uppercase px-2 py-0.5 rounded-full border ${
-                                s.isActive
-                                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
-                                  : "bg-white/5 text-white/40 border-white/15"
-                              }`}
-                            >
-                              {s.isActive ? "Активна" : "Истекла"}
-                            </span>
-                          </div>
-                          <p className="text-white/30 text-xs mt-0.5 font-light">
-                            {plan ? plan.name : s.plan} · куплена {fmtDate(s.createdAt)} · до {fmtDate(s.expiresAt)}
-                          </p>
-                        </div>
+              <div className="space-y-2">
+                {subscriptions.map((s) => (
+                  <div key={s.id} className="card-quiet flex items-center justify-between gap-4 p-4">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm">{s.username || "—"}</p>
+                        <span className={`label ${s.isActive ? "text-[#9db39a]" : "text-[#8f897d]"}`}>
+                          {s.isActive ? "активна" : "истекла"}
+                        </span>
+                        {s.status === "granted" && <span className="label text-[#c9b99a]">выдана владельцем</span>}
                       </div>
-                      <p className="text-white text-base font-extralight shrink-0">{formatPrice(s.price)}</p>
+                      <p className="mt-1 text-xs text-[#8f897d]">
+                        {getPlan(s.plan)?.name || s.plan} · {fmtDate(s.createdAt)} → {fmtDate(s.expiresAt)}
+                      </p>
                     </div>
-                  );
-                })}
+                    <p className="shrink-0 text-sm">{formatPrice(s.price)}</p>
+                  </div>
+                ))}
               </div>
             )}
-          </div>
+          </section>
         )}
-      </div>
 
-      <footer className="relative z-10 border-t border-white/10 mt-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 md:px-8 py-6">
-          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">anomea.vip · Администрация</span>
-          <span className="text-white/25 text-[10px] tracking-[0.25em] uppercase font-light">Доступ только для ShowYT</span>
-        </div>
-      </footer>
+        {/* Updates */}
+        {tab === "updates" && !loading && (
+          <section className="fade-in grid gap-8 md:grid-cols-5">
+            <div className="card p-6 md:col-span-2 md:h-fit">
+              <p className="label mb-3">Новая запись</p>
+              <h2 className="mb-6 text-lg font-light">Добавить в апдейт-лог</h2>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  placeholder="Заголовок"
+                  value={updTitle}
+                  maxLength={120}
+                  onChange={(e) => setUpdTitle(e.target.value)}
+                  className="field w-full px-4 py-3 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Версия"
+                    value={updVersion}
+                    maxLength={20}
+                    onChange={(e) => setUpdVersion(e.target.value)}
+                    className="field w-full px-4 py-3 text-sm"
+                  />
+                  <select
+                    value={updTag}
+                    onChange={(e) => setUpdTag(e.target.value)}
+                    className="field w-full px-4 py-3 text-sm"
+                  >
+                    {TAGS.map((t) => (
+                      <option key={t} value={t} className="bg-[#181816]">
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <textarea
+                  placeholder="Описание"
+                  value={updDescription}
+                  maxLength={2000}
+                  rows={5}
+                  onChange={(e) => setUpdDescription(e.target.value)}
+                  className="field w-full resize-y px-4 py-3 text-sm"
+                />
+                {updError && <p className="text-xs text-[#c48b80]">{updError}</p>}
+                <button
+                  onClick={handleAddUpdate}
+                  disabled={updSaving}
+                  className="btn btn-primary mt-2 w-full py-3 text-xs uppercase tracking-[0.2em]"
+                >
+                  {updSaving ? "Публикация..." : "Опубликовать"}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3 md:col-span-3">
+              {updates.length === 0 ? (
+                <p className="card-quiet p-10 text-center text-sm text-[#8f897d]">Записей пока нет</p>
+              ) : (
+                updates.map((u) => (
+                  <div key={u.id} className="card-quiet p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="label mb-2 text-[#c9b99a]/80">
+                          {u.tag}
+                          {u.version ? ` · ${u.version}` : ""} · {fmtDate(u.createdAt)}
+                        </p>
+                        <h3 className="text-sm">{u.title}</h3>
+                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[#8f897d]">
+                          {u.description}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteUpdate(u.id)}
+                        className="btn btn-ghost shrink-0 rounded-full px-3 py-1.5 text-[11px] hover:text-[#c48b80]"
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+      </main>
     </div>
   );
 }

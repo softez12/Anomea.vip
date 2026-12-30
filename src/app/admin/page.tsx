@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import AdminClient from "@/components/AdminClient";
 
@@ -7,7 +7,7 @@ export default async function AdminPage() {
   if (!session) {
     redirect("/");
   }
-  if (!session.isAdmin) {
+  if (!isOwner(session)) {
     redirect("/dashboard");
   }
 

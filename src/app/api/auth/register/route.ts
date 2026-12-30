@@ -17,6 +17,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
 
+    // The owner's username is reserved so nobody can take it before the admin exists.
+    const reserved = (process.env.ADMIN_USERNAME || "ShowYT").toLowerCase();
+    if (String(username).trim().toLowerCase() === reserved) {
+      return NextResponse.json({ error: "Это имя недоступно" }, { status: 400 });
+    }
+
     if (username.length < 3) {
       return NextResponse.json({ error: "Username must be at least 3 characters" }, { status: 400 });
     }

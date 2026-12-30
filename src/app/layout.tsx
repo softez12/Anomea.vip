@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "anomea.vip — Ближе к кругу",
+  title: "anomea.vip",
   description: "Закрытое сообщество. Доступ только по приглашению.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-black text-white antialiased">{children}</body>
+    <html lang="ru">
+      <body className="min-h-screen bg-[#111110] text-[#ece6db] antialiased">{children}</body>
     </html>
   );
 }

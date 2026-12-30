@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PLANS, formatPrice, type Plan } from "@/lib/plans";
+import { PLANS, formatPrice } from "@/lib/plans";
 
 interface Props {
   open: boolean;
@@ -10,14 +10,14 @@ interface Props {
 }
 
 export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props) {
-  const [selected, setSelected] = useState<string>("quarter");
+  const [selected, setSelected] = useState("quarter");
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
   if (!open) return null;
 
-  const plan: Plan = PLANS.find((p) => p.id === selected) || PLANS[1];
+  const plan = PLANS.find((p) => p.id === selected) || PLANS[1];
 
   const handleBuy = async () => {
     setBuying(true);
@@ -28,7 +28,7 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId: plan.id }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Не удалось оформить подписку");
         return;
@@ -36,7 +36,7 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
       setDone(true);
       onSuccess();
     } catch {
-      setError("Ошибка соединения. Попробуйте ещё раз.");
+      setError("Нет соединения. Попробуйте ещё раз.");
     } finally {
       setBuying(false);
     }
@@ -49,147 +49,79 @@ export default function BuySubscriptionModal({ open, onClose, onSuccess }: Props
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-    >
-      {/* Backdrop */}
-      <button
-        aria-label="Закрыть"
-        onClick={handleClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm fade-in"
-      />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <button aria-label="Закрыть" onClick={handleClose} className="fade-in absolute inset-0 bg-black/60" />
 
-      <div className="glass-strong pop-in relative w-full max-w-2xl rounded-3xl p-6 md:p-8 glow-violet max-h-[90vh] overflow-y-auto">
+      <div className="pop-in card relative w-full max-w-lg p-7 md:p-8">
         {done ? (
-          <div className="py-8 text-center fade-in">
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-400/40">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path className="check-draw" d="M20 6L9 17l-5-5" />
-              </svg>
-            </div>
-            <h3 className="text-white text-2xl font-extralight tracking-[0.2em] uppercase mb-2">
-              Подписка активна
-            </h3>
-            <p className="text-white/50 text-sm font-light mb-8">
-              Тариф «{plan.name}» оформлен. Доступ продлён — приятного пользования кругом!
-            </p>
-            <button
-              onClick={handleClose}
-              className="btn-primary rounded-xl px-8 py-3.5 text-xs font-medium tracking-[0.25em] uppercase"
-            >
-              Отлично
+          <div className="py-6 text-center fade-in">
+            <p className="label mb-4">Готово</p>
+            <h3 className="mb-3 text-2xl font-light tracking-[0.1em]">Подписка активна</h3>
+            <p className="mb-8 text-sm text-[#8f897d]">Тариф «{plan.name}» оформлен. Приятного пользования.</p>
+            <button onClick={handleClose} className="btn btn-primary px-8 py-3 uppercase tracking-[0.2em]">
+              Закрыть
             </button>
           </div>
         ) : (
           <>
-            <div className="flex items-start justify-between mb-1">
+            <div className="mb-6 flex items-start justify-between">
               <div>
-                <p className="text-violet-300/80 text-[10px] tracking-[0.35em] uppercase mb-2">
-                  Подписка anomea.vip
-                </p>
-                <h3 className="text-white text-2xl md:text-3xl font-extralight tracking-[0.15em] uppercase">
-                  Купить подписку
-                </h3>
+                <p className="label mb-2">Подписка</p>
+                <h3 className="text-2xl font-light tracking-[0.1em]">Выберите тариф</h3>
               </div>
               <button
                 onClick={handleClose}
                 aria-label="Закрыть"
-                className="btn-ghost rounded-full w-9 h-9 flex items-center justify-center shrink-0"
+                className="btn btn-ghost h-9 w-9 rounded-full p-0 text-base"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                ×
               </button>
             </div>
-            <p className="text-white/40 text-sm font-light mb-7">
-              Выберите тариф — доступ продлится сразу после оформления.
-            </p>
 
-            <div className="grid gap-3 sm:grid-cols-3 mb-6">
+            <div className="grid gap-3 sm:grid-cols-3">
               {PLANS.map((p) => {
                 const isSelected = p.id === selected;
                 return (
                   <button
                     key={p.id}
                     onClick={() => setSelected(p.id)}
-                    className={`relative rounded-2xl border p-5 text-left transition-all ${
+                    className={`rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-violet-400/70 bg-violet-500/10 glow-violet"
-                        : "border-white/10 bg-white/[0.03] hover:border-white/25"
+                        ? "border-[#c9b99a]/60 bg-[#c9b99a]/[0.07]"
+                        : "border-[#ece6db]/10 hover:border-[#ece6db]/25"
                     }`}
                   >
-                    {p.popular && (
-                      <span className="absolute -top-2.5 left-4 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-2.5 py-0.5 text-[9px] tracking-[0.15em] uppercase text-white">
-                        Популярный
-                      </span>
-                    )}
-                    <p className="text-white/50 text-[10px] tracking-[0.2em] uppercase mb-1">
-                      {p.name}
-                    </p>
-                    <p className="text-white text-2xl font-extralight mb-1">
-                      {formatPrice(p.price)}
-                    </p>
+                    <p className="text-xs text-[#8f897d]">{p.name}</p>
+                    <p className="mt-2 text-xl font-light">{formatPrice(p.price)}</p>
                     {p.oldPrice && (
-                      <p className="text-white/30 text-xs line-through mb-2">
-                        {formatPrice(p.oldPrice)}
-                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#8f897d] line-through">{formatPrice(p.oldPrice)}</p>
                     )}
-                    <ul className="space-y-1.5 mt-2">
-                      {p.features.map((f) => (
-                        <li key={f} className="flex gap-1.5 text-white/55 text-[11px] font-light leading-snug">
-                          <span className="text-violet-300 mt-0.5">✓</span>
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    <span
-                      className={`mt-4 flex h-5 w-5 items-center justify-center rounded-full border ${
-                        isSelected ? "border-violet-300 bg-violet-500" : "border-white/25"
-                      }`}
-                    >
-                      {isSelected && (
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                          <path d="M20 6L9 17l-5-5" />
-                        </svg>
-                      )}
-                    </span>
+                    {p.popular && <p className="label mt-3 text-[#c9b99a]">Выгодно</p>}
                   </button>
                 );
               })}
             </div>
 
-            {error && <p className="text-red-400 text-xs text-center mb-4">{error}</p>}
+            <ul className="mt-6 space-y-2 text-sm text-[#8f897d]">
+              {plan.features.map((f) => (
+                <li key={f} className="flex gap-2">
+                  <span className="text-[#c9b99a]">—</span>
+                  {f}
+                </li>
+              ))}
+            </ul>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={handleBuy}
-                disabled={buying}
-                className="btn-gradient flex-1 rounded-xl py-4 text-xs font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2"
-              >
-                {buying ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Оформление...
-                  </>
-                ) : (
-                  <>Оплатить {formatPrice(plan.price)}</>
-                )}
-              </button>
-              <button
-                onClick={handleClose}
-                className="btn-ghost rounded-xl px-8 py-4 text-xs font-light tracking-[0.2em] uppercase"
-              >
-                Отмена
-              </button>
-            </div>
-            <p className="text-white/25 text-[10px] text-center mt-4 tracking-[0.1em]">
-              Демо-оплата: подписка активируется мгновенно, без списания средств
+            {error && <p className="mt-4 text-center text-xs text-[#c48b80]">{error}</p>}
+
+            <button
+              onClick={handleBuy}
+              disabled={buying}
+              className="btn btn-primary mt-7 w-full py-3.5 uppercase tracking-[0.2em]"
+            >
+              {buying ? "Оформление..." : `Оплатить ${formatPrice(plan.price)}`}
+            </button>
+            <p className="mt-4 text-center text-[11px] text-[#8f897d]/70">
+              Демо-режим: оплата не списывается, подписка активируется сразу
             </p>
           </>
         )}
