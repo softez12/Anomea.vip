@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
-import { supportTickets, users } from "@/db/schema";
+import { supportReplies, supportTickets, users } from "@/db/schema";
 import { getUserRoles } from "@/lib/roles";
 import { canManageTickets } from "@/lib/support";
 
@@ -36,7 +36,25 @@ export async function GET() {
     .from(supportTickets)
     .leftJoin(users, eq(supportTickets.authorId, users.id))
     .orderBy(desc(supportTickets.createdAt));
-  return NextResponse.json({ tickets: rows });
+  const replyRows = await gate.db
+    .select({
+      id: supportReplies.id,
+      ticketId: supportReplies.ticketId,
+      body: supportReplies.body,
+      createdAt: supportReplies.createdAt,
+      authorUsername: users.username,
+    })
+    .from(supportReplies)
+    .leftJoin(users, eq(supportReplies.authorId, users.id))
+    .orderBy(supportReplies.createdAt);
+  const byTicket = new Map<string, typeof replyRows>();
+  for (const r of replyRows) {
+    const list = byTicket.get(r.ticketId) || [];
+    list.push(r);
+    byTicket.set(r.ticketId, list);
+  }
+  const tickets = rows.map((t: (typeof rows)[number]) => ({ ...t, replies: byTicket.get(t.id) || [] }));
+  return NextResponse.json({ tickets });
 }
 
 /** POST — any member opens a ticket. The author does not see it back in the list. */
@@ -81,6 +99,7 @@ export async function DELETE(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const id = String(body.id || "");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+  await gate.db.delete(supportReplies).where(eq(supportReplies.ticketId, id));
   await gate.db.delete(supportTickets).where(eq(supportTickets.id, id));
   return NextResponse.json({ success: true });
 }
