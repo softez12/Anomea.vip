@@ -20,6 +20,11 @@
     box-sizing: border-box;
   }
 
+  :root {
+    --acc1: #a086ff;
+    --acc2: #c1aaff;
+  }
+
   html {
     scroll-behavior: smooth;
     background: #0c0b10;
@@ -128,16 +133,16 @@
   }
 
   .btn-primary {
-    background: linear-gradient(105deg, #a086ff, #c1aaff);
+    background: linear-gradient(105deg, var(--acc1), var(--acc2));
     color: #14101f;
     font-weight: 750;
     letter-spacing: 0.12em;
     border: 1px solid rgba(217, 204, 255, 0.3);
-    box-shadow: 0 12px 28px -15px #a086ff;
+    box-shadow: 0 12px 28px -15px var(--acc1);
   }
   .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(105deg, #b29bff, #d5c5ff);
-    box-shadow: 0 14px 34px -12px #a086ff;
+    background: linear-gradient(105deg, var(--acc2), var(--acc1));
+    box-shadow: 0 14px 34px -12px var(--acc1);
     transform: translateY(-2px);
   }
   .btn-primary:active:not(:disabled) {
@@ -202,16 +207,16 @@
     color: #f5f2fb;
   }
   .tab[data-active="true"] {
-    background: linear-gradient(105deg, #a086ff, #c1aaff);
+    background: linear-gradient(105deg, var(--acc1), var(--acc2));
     color: #14101f;
-    box-shadow: 0 8px 20px -12px #a086ff;
+    box-shadow: 0 8px 20px -12px var(--acc1);
   }
 
   /* Cabinet section tabs: an even grid so every label (incl. "Поддержка")
-     always fits — 6 across on desktop, 3×2 on phones. No horizontal scroll. */
+     always fits — 7 across on desktop, 3 per row on phones. No h-scroll. */
   .tabs.tabs-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     width: 100%;
     border-radius: 20px;
   }
@@ -279,6 +284,11 @@
     object-fit: contain;
     flex-shrink: 0;
     filter: drop-shadow(0 4px 10px rgba(124, 92, 255, 0.35));
+  }
+
+  /* Hexagon achievement badges (flat top/bottom, pointed sides) */
+  .badge-hex {
+    clip-path: polygon(25% 2%, 75% 2%, 99% 50%, 75% 98%, 25% 98%, 1% 50%);
   }
 }
 
@@ -481,4 +491,20 @@
   input, textarea, select {
     font-size: 16px;
   }
+}
+
+/* Chat message list: slim scrollbar */
+.chat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 242, 251, 0.14) transparent;
+}
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 242, 251, 0.14);
+  border-radius: 6px;
+}
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }

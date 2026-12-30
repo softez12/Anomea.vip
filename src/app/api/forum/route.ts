@@ -5,6 +5,7 @@ import { getSession, isOwner } from "@/lib/auth";
 import { eq, desc } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import { FORUM_KINDS, canPost, getUserRoles, type ForumKind } from "@/lib/roles";
+import { evaluateAchievements } from "@/lib/achievements";
 
 function isForumKind(v: string): v is ForumKind {
   return (FORUM_KINDS as readonly string[]).includes(v);
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
     .values({ id: uuidv4(), kind, title, description, link, authorId: session.userId })
     .returning();
 
+  await evaluateAchievements(db, session);
   return NextResponse.json({ post: created }, { status: 201 });
 }
 

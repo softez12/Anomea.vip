@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "anomea.vip",
+  title: "Anomea.vip",
   description: "Закрытое сообщество. Доступ только по приглашению.",
 };
 

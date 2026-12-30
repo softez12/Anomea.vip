@@ -1,0 +1,448 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import Avatar from "./Avatar";
+import BadgeIcon, { type BadgeLike } from "./BadgeIcon";
+import {
+  PROFILE_STYLES,
+  THEME_PRESETS,
+  styleGradient,
+  applyAppearance,
+  type Weather,
+} from "@/lib/appearance";
+import type { ProfileData } from "@/lib/profile";
+
+interface Props {
+  username: string;
+  /** Fired after save so the shell can apply theme/weather/pet immediately. */
+  onPrefsChange?: (p: { theme: string; weather: Weather; petEnabled: boolean }) => void;
+}
+
+const COLOR_PRESETS = ["#f5f2fb", "#b8a2ff", "#7dd3fc", "#22d3ee", "#34d399", "#a9d8c0", "#fbbf24", "#fb923c", "#f87171", "#fda4af"];
+
+/** Downscale an uploaded image on the client and return a compact jpeg data URL. */
+async function fileToDataUrl(file: File, maxDim: number, quality = 0.8): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = url;
+    });
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas unavailable");
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/jpeg", quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onToggle}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[#a086ff]" : "bg-white/10"}`}
+    >
+      <span
+        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${on ? "left-[22px]" : "left-0.5"}`}
+      />
+    </button>
+  );
+}
+
+function ColorPicker({
+  label,
+  value,
+  allowReset,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  allowReset?: boolean;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <p className="label mb-2.5 block">{label}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {COLOR_PRESETS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Цвет ${c}`}
+            onClick={() => onChange(c)}
+            className={`h-8 w-8 rounded-full border-2 transition-transform duration-200 hover:scale-110 ${value === c ? "border-white" : "border-white/15"}`}
+            style={{ background: c }}
+          />
+        ))}
+        <label className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full border border-white/20" title="Свой цвет">
+          <span className="flex h-full w-full items-center justify-center bg-[conic-gradient(#f87171,#fbbf24,#34d399,#38bdf8,#a78bfa,#f87171)] text-[13px] font-bold text-white">+</span>
+          <input
+            type="color"
+            value={value || "#b8a2ff"}
+            onChange={(e) => onChange(e.target.value)}
+            className="absolute inset-0 cursor-pointer opacity-0"
+            aria-label="Свой цвет"
+          />
+        </label>
+        {allowReset && value && (
+          <button type="button" onClick={() => onChange("")} className="text-xs text-[#958ea5] underline-offset-2 hover:text-white hover:underline">
+            Сброс
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProfileEditor({ username, onPrefsChange }: Props) {
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [badges, setBadges] = useState<BadgeLike[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("");
+  const [busyImage, setBusyImage] = useState<"avatar" | "banner" | null>(null);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const res = await fetch("/api/profile/me");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Не удалось загрузить профиль");
+        return;
+      }
+      setProfile(json.profile);
+      setBadges(json.badges || []);
+    } catch {
+      setError("Нет соединения");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  const patchLocal = (patch: Partial<ProfileData>) => setProfile((p) => (p ? { ...p, ...patch } : p));
+
+  const save = async (patch: Partial<ProfileData>, silent = false) => {
+    if (!silent) {
+      setSaving(true);
+      setStatus("");
+    }
+    try {
+      const res = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Не удалось сохранить");
+        return false;
+      }
+      setProfile(json.profile);
+      setBadges(json.badges || []);
+      onPrefsChange?.({
+        theme: json.profile.theme,
+        weather: json.profile.weather,
+        petEnabled: json.profile.petEnabled,
+      });
+      if (!silent) setStatus("Сохранено");
+      return true;
+    } catch {
+      setError("Нет соединения. Попробуйте ещё раз.");
+      return false;
+    } finally {
+      if (!silent) setSaving(false);
+    }
+  };
+
+  const onImage = async (kind: "avatar" | "banner", file: File | undefined) => {
+    if (!file) return;
+    setBusyImage(kind);
+    setError("");
+    try {
+      const dataUrl = await fileToDataUrl(file, kind === "avatar" ? 192 : 1200, kind === "avatar" ? 0.78 : 0.82);
+      await save(kind === "avatar" ? { avatarUrl: dataUrl } : { bannerUrl: dataUrl }, true);
+    } catch {
+      setError("Не удалось прочитать картинку. Попробуйте другую.");
+    } finally {
+      setBusyImage(null);
+    }
+  };
+
+  if (loading) return <p className="py-14 text-center text-xs text-[#958ea5]">Загрузка профиля…</p>;
+  if (error && !profile) {
+    return (
+      <div className="card-quiet p-8 text-center">
+        <p className="text-sm text-[#e9a4af]">{error}</p>
+        <button onClick={load} className="btn btn-ghost mt-4 rounded-full px-5 py-2.5 text-xs">Попробовать ещё раз</button>
+      </div>
+    );
+  }
+  if (!profile) return null;
+
+  const chooseTheme = (id: string) => {
+    patchLocal({ theme: id });
+    applyAppearance(id); // instant preview across the whole cabinet
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* ─── Live preview ─── */}
+      <div className="card overflow-hidden">
+        <div
+          className="relative aspect-[21/8] min-h-[140px] w-full"
+          style={profile.bannerUrl ? undefined : { background: styleGradient(profile.style) }}
+        >
+          {profile.bannerUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/70 via-transparent to-transparent" />
+          <div className="absolute right-4 top-4">
+            <Link href={`/profile/${encodeURIComponent(username)}`} className="btn btn-ghost rounded-full bg-[#0c0b10]/50 px-4 py-2 text-[11px] backdrop-blur-sm">
+              Как видят другие ↗
+            </Link>
+          </div>
+        </div>
+        <div className="relative px-6 pb-6 md:px-8">
+          <div className="-mt-12 mb-4 md:-mt-14">
+            <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-24 w-24 border-4 border-[#14121c] text-3xl md:h-28 md:w-28" />
+          </div>
+          <h2 className="text-2xl font-semibold tracking-[-0.03em]" style={{ color: profile.nickColor || "#f5f2fb" }}>
+            {username}
+          </h2>
+          {profile.bio ? (
+            <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm leading-relaxed" style={{ color: profile.bioColor }}>
+              {profile.bio}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-[#837b96]">Добавьте описание профиля ниже — и получите значок «Красивый».</p>
+          )}
+          {profile.socialLink && <p className="mt-2 text-xs text-[#958ea5]">🔗 {profile.socialLink}</p>}
+          {badges.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              {badges.map((b) => (
+                <BadgeIcon key={b.id} badge={b} size="md" />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {error && <p className="card-quiet border-[#e9a4af]/25 p-4 text-center text-sm text-[#e9a4af]">{error}</p>}
+
+      {/* ─── Media ─── */}
+      <section className="card p-6 md:p-7">
+        <p className="label mb-1">Картинки</p>
+        <h3 className="mb-6 text-lg font-semibold">Аватар и баннер</h3>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <div className="mb-3 flex items-center gap-4">
+              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-16 w-16 text-xl" />
+              <div className="text-xs leading-relaxed text-[#958ea5]">
+                <p className="font-medium text-[#d1c9e0]">Аватарка</p>
+                <p>Квадратная картинка, сожмётся автоматически</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
+                {busyImage === "avatar" ? "Загрузка…" : "Загрузить"}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("avatar", e.target.files?.[0])} />
+              </label>
+              {profile.avatarUrl && (
+                <button type="button" onClick={() => save({ avatarUrl: null }, true)} className="btn btn-ghost rounded-full px-4 py-2 text-xs">Убрать</button>
+              )}
+            </div>
+          </div>
+          <div>
+            <div className="mb-3">
+              <div
+                className="relative aspect-[21/8] w-full overflow-hidden rounded-xl border border-white/10"
+                style={profile.bannerUrl ? undefined : { background: styleGradient(profile.style) }}
+              >
+                {profile.bannerUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
+                {busyImage === "banner" ? "Загрузка…" : "Загрузить баннер"}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("banner", e.target.files?.[0])} />
+              </label>
+              {profile.bannerUrl && (
+                <button type="button" onClick={() => save({ bannerUrl: null }, true)} className="btn btn-ghost rounded-full px-4 py-2 text-xs">Убрать</button>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] text-[#837b96]">Без баннера шапка берёт градиент стиля профиля</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Style & text ─── */}
+      <section className="card p-6 md:p-7">
+        <p className="label mb-1">Стиль</p>
+        <h3 className="mb-6 text-lg font-semibold">Шапка, цвета и текст</h3>
+
+        <p className="label mb-2.5 block">Стиль профиля</p>
+        <div className="mb-7 flex flex-wrap gap-2">
+          {PROFILE_STYLES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => patchLocal({ style: s.id })}
+              className={`flex items-center gap-2.5 rounded-full border px-4 py-2 text-xs transition-all ${
+                profile.style === s.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+              }`}
+            >
+              <span className="h-4 w-7 rounded-full" style={{ background: s.gradient }} />
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <label className="label mb-2 block" htmlFor="profile-bio">Описание</label>
+            <textarea
+              id="profile-bio"
+              value={profile.bio}
+              maxLength={280}
+              rows={4}
+              onChange={(e) => patchLocal({ bio: e.target.value })}
+              placeholder="Пару слов о себе…"
+              className="field w-full resize-y px-4 py-3 text-sm leading-relaxed"
+              style={{ color: profile.bioColor }}
+            />
+            <p className="mt-1 text-right text-[10px] text-[#6f6884]">{profile.bio.length} / 280</p>
+          </div>
+          <div>
+            <label className="label mb-2 block" htmlFor="profile-social">Ссылка / ник в соцсетях</label>
+            <input
+              id="profile-social"
+              type="text"
+              value={profile.socialLink}
+              maxLength={120}
+              onChange={(e) => patchLocal({ socialLink: e.target.value })}
+              placeholder="@telegram или https://…"
+              className="field h-12 w-full px-4 text-sm"
+            />
+            <p className="mt-2 text-[11px] leading-relaxed text-[#837b96]">
+              Вместе с аватарой, баннером и описанием даёт значок «Голд» 👑
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <ColorPicker label="Цвет ника" value={profile.nickColor} allowReset onChange={(v) => patchLocal({ nickColor: v })} />
+          <ColorPicker label="Цвет описания" value={profile.bioColor} onChange={(v) => patchLocal({ bioColor: v })} />
+        </div>
+      </section>
+
+      {/* ─── Site appearance ─── */}
+      <section className="card p-6 md:p-7">
+        <p className="label mb-1">Настройки сайта</p>
+        <h3 className="mb-6 text-lg font-semibold">Цвет, погода и пет</h3>
+
+        <p className="label mb-2.5 block">Цвет сайта</p>
+        <div className="mb-7 flex flex-wrap gap-2">
+          {THEME_PRESETS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => chooseTheme(t.id)}
+              className={`flex items-center gap-2.5 rounded-full border px-4 py-2 text-xs transition-all ${
+                profile.theme === t.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+              }`}
+            >
+              <span className="h-4 w-4 rounded-full" style={{ background: `linear-gradient(120deg, ${t.acc1}, ${t.acc2})` }} />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="label mb-2.5 block">Погода</p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "none", label: "Нет погоды" },
+                  { id: "snow", label: "❄️ Снег" },
+                  { id: "rain", label: "🌧️ Дождь" },
+                ] as { id: Weather; label: string }[]
+              ).map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => patchLocal({ weather: w.id })}
+                  className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                    profile.weather === w.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/features/pet.jpg" alt="" width={40} height={40} className="h-10 w-10 rounded-full border border-white/15 object-cover" />
+              <div>
+                <p className="text-sm font-medium text-[#f5f2fb]">Пет за курсором</p>
+                <p className="text-[11px] text-[#837b96]">Лягушка будет ходить следом за мышкой</p>
+              </div>
+            </div>
+            <Switch label="Пет за курсором" on={profile.petEnabled} onToggle={() => patchLocal({ petEnabled: !profile.petEnabled })} />
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Save bar ─── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[#a9d8c0]">{status}</p>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() =>
+            save({
+              bio: profile.bio,
+              bioColor: profile.bioColor,
+              nickColor: profile.nickColor,
+              socialLink: profile.socialLink,
+              style: profile.style,
+              theme: profile.theme,
+              weather: profile.weather,
+              petEnabled: profile.petEnabled,
+            })
+          }
+          className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"
+        >
+          {saving ? "Сохранение…" : "Сохранить профиль"}
+        </button>
+      </div>
+    </div>
+  );
+}

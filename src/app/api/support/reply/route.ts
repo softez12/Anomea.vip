@@ -5,6 +5,7 @@ import { getDb, ensureSchema } from "@/db";
 import { supportReplies, supportTickets } from "@/db/schema";
 import { getUserRoles } from "@/lib/roles";
 import { canManageTickets } from "@/lib/support";
+import { evaluateAchievements } from "@/lib/achievements";
 
 /** POST — reply to a ticket. Owner and beta testers only. Body: { ticketId, body } */
 export async function POST(req: NextRequest) {
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
     if (!ticket) return NextResponse.json({ error: "Тикет не найден" }, { status: 404 });
 
     await db.insert(supportReplies).values({ ticketId, body: text, authorId: session.userId });
+    await evaluateAchievements(db, session);
     // A fresh answer means the conversation continues — reopen the ticket.
     await db.update(supportTickets).set({ status: "open" }).where(eq(supportTickets.id, ticketId));
     return NextResponse.json({ success: true }, { status: 201 });

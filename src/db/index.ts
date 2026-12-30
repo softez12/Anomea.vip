@@ -204,6 +204,50 @@ const SCHEMA_DDL = `
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS profiles (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    bio TEXT NOT NULL DEFAULT '',
+    bio_color TEXT NOT NULL DEFAULT '#d1c9e0',
+    nick_color TEXT NOT NULL DEFAULT '',
+    social_link TEXT NOT NULL DEFAULT '',
+    avatar_url TEXT,
+    banner_url TEXT,
+    style TEXT NOT NULL DEFAULT 'default',
+    theme TEXT NOT NULL DEFAULT 'violet',
+    weather TEXT NOT NULL DEFAULT 'none',
+    pet_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    online_seconds INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    author_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS profile_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wall_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    author_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS badges (
+    id TEXT PRIMARY KEY,
+    emoji TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '#a086ff',
+    custom BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS user_badges (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    badge_id TEXT NOT NULL REFERENCES badges(id) ON DELETE CASCADE,
+    granted_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    granted_by UUID REFERENCES users(id),
+    PRIMARY KEY (user_id, badge_id)
+  );
 `;
 
 let schemaReady: Promise<void> | null = null;
@@ -225,6 +269,7 @@ export function ensureSchema(): Promise<void> {
         await pg.exec(SCHEMA_DDL);
       }
       await seedDefaultUpdates();
+      await seedBadgeCatalogSafe();
     })().catch((err) => {
       schemaReady = null;
       throw err;
@@ -250,7 +295,7 @@ async function seedDefaultUpdates(): Promise<void> {
     const now = new Date();
     const seeds = [
       {
-        title: "Добро пожаловать в новый anomea.vip",
+        title: "Добро пожаловать в новый Anomea.vip",
         description:
           "Мы полностью обновили личный кабинет: теперь здесь есть подписка, лента обновлений круга и удобная загрузка материалов. Следите за новостями — всё важное будет появляться в этом ленте.",
         version: "v2.0",
@@ -278,6 +323,16 @@ async function seedDefaultUpdates(): Promise<void> {
   } catch (err) {
     // Seeding must never break requests — schema creation is the priority.
     console.error("seedDefaultUpdates failed:", err);
+  }
+}
+
+/** Seeds the quest badge catalogue (idempotent). Never breaks schema setup. */
+async function seedBadgeCatalogSafe(): Promise<void> {
+  try {
+    const { seedBadgeCatalog } = await import("@/lib/achievements");
+    await seedBadgeCatalog(await getDb());
+  } catch (err) {
+    console.error("seedBadgeCatalog failed:", err);
   }
 }
 

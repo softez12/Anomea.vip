@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice, PLANS, getPlan } from "@/lib/plans";
 import AnomeaMark from "./AnomeaMark";
+import BadgeIcon, { type BadgeLike } from "./BadgeIcon";
 
 interface InviteCode {
   id: string;
@@ -51,16 +52,21 @@ interface SubscriptionRow {
   isActive: boolean;
 }
 
-type Tab = "invites" | "users" | "updates" | "subscriptions";
+type Tab = "invites" | "users" | "badges" | "updates" | "subscriptions";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "invites", label: "Приглашения" },
   { id: "users", label: "Участники" },
+  { id: "badges", label: "Значки" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "subscriptions", label: "Подписки" },
 ];
 
 const TAGS = ["Новое", "Улучшение", "Исправление", "Важное"];
+
+const BADGE_COLORS = ["#a086ff", "#f59e0b", "#eab308", "#fb7185", "#ec4899", "#ef4444", "#fb923c", "#22c55e", "#14b8a6", "#38bdf8", "#6366f1", "#c084fc"];
+
+interface BadgeUserRow { id: string; username: string; badgeIds: string[] }
 
 const fmtDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
@@ -76,6 +82,15 @@ export default function AdminClient({ username }: { username: string }) {
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [badgeDefs, setBadgeDefs] = useState<BadgeLike[]>([]);
+  const [badgeUsers, setBadgeUsers] = useState<BadgeUserRow[]>([]);
+  const [badgeTargetUser, setBadgeTargetUser] = useState("");
+  const [newBadgeEmoji, setNewBadgeEmoji] = useState("⭐");
+  const [newBadgeTitle, setNewBadgeTitle] = useState("");
+  const [newBadgeDesc, setNewBadgeDesc] = useState("");
+  const [newBadgeColor, setNewBadgeColor] = useState("#a086ff");
+  const [badgeMsg, setBadgeMsg] = useState("");
+  const [badgeBusy, setBadgeBusy] = useState(false);
 
   const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
   const [grantingUser, setGrantingUser] = useState<string | null>(null);
@@ -137,13 +152,88 @@ export default function AdminClient({ username }: { username: string }) {
     }
   }, []);
 
+  const fetchBadges = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/badges");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setBadgeDefs(data.badges || []);
+        setBadgeUsers(data.users || []);
+        setBadgeTargetUser((prev) => prev || (data.users?.[0]?.id ?? ""));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tab === "invites") fetchInvites();
     else if (tab === "users") fetchUsers();
+    else if (tab === "badges") fetchBadges();
     else if (tab === "updates") fetchUpdates();
     else fetchSubscriptions();
-  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions]);
+  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions, fetchBadges]);
+
+  const createBadge = async () => {
+    setBadgeMsg("");
+    setBadgeBusy(true);
+    try {
+      const res = await fetch("/api/admin/badges", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create", emoji: newBadgeEmoji, title: newBadgeTitle, description: newBadgeDesc, color: newBadgeColor }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBadgeMsg(data.error || "Не удалось создать значок");
+        return;
+      }
+      setNewBadgeTitle("");
+      setNewBadgeDesc("");
+      setBadgeMsg(`Значок «${data.badge?.title}» создан`);
+      await fetchBadges();
+    } catch {
+      setBadgeMsg("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setBadgeBusy(false);
+    }
+  };
+
+  const toggleBadge = async (badgeId: string, owned: boolean) => {
+    if (!badgeTargetUser) return;
+    setBadgeMsg("");
+    // Optimistic toggle, then reconcile with the server list.
+    setBadgeUsers((prev) =>
+      prev.map((u) =>
+        u.id === badgeTargetUser
+          ? { ...u, badgeIds: owned ? u.badgeIds.filter((b) => b !== badgeId) : [...u.badgeIds, badgeId] }
+          : u
+      )
+    );
+    try {
+      const res = owned
+        ? await fetch("/api/admin/badges", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: badgeTargetUser, badgeId }),
+          })
+        : await fetch("/api/admin/badges", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "grant", userId: badgeTargetUser, badgeId }),
+          });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setBadgeMsg(data.error || "Не удалось изменить значок");
+        await fetchBadges();
+      }
+    } catch {
+      setBadgeMsg("Нет соединения. Попробуйте ещё раз.");
+      await fetchBadges();
+    }
+  };
 
   const activeByUser = new Map<string, SubscriptionRow>();
   for (const s of subscriptions) {
@@ -532,6 +622,99 @@ export default function AdminClient({ username }: { username: string }) {
         )}
 
         {/* Updates */}
+        {/* Badges */}
+        {tab === "badges" && !loading && (
+          <section className="fade-in space-y-6">
+            {badgeMsg && <p className="card-quiet p-4 text-center text-sm text-[#d1c9e0]">{badgeMsg}</p>}
+
+            <div className="card p-6 md:p-7">
+              <p className="label mb-1">Свои значки</p>
+              <h3 className="mb-5 text-lg font-semibold">Создать значок со смайлом</h3>
+              <div className="grid items-end gap-3 md:grid-cols-[90px_1fr_1.4fr_auto]">
+                <div>
+                  <label className="label mb-2 block" htmlFor="badge-emoji">Смайл</label>
+                  <input id="badge-emoji" value={newBadgeEmoji} maxLength={8} onChange={(e) => setNewBadgeEmoji(e.target.value)} className="field h-12 w-full px-3 text-center text-xl" />
+                </div>
+                <div>
+                  <label className="label mb-2 block" htmlFor="badge-title">Название</label>
+                  <input id="badge-title" value={newBadgeTitle} maxLength={40} onChange={(e) => setNewBadgeTitle(e.target.value)} placeholder="Например: Легенда" className="field h-12 w-full px-4 text-sm" />
+                </div>
+                <div>
+                  <label className="label mb-2 block" htmlFor="badge-desc">Описание</label>
+                  <input id="badge-desc" value={newBadgeDesc} maxLength={160} onChange={(e) => setNewBadgeDesc(e.target.value)} placeholder="За что выдаётся…" className="field h-12 w-full px-4 text-sm" />
+                </div>
+                <button onClick={createBadge} disabled={badgeBusy} className="btn btn-primary h-12 rounded-full px-6 text-xs tracking-[0.1em]">
+                  {badgeBusy ? "…" : "Создать"}
+                </button>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-[#958ea5]">Цвет:</span>
+                {BADGE_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Цвет ${c}`}
+                    onClick={() => setNewBadgeColor(c)}
+                    className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${newBadgeColor === c ? "border-white" : "border-white/15"}`}
+                    style={{ background: c }}
+                  />
+                ))}
+                <span className="ml-3 inline-flex items-center gap-2 text-xs text-[#958ea5]">
+                  Превью:
+                  <BadgeIcon badge={{ id: "preview", emoji: newBadgeEmoji || "⭐", title: newBadgeTitle || "Значок", description: newBadgeDesc, color: newBadgeColor }} size="md" />
+                </span>
+              </div>
+            </div>
+
+            <div className="card p-6 md:p-7">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="label mb-1">Выдача</p>
+                  <h3 className="text-lg font-semibold">Вручить или отнять значок</h3>
+                </div>
+                <select
+                  value={badgeTargetUser}
+                  onChange={(e) => setBadgeTargetUser(e.target.value)}
+                  className="field h-11 px-4 text-sm"
+                  aria-label="Участник"
+                >
+                  {badgeUsers.map((u) => (
+                    <option key={u.id} value={u.id}>{u.username}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="mb-5 text-xs leading-relaxed text-[#837b96]">
+                Клик по значку переключает его для выбранного участника. Задания из вкладки «Задания и ачивки» вручаются автоматически,
+                свои значки — вручную здесь.
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {badgeDefs.map((b) => {
+                  const owned = badgeUsers.find((u) => u.id === badgeTargetUser)?.badgeIds.includes(b.id) ?? false;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => toggleBadge(b.id, owned)}
+                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 ${
+                        owned ? "bg-white/[0.05]" : "bg-white/[0.015] opacity-75 hover:opacity-100"
+                      }`}
+                      style={{ borderColor: owned ? `color-mix(in srgb, ${b.color} 50%, transparent)` : "rgba(255,255,255,0.08)" }}
+                    >
+                      <BadgeIcon badge={b} earned={owned} size="md" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13px] font-semibold text-[#f5f2fb]">{b.title}</span>
+                        <span className="block text-[10px]" style={{ color: owned ? b.color : "#837b96" }}>
+                          {owned ? "у участника есть" : "нет — клик выдаст"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
         {tab === "updates" && !loading && (
           <section className="fade-in grid gap-8 md:grid-cols-5">
             <div className="card p-6 md:col-span-2 md:h-fit">

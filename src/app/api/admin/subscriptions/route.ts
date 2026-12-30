@@ -4,6 +4,7 @@ import { subscriptions, users } from "@/db/schema";
 import { getSession, isOwner } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
 import { addSubscriptionPeriod, revokeActiveSubscriptions } from "@/lib/subscription";
+import { evaluateAchievements } from "@/lib/achievements";
 import { eq, desc } from "drizzle-orm";
 
 async function requireAdmin() {
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
 
   await ensureSchema();
   const db = await getDb();
-  const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId));
+  const [target] = await db.select({ id: users.id, username: users.username, isAdmin: users.isAdmin }).from(users).where(eq(users.id, userId));
   if (!target) {
     return NextResponse.json({ error: "Участник не найден" }, { status: 404 });
   }
@@ -71,6 +72,8 @@ export async function POST(req: NextRequest) {
     price: 0,
     status: "granted",
   });
+  // Recipient earns the "Премиум" badge.
+  await evaluateAchievements(db, { userId: target.id, username: target.username, isAdmin: target.isAdmin });
   return NextResponse.json({ success: true, subscription: created }, { status: 201 });
 }
 

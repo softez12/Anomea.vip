@@ -1,0 +1,76 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getSession } from "@/lib/auth";
+import { getDb, ensureSchema } from "@/db";
+import { users } from "@/db/schema";
+import {
+  getProfile,
+  upsertProfile,
+  isHexColor,
+  isImageDataUrl,
+  cleanText,
+  type ProfileData,
+} from "@/lib/profile";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS } from "@/lib/appearance";
+import { evaluateAchievements, getUserBadges } from "@/lib/achievements";
+
+/** GET — my extended profile + site preferences + earned badges. */
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    await ensureSchema();
+    const db = await getDb();
+    const [profile, badgesOwned] = await Promise.all([
+      getProfile(db, session.userId),
+      getUserBadges(db, session.userId),
+    ]);
+    return NextResponse.json({ profile, badges: badgesOwned, username: session.username });
+  } catch (err) {
+    console.error("profile me failed:", err);
+    return NextResponse.json({ error: "Не удалось загрузить профиль" }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH — update my profile / appearance.
+ * Body (all optional): bio, bioColor, nickColor ("" resets), socialLink,
+ * avatarUrl, bannerUrl (data URL or null to clear), style, theme, weather,
+ * petEnabled. Unknown/invalid values are ignored field-by-field.
+ */
+export async function PATCH(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+
+  const patch: Partial<ProfileData> = {};
+  if (typeof body.bio === "string") patch.bio = cleanText(body.bio, 280);
+  if (isHexColor(body.bioColor)) patch.bioColor = body.bioColor;
+  if (body.nickColor === "" || isHexColor(body.nickColor)) patch.nickColor = body.nickColor;
+  if (typeof body.socialLink === "string") patch.socialLink = cleanText(body.socialLink.trim(), 120);
+  if (body.avatarUrl === null || isImageDataUrl(body.avatarUrl)) patch.avatarUrl = body.avatarUrl;
+  if (body.bannerUrl === null || isImageDataUrl(body.bannerUrl)) patch.bannerUrl = body.bannerUrl;
+  if (typeof body.style === "string" && PROFILE_STYLE_IDS.includes(body.style)) patch.style = body.style;
+  if (typeof body.theme === "string" && THEME_IDS.includes(body.theme)) patch.theme = body.theme;
+  if (typeof body.weather === "string" && (WEATHERS as readonly string[]).includes(body.weather)) {
+    patch.weather = body.weather;
+  }
+  if (typeof body.petEnabled === "boolean") patch.petEnabled = body.petEnabled;
+
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });
+  }
+
+  try {
+    await ensureSchema();
+    const db = await getDb();
+    const profile = await upsertProfile(db, session.userId, patch);
+    await evaluateAchievements(db, session);
+    const badgesOwned = await getUserBadges(db, session.userId);
+    const [user] = await db.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, session.userId));
+    return NextResponse.json({ profile, badges: badgesOwned, createdAt: user?.createdAt ?? null });
+  } catch (err) {
+    console.error("profile update failed:", err);
+    return NextResponse.json({ error: "Не удалось сохранить профиль" }, { status: 500 });
+  }
+}

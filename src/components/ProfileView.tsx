@@ -1,0 +1,253 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Avatar from "./Avatar";
+import BadgeIcon from "./BadgeIcon";
+import { styleGradient } from "@/lib/appearance";
+import type { ProfileData, WallMessage } from "@/lib/profile";
+import type { OwnedBadge } from "@/lib/achievements";
+
+export interface PublicProfileData {
+  user: { id: string; username: string; createdAt: string; isOwner: boolean };
+  roles: string[];
+  profile: ProfileData;
+  badges: OwnedBadge[];
+  isMe: boolean;
+  wall: WallMessage[];
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  owner: "Овнер",
+  member: "Участник",
+  media: "Медиа",
+  beta: "Бета тестер",
+};
+
+const fmtDate = (s: string) =>
+  new Date(s).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+const fmtTime = (s: string) =>
+  new Date(s).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export default function ProfileView({ data }: { data: PublicProfileData }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const { user, profile, badges, wall } = data;
+  const onlineHours = Math.floor((profile.onlineSeconds || 0) / 3600);
+
+  const send = async () => {
+    const text = draft.trim();
+    setError("");
+    if (!text) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(user.username)}/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: text }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Не удалось отправить сообщение");
+        return;
+      }
+      setDraft("");
+      router.refresh();
+    } catch {
+      setError("Нет соединения. Попробуйте ещё раз.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(user.username)}/message`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) router.refresh();
+    } catch {
+      // refreshed state will show the truth on next load
+    }
+  };
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/90 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+          <Link href="/dashboard" className="text-sm text-[#958ea5] transition-colors hover:text-white">← В кабинет</Link>
+          <span className="text-xs text-[#837b96]">Профиль участника</span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 pb-20 pt-8">
+        <div className="card fade-up overflow-hidden">
+          <div
+            className="relative aspect-[21/7] min-h-[160px] w-full"
+            style={profile.bannerUrl ? undefined : { background: styleGradient(profile.style) }}
+          >
+            {profile.bannerUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            )}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/80 via-transparent to-transparent" />
+          </div>
+
+          <div className="relative px-6 pb-7 md:px-9">
+            <div className="-mt-14 mb-4 md:-mt-16">
+              <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} className="h-28 w-28 border-4 border-[#14121c] text-4xl md:h-32 md:w-32" />
+            </div>
+
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-3xl font-semibold tracking-[-0.03em]" style={{ color: profile.nickColor || "#f5f2fb" }}>
+                  {user.username}
+                </h1>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {data.roles.map((r) => (
+                    <span key={r} className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.06] px-3 py-1 text-[11px] tracking-[0.08em] text-[#d1c9e0]">
+                      {ROLE_LABEL[r] || r}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {data.isMe && (
+                <Link href="/dashboard" className="btn btn-sand rounded-full px-5 py-2.5 text-xs tracking-[0.1em]">
+                  Редактировать профиль
+                </Link>
+              )}
+            </div>
+
+            {profile.bio ? (
+              <p className="mt-5 max-w-2xl whitespace-pre-wrap text-[15px] leading-relaxed" style={{ color: profile.bioColor }}>
+                {profile.bio}
+              </p>
+            ) : (
+              <p className="mt-5 text-sm text-[#837b96]">Описание пока не заполнено</p>
+            )}
+
+            {profile.socialLink && (
+              <p className="mt-4 text-sm text-[#958ea5]">
+                🔗{" "}
+                {profile.socialLink.startsWith("http") ? (
+                  <a href={profile.socialLink} target="_blank" rel="noopener noreferrer" className="text-[#d9ccff] underline-offset-2 hover:underline">
+                    {profile.socialLink}
+                  </a>
+                ) : (
+                  <span className="text-[#d9ccff]">{profile.socialLink}</span>
+                )}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-[#958ea5]">
+              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">В круге с {fmtDate(user.createdAt)}</span>
+              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Онлайн: {onlineHours} ч</span>
+              <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Значков: {badges.length}</span>
+            </div>
+
+            {badges.length > 0 ? (
+              <div className="mt-7">
+                <p className="label mb-3">Достижения</p>
+                <div className="flex flex-wrap gap-3">
+                  {badges.map((b) => (
+                    <BadgeIcon key={b.id} badge={b} size="lg" />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="mt-7 text-xs text-[#837b96]">Значков пока нет — задания и ачивки живут на форуме.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Wall */}
+        <section className="mt-10">
+          <p className="label mb-2">Стена</p>
+          <h2 className="mb-5 text-2xl font-semibold tracking-[-0.03em]">Сообщения в профиле</h2>
+
+          {data.isMe ? (
+            <div className="card-quiet mb-6 p-5 text-sm text-[#958ea5]">
+              Это ваш профиль. Другие участники могут писать вам на стену — каждое первое сообщение даст значок «Любимчик» 💌
+            </div>
+          ) : (
+            <form
+              className="card mb-6 p-5 md:p-6"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+            >
+              <label className="label mb-2 block" htmlFor="wall-input">Написать {user.username}</label>
+              <textarea
+                id="wall-input"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                maxLength={500}
+                rows={3}
+                placeholder="Пара добрых слов…"
+                className="field w-full resize-y px-4 py-3 text-sm leading-relaxed"
+              />
+              {error && <p className="mt-2 text-xs text-[#e9a4af]">{error}</p>}
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-[10px] text-[#6f6884]">{draft.length} / 500</span>
+                <button type="submit" disabled={sending || !draft.trim()} className="btn btn-primary rounded-full px-6 py-2.5 text-xs tracking-[0.1em]">
+                  {sending ? "Отправка…" : "Отправить"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="space-y-3">
+            {wall.length === 0 ? (
+              <div className="card-quiet px-6 py-12 text-center">
+                <span className="forum-dot mx-auto mb-4 block h-2 w-2 rounded-full bg-[#b8a2ff]" />
+                <p className="text-sm text-[#d1c9e0]">Сообщений пока нет</p>
+                <p className="mt-1 text-xs text-[#837b96]">Станьте первым, кто напишет на этой стене</p>
+              </div>
+            ) : (
+              wall.map((m) => (
+                <div key={m.id} className="card group flex items-start gap-3.5 p-5">
+                  {m.authorUsername ? (
+                    <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
+                      <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} className="h-11 w-11 text-sm" />
+                    </Link>
+                  ) : (
+                    <Avatar username="?" className="h-11 w-11 text-sm" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {m.authorUsername && (
+                        <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} className="text-sm font-semibold hover:underline" style={{ color: m.authorNickColor || "#d9ccff" }}>
+                          {m.authorUsername}
+                        </Link>
+                      )}
+                      {m.authorBadges.slice(0, 4).map((b) => (
+                        <BadgeIcon key={b.id} badge={b} size="xs" />
+                      ))}
+                      <span className="text-[11px] text-[#6f6884]">{fmtTime(m.createdAt)}</span>
+                      {m.canDelete && (
+                        <button
+                          onClick={() => remove(m.id)}
+                          aria-label="Удалить сообщение"
+                          className="ml-auto flex h-7 w-7 items-center justify-center rounded-full text-[#837b96] transition-all duration-300 hover:rotate-90 hover:bg-[#e9a4af]/10 hover:text-[#e9a4af]"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#d1c9e0]">{m.body}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

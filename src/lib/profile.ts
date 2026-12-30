@@ -1,0 +1,171 @@
+import { asc, eq, ilike } from "drizzle-orm";
+import type { AppDb } from "@/db";
+import { profileMessages, profiles, users, type Profile } from "@/db/schema";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS } from "@/lib/appearance";
+import { getUserRoles, displayRoles } from "@/lib/roles";
+import { getUserBadges, getBadgesForUsers, type OwnedBadge } from "@/lib/achievements";
+import { isOwner, type JWTPayload as _JWT } from "@/lib/auth";
+
+/** Serialized profile as sent to clients (nulls become empty strings). */
+export interface ProfileData {
+  bio: string;
+  bioColor: string;
+  nickColor: string;
+  socialLink: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  style: string;
+  theme: string;
+  weather: string;
+  petEnabled: boolean;
+  onlineSeconds: number;
+}
+
+export const DEFAULT_PROFILE: ProfileData = {
+  bio: "",
+  bioColor: "#d1c9e0",
+  nickColor: "",
+  socialLink: "",
+  avatarUrl: null,
+  bannerUrl: null,
+  style: "default",
+  theme: "violet",
+  weather: "none",
+  petEnabled: false,
+  onlineSeconds: 0,
+};
+
+export function serializeProfile(row: Profile | undefined | null): ProfileData {
+  if (!row) return { ...DEFAULT_PROFILE };
+  return {
+    bio: row.bio ?? "",
+    bioColor: row.bioColor || DEFAULT_PROFILE.bioColor,
+    nickColor: row.nickColor ?? "",
+    socialLink: row.socialLink ?? "",
+    avatarUrl: row.avatarUrl ?? null,
+    bannerUrl: row.bannerUrl ?? null,
+    style: PROFILE_STYLE_IDS.includes(row.style) ? row.style : "default",
+    theme: THEME_IDS.includes(row.theme) ? row.theme : "violet",
+    weather: (WEATHERS as readonly string[]).includes(row.weather) ? row.weather : "none",
+    petEnabled: Boolean(row.petEnabled),
+    onlineSeconds: row.onlineSeconds ?? 0,
+  };
+}
+
+export async function getProfile(db: AppDb, userId: string): Promise<ProfileData> {
+  const [row] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+  return serializeProfile(row);
+}
+
+export async function upsertProfile(db: AppDb, userId: string, patch: Partial<ProfileData>): Promise<ProfileData> {
+  const values: Partial<typeof profiles.$inferInsert> = { userId, updatedAt: new Date() };
+  if (patch.bio !== undefined) values.bio = patch.bio;
+  if (patch.bioColor !== undefined) values.bioColor = patch.bioColor;
+  if (patch.nickColor !== undefined) values.nickColor = patch.nickColor;
+  if (patch.socialLink !== undefined) values.socialLink = patch.socialLink;
+  if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
+  if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
+  if (patch.style !== undefined) values.style = patch.style;
+  if (patch.theme !== undefined) values.theme = patch.theme;
+  if (patch.weather !== undefined) values.weather = patch.weather;
+  if (patch.petEnabled !== undefined) values.petEnabled = patch.petEnabled;
+  if (patch.onlineSeconds !== undefined) values.onlineSeconds = patch.onlineSeconds;
+
+  await db
+    .insert(profiles)
+    .values(values)
+    .onConflictDoUpdate({ target: profiles.userId, set: values });
+  return getProfile(db, userId);
+}
+
+/* ───────── validation helpers (shared by profile routes) ───────── */
+
+export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+export const MAX_IMAGE_CHARS = 400_000; // compressed jpeg data URL budget
+
+export function isHexColor(v: unknown): v is string {
+  return typeof v === "string" && HEX_RE.test(v);
+}
+
+/** Avatar/banner uploads arrive as compressed jpeg data URLs from the client. */
+export function isImageDataUrl(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    v.startsWith("data:image/") &&
+    v.length <= MAX_IMAGE_CHARS
+  );
+}
+
+export function cleanText(v: unknown, max: number): string {
+  return String(v ?? "").slice(0, max);
+}
+
+/** Public profile payload used by /profile/[username] and the profile page. */
+export async function getPublicProfile(db: AppDb, username: string) {
+  const [user] = await db.select().from(users).where(ilike(users.username, username));
+  if (!user) return null;
+  const sessionLike = { userId: user.id, username: user.username, isAdmin: user.isAdmin } as _JWT;
+  const [profile, extraRoles, userBadges] = await Promise.all([
+    getProfile(db, user.id),
+    getUserRoles(db, user.id),
+    getUserBadges(db, user.id),
+  ]);
+  return {
+    user: {
+      id: user.id,
+      username: user.username,
+      createdAt: user.createdAt as unknown as string,
+      isOwner: Boolean(user.isAdmin),
+    },
+    roles: displayRoles(sessionLike, extraRoles),
+    profile,
+    badges: userBadges,
+  };
+}
+
+export interface WallMessage {
+  id: string;
+  body: string;
+  createdAt: string;
+  authorId: string | null;
+  authorUsername: string | null;
+  authorAvatar: string | null;
+  authorNickColor: string;
+  authorBadges: OwnedBadge[];
+  canDelete: boolean;
+}
+
+/** Wall messages of a profile, oldest first, with author info and badges. */
+export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Promise<WallMessage[]> {
+  const rows = await db
+    .select({
+      id: profileMessages.id,
+      body: profileMessages.body,
+      createdAt: profileMessages.createdAt,
+      authorId: profileMessages.authorId,
+      authorUsername: users.username,
+      authorAvatar: profiles.avatarUrl,
+      authorNickColor: profiles.nickColor,
+    })
+    .from(profileMessages)
+    .leftJoin(users, eq(profileMessages.authorId, users.id))
+    .leftJoin(profiles, eq(profileMessages.authorId, profiles.userId))
+    .where(eq(profileMessages.wallUserId, wallUserId))
+    .orderBy(asc(profileMessages.createdAt));
+
+  const authorIds = [...new Set(rows.map((r: (typeof rows)[number]) => r.authorId).filter(Boolean))] as string[];
+  const badgeMap = await getBadgesForUsers(db, authorIds);
+  return rows.map((r: (typeof rows)[number]) => ({
+    id: r.id,
+    body: r.body,
+    createdAt: r.createdAt as unknown as string,
+    authorId: r.authorId,
+    authorUsername: r.authorUsername,
+    authorAvatar: r.authorAvatar,
+    authorNickColor: r.authorNickColor || "",
+    authorBadges: (r.authorId && badgeMap.get(r.authorId)) || [],
+    canDelete: Boolean(
+      r.authorId && (r.authorId === viewer.userId || wallUserId === viewer.userId || isOwner(viewer))
+    ),
+  }));
+}

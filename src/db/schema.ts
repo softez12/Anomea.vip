@@ -108,6 +108,79 @@ export const supportReplies = pgTable("support_replies", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+
+/**
+ * Extended profile + site preferences (one row per user, created lazily).
+ * avatarUrl/bannerUrl hold compressed data URLs (small community, no blob
+ * storage needed). onlineSeconds feeds the "Времятель" achievement.
+ */
+export const profiles = pgTable("profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  bio: text("bio").notNull().default(""),
+  bioColor: text("bio_color").notNull().default("#d1c9e0"),
+  nickColor: text("nick_color").notNull().default(""),
+  socialLink: text("social_link").notNull().default(""),
+  avatarUrl: text("avatar_url"),
+  bannerUrl: text("banner_url"),
+  style: text("style").notNull().default("default"),
+  theme: text("theme").notNull().default("violet"),
+  weather: text("weather").notNull().default("none"),
+  petEnabled: boolean("pet_enabled").notNull().default(false),
+  onlineSeconds: integer("online_seconds").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Public chat messages (forum chat tab). Polled by clients — see /api/chat. */
+export const chatMessages = pgTable("chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Wall messages written on someone's public profile. */
+export const profileMessages = pgTable("profile_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  wallUserId: uuid("wall_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Badge definitions. Quest badges are seeded from lib/achievements;
+ * the owner can also create custom emoji badges in the admin panel.
+ */
+export const badges = pgTable("badges", {
+  id: text("id").primaryKey(),
+  emoji: text("emoji").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  color: text("color").notNull().default("#a086ff"),
+  custom: boolean("custom").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Earned badges per user (quest-auto or granted by the owner). */
+export const userBadges = pgTable(
+  "user_badges",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    badgeId: text("badge_id")
+      .notNull()
+      .references(() => badges.id, { onDelete: "cascade" }),
+    grantedAt: timestamp("granted_at").notNull().defaultNow(),
+    grantedBy: uuid("granted_by").references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.badgeId] })]
+);
+
 export type User = typeof users.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type UpdateLog = typeof updateLogs.$inferSelect;
@@ -115,3 +188,8 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
 export type SupportTicket = typeof supportTickets.$inferSelect;
 export type SupportReply = typeof supportReplies.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type ProfileMessage = typeof profileMessages.$inferSelect;
+export type Badge = typeof badges.$inferSelect;
+export type UserBadge = typeof userBadges.$inferSelect;

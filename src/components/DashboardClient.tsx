@@ -8,6 +8,10 @@ import ForumSection from "./ForumSection";
 import DownloadLoader from "./DownloadLoader";
 import AnomeaMark from "./AnomeaMark";
 import SupportSection from "./SupportSection";
+import ProfileEditor from "./ProfileEditor";
+import WeatherEffect from "./WeatherEffect";
+import CursorPet from "./CursorPet";
+import { applyAppearance, type Weather } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -33,7 +37,7 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "support";
+type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "profile" | "support";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Обзор" },
@@ -41,6 +45,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "subscription", label: "Подписка" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "forum", label: "Форум" },
+  { id: "profile", label: "Профиль" },
   { id: "support", label: "Поддержка" },
 ];
 
@@ -102,6 +107,11 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [meCanManage, setMeCanManage] = useState(false);
+  const [prefs, setPrefs] = useState<{ theme: string; weather: Weather; petEnabled: boolean }>({
+    theme: "violet",
+    weather: "none",
+    petEnabled: false,
+  });
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [now] = useState(() => Date.now());
 
@@ -114,7 +124,21 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   const fetchData = useCallback(async () => {
     try {
-      const [updatesRes, meRes] = await Promise.all([fetch("/api/updates"), fetch("/api/auth/me")]);
+      const [updatesRes, meRes, profileRes] = await Promise.all([
+        fetch("/api/updates"),
+        fetch("/api/auth/me"),
+        fetch("/api/profile/me"),
+      ]);
+      if (profileRes.ok) {
+        const prof = await profileRes.json().catch(() => null);
+        if (prof?.profile) {
+          setPrefs({
+            theme: prof.profile.theme || "violet",
+            weather: (prof.profile.weather as Weather) || "none",
+            petEnabled: Boolean(prof.profile.petEnabled),
+          });
+        }
+      }
       if (updatesRes.ok) {
         const data = await updatesRes.json();
         setUpdates(data.updates || []);
@@ -137,6 +161,25 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, [fetchData]);
+
+  // Site appearance (theme color) follows the saved preference everywhere.
+  useEffect(() => {
+    applyAppearance(prefs.theme);
+  }, [prefs.theme]);
+
+  // Online time ticker for the "Времятель" quest: +60s a minute while visible.
+  useEffect(() => {
+    const beat = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/profile/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seconds: 60 }),
+      }).catch(() => {});
+    };
+    const timer = setInterval(beat, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -175,7 +218,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />anomea</span>
+          <span className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.025em] text-[#f5f2fb]"><AnomeaMark />Anomea</span>
           <div className="flex items-center gap-3">
             {isAdmin && (
               <Link href="/admin" className="btn btn-sand rounded-full px-4 py-2 text-xs tracking-[0.12em]">
@@ -440,6 +483,13 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         {/* Forum */}
         {visited.has("forum") && (<div hidden={section !== "forum"}><ForumSection /></div>)}
 
+        {/* Profile */}
+        {visited.has("profile") && (
+          <div hidden={section !== "profile"}>
+            <ProfileEditor username={username} onPrefsChange={setPrefs} />
+          </div>
+        )}
+
         {/* Support */}
         {visited.has("support") && (
           <div hidden={section !== "support"}>
@@ -498,6 +548,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       <footer className="px-6 py-8 text-center">
         <span className="label">Люди · Идеи · Возможности</span>
       </footer>
+
+      {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} />}
+      {prefs.petEnabled && <CursorPet enabled />}
 
       <BuySubscriptionModal
         open={buyOpen}
