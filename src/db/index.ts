@@ -26,15 +26,42 @@ const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: import("pg").Pool;
 };
 
+/**
+ * Splits DATABASE_URL into a clean connection string and an explicit SSL
+ * config. Managed Postgres (Neon, Supabase, Vercel Postgres) normally needs
+ * SSL, but `sslmode=` in the URL triggers pg's SSL-mode alias warning and can
+ * hide the real error. We drop it and configure SSL in code instead.
+ * Set PG_SSL_REJECT_UNAUTHORIZED=true to enforce certificate verification.
+ */
+function parsePgConnection(raw: string): {
+  connectionString: string;
+  ssl: false | { rejectUnauthorized: boolean };
+} {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { connectionString: raw, ssl: { rejectUnauthorized: false } };
+  }
+  const sslmode = url.searchParams.get("sslmode");
+  url.searchParams.delete("sslmode");
+  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  const wantsSsl = sslmode ? sslmode !== "disable" : !isLocal;
+  const verify = process.env.PG_SSL_REJECT_UNAUTHORIZED === "true";
+  return {
+    connectionString: url.toString(),
+    ssl: wantsSsl ? { rejectUnauthorized: verify } : false,
+  };
+}
+
 function getPool(): import("pg").Pool {
   const existing = pool ?? globalForDb.__arenaNextJsPostgresqlPool;
   if (existing) {
     if (!pool) pool = existing;
     return existing;
   }
-  const client = new (require("pg").Pool)({
-    connectionString: process.env.DATABASE_URL!,
-  });
+  const { connectionString, ssl } = parsePgConnection(process.env.DATABASE_URL!);
+  const client = new (require("pg").Pool)({ connectionString, ssl });
   pool = client;
   if (process.env.NODE_ENV !== "production") {
     globalForDb.__arenaNextJsPostgresqlPool = client;

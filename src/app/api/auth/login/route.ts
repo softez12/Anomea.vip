@@ -58,8 +58,12 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
+    const detail = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: "Database is not available. Check that DATABASE_URL is configured." },
+      {
+        error: "Database is not available. Check that DATABASE_URL is configured.",
+        detail: process.env.NODE_ENV !== "production" ? detail : undefined,
+      },
       { status: 500 }
     );
   }
