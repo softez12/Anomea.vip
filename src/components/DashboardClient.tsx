@@ -7,6 +7,7 @@ import BuySubscriptionModal from "./BuySubscriptionModal";
 import ForumSection from "./ForumSection";
 import DownloadLoader from "./DownloadLoader";
 import AnomeaMark from "./AnomeaMark";
+import SupportSection from "./SupportSection";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -30,7 +31,7 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-type Section = "overview" | "materials" | "subscription" | "updates" | "forum";
+type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "support";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Обзор" },
@@ -38,6 +39,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "subscription", label: "Подписка" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "forum", label: "Форум" },
+  { id: "support", label: "Поддержка" },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -345,6 +347,11 @@ export default function DashboardClient({ username, isAdmin }: Props) {
 
         {/* Forum */}
         {section === "forum" && <ForumSection />}
+
+        {/* Support */}
+        {section === "support" && (
+          <SupportSection canManage={isAdmin || roles.includes("beta")} />
+        )}
 
         {/* Updates */}
         {section === "updates" && (
