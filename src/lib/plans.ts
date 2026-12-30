@@ -17,15 +17,14 @@ export const PLANS: Plan[] = [
     id: "month",
     name: "1 месяц",
     months: 1,
-    price: 299,
+    price: 50,
     features: ["Доступ ко всем материалам", "Апдейт-лог круга", "Закрытые рассылки"],
   },
   {
     id: "quarter",
     name: "3 месяца",
     months: 3,
-    price: 799,
-    oldPrice: 897,
+    price: 300,
     popular: true,
     features: [
       "Всё из тарифа «1 месяц»",
@@ -37,8 +36,7 @@ export const PLANS: Plan[] = [
     id: "year",
     name: "12 месяцев",
     months: 12,
-    price: 2499,
-    oldPrice: 3588,
+    price: 500,
     features: [
       "Всё из тарифа «3 месяца»",
       "Максимальная выгода",
