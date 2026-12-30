@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import * as schema from "./schema";
 import { users } from "./schema";
@@ -187,7 +187,10 @@ export async function ensureSchema(): Promise<void> {
  * Seeds a few starter update-log entries on a fresh database so the
  * cabinet never looks empty. Runs only when the table is empty.
  */
+let seeded = false;
 async function seedDefaultUpdates(): Promise<void> {
+  if (seeded) return;
+  seeded = true;
   try {
     const db = await getDb();
     const { updateLogs } = schema;
@@ -250,15 +253,22 @@ export async function ensureAdminAccount(): Promise<void> {
       password: await bcrypt.hash(adminPassword, 12),
       isAdmin: true,
     });
-    return;
+  } else {
+    // Keep the owner account as admin with the configured credentials.
+    if (!existing.isAdmin) {
+      await db.update(users).set({ isAdmin: true }).where(eq(users.username, adminUsername));
+    }
+    if (!(await bcrypt.compare(adminPassword, existing.password))) {
+      await db
+        .update(users)
+        .set({ password: await bcrypt.hash(adminPassword, 12) })
+        .where(eq(users.username, adminUsername));
+    }
   }
 
-  // Keep the configured credentials working even if the account was created
-  // earlier with a different password.
-  if (!(await bcrypt.compare(adminPassword, existing.password))) {
-    await db
-      .update(users)
-      .set({ password: await bcrypt.hash(adminPassword, 12) })
-      .where(eq(users.username, adminUsername));
-  }
+  // Only the owner may ever hold the admin flag.
+  await db
+    .update(users)
+    .set({ isAdmin: false })
+    .where(and(eq(users.isAdmin, true), ne(users.username, adminUsername)));
 }

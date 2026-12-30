@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
 import { updateLogs, users } from "@/db/schema";
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { eq, desc } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 
@@ -37,7 +37,7 @@ export async function GET() {
 /** POST — add an entry. Only the admin (ShowYT) may do this. */
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  if (!session || !session.isAdmin) {
+  if (!isOwner(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       description,
       version,
       tag,
-      createdBy: session.userId,
+      createdBy: session!.userId,
     })
     .returning();
 
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
 /** DELETE — remove an entry. Only the admin (ShowYT) may do this. */
 export async function DELETE(req: NextRequest) {
   const session = await getSession();
-  if (!session || !session.isAdmin) {
+  if (!isOwner(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

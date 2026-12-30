@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { getActiveSubscription } from "@/lib/subscription";
 
@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   // Materials are open to the admin and to members with an active subscription.
-  if (!session.isAdmin) {
+  if (!isOwner(session)) {
     await ensureSchema();
     const db = await getDb();
     const active = await getActiveSubscription(db, session.userId);

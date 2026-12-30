@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
 import { subscriptions, users } from "@/db/schema";
-import { getSession } from "@/lib/auth";
+import { getSession, isOwner } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
 import { addSubscriptionPeriod, revokeActiveSubscriptions } from "@/lib/subscription";
 import { eq, desc } from "drizzle-orm";
 
 async function requireAdmin() {
   const session = await getSession();
-  if (!session || !session.isAdmin) {
+  if (!isOwner(session)) {
     return null;
   }
   return session;
