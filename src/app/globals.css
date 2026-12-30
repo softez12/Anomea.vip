@@ -82,10 +82,73 @@
       linear-gradient(160deg, #08070d 0%, #100d1a 55%, #07060b 100%);
   }
 
+  html[data-bg="custom"] body::before {
+    background:
+      linear-gradient(rgba(10, 9, 15, 0.82), rgba(10, 9, 15, 0.9)),
+      var(--bg-img, none) center / cover no-repeat,
+      linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
+  }
+
+  /* Card surface flavours (Settings → cardStyle). */
+  html[data-cards="glass"] .card {
+    background: rgba(255, 255, 255, 0.045);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  html[data-cards="flat"] .card {
+    box-shadow: none;
+    background: rgba(255, 255, 255, 0.018);
+  }
+  html[data-cards="glow"] .card {
+    border-color: color-mix(in srgb, var(--acc1) 38%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc1) 22%, transparent), 0 20px 46px -26px var(--acc1);
+  }
+
+  /* Corner radius flavour (Settings → uiRadius). */
+  html[data-radius="sharp"] .card { border-radius: 6px; }
+  html[data-radius="round"] .card { border-radius: 30px; }
+
   /* Heading font flavour (Settings → fontStyle). */
   html.font-clean h1, html.font-clean h2, html.font-clean h3, html.font-clean .font-display {
     font-family: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: -0.02em;
+  }
+  html.font-mono h1, html.font-mono h2, html.font-mono h3, html.font-mono .font-display {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: -0.01em;
+  }
+
+  /* Banner overlays (Settings → bannerFx). */
+  .banner-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .banner-fx-shine {
+    background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.16) 48%, transparent 64%);
+    background-size: 250% 100%;
+    animation: bannerSweep 4.5s ease-in-out infinite;
+  }
+  .banner-fx-pulse {
+    background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--acc1) 30%, transparent), transparent 65%);
+    animation: bannerPulse 3.2s ease-in-out infinite;
+  }
+  @keyframes bannerSweep {
+    0% { background-position: 130% 0; }
+    100% { background-position: -130% 0; }
+  }
+  @keyframes bannerPulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+
+  /* Chat message entrance. */
+  .chat-msg {
+    animation: msgIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
   }
 
   h1, h2, h3 {

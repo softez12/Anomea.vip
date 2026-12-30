@@ -15,6 +15,9 @@ interface ChatMessage {
   authorAvatarFrame?: string;
   authorNickGlow?: boolean;
   authorNickStyle?: string;
+  authorAvatarShape?: string;
+  authorShowOnline?: boolean;
+  authorLastSeen?: string | null;
   authorStatus?: string;
   authorNickColor: string;
   authorBadges: BadgeLike[];
@@ -29,6 +32,7 @@ const POLL_MS = 7000;
 /** Forum chat: smart polling (paused on hidden tabs), click avatar → profile. */
 export default function ChatPanel() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [nowTs, setNowTs] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
@@ -54,6 +58,7 @@ export default function ChatPanel() {
         return;
       }
       setMessages(json.messages || []);
+      setNowTs(Date.now());
       requestAnimationFrame(() => scrollBottom(true));
     } catch {
       setError("Нет соединения");
@@ -79,6 +84,7 @@ export default function ChatPanel() {
           .then((r) => (r.ok ? r.json() : null))
           .then((json) => {
             if (!alive || !json?.messages?.length) return;
+            setNowTs(Date.now());
             setMessages((cur) => {
               const known = new Set(cur.map((m) => m.id));
               const fresh = (json.messages as ChatMessage[]).filter((m) => !known.has(m.id));
@@ -167,10 +173,18 @@ export default function ChatPanel() {
           </div>
         ) : (
           messages.map((m) => (
-            <div key={m.id} className="group flex items-start gap-3">
+            <div key={m.id} className="chat-msg group flex items-start gap-3">
               {m.authorUsername ? (
                 <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} aria-label={`Профиль ${m.authorUsername}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
-                  <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} frame={m.authorAvatarFrame} className="h-10 w-10 text-sm" />
+                  <Avatar
+                    username={m.authorUsername}
+                    avatarUrl={m.authorAvatar}
+                    nickColor={m.authorNickColor}
+                    frame={m.authorAvatarFrame}
+                    shape={m.authorAvatarShape}
+                    online={Boolean(m.authorShowOnline && m.authorLastSeen && nowTs - new Date(m.authorLastSeen).getTime() < 3 * 60 * 1000)}
+                    className="h-10 w-10 text-sm"
+                  />
                 </Link>
               ) : (
                 <Avatar username="?" className="h-10 w-10 text-sm" />
@@ -181,7 +195,7 @@ export default function ChatPanel() {
                     <Link
                       href={`/profile/${encodeURIComponent(m.authorUsername)}`}
                       className={`text-[13px] font-semibold hover:underline ${
-                        m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : ""
+                        m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : m.authorNickStyle === "bold" ? "font-black" : ""
                       }`}
                       style={{
                         color: m.authorNickColor || "#d9ccff",

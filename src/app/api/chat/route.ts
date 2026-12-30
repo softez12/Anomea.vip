@@ -32,6 +32,9 @@ export async function GET(req: NextRequest) {
         authorAvatarFrame: profiles.avatarFrame,
         authorNickGlow: profiles.nickGlow,
         authorNickStyle: profiles.nickStyle,
+        authorAvatarShape: profiles.avatarShape,
+        authorShowOnline: profiles.showOnline,
+        authorLastSeen: profiles.lastSeen,
         authorStatus: profiles.statusText,
         authorNickColor: profiles.nickColor,
       })

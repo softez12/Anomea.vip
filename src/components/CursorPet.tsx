@@ -12,6 +12,10 @@ const MEMES = [
   "ez katka 😎",
   "кваква 🐸💚",
   "лут где? 👀",
+  "ква-танцы 💃",
+  "хочу ещё мемов 🎬",
+  "зевок~ 🥱",
+  "пятничный ква 🐸",
 ];
 
 /** TikTok-style memes the pet digs up on its screen-edge excursions. */
@@ -31,6 +35,9 @@ const TIKTOK_MEMES = [
 const FLEE_PHRASES = ["Ква! 😾", "Эй! Не тыккай! 🐸", "Убегаю! 💨", "Руки прочь! 🙈"];
 const YUM_PHRASES = ["ням! 😋", "вкусно! 🍰", "ещё! 😍", "ква-ням 🐸", "топ! 👌"];
 const FOODS = ["🍰", "🍓", "🍩", "🪰", "🍬"];
+const FRIENDS = ["🐱", "🐶", "🦊", "🐼", "🦉", "🦄", "🐰", "🐻"];
+const FRIEND_PHRASES = ["мяу! 🐱", "привет! 👋", "у меня тоже лапки 🐾", "давай дружить 💚", "я с мемами! 🎬", "муррр 😻", "ква? 🐸"];
+const HEARTS = ["❤️", "💖", "💚", "💛", "💜", "🩷"];
 
 /**
  * The frog pet lives behind the cursor:
@@ -48,9 +55,14 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
   const foodRef = useRef<HTMLDivElement>(null);
+  const friendRef = useRef<HTMLDivElement>(null);
+  const friendEmojiRef = useRef<HTMLSpanElement>(null);
+  const heartsRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
   const [bubbleAlign, setBubbleAlign] = useState<"center" | "left" | "right">("center");
+  const [friendBubble, setFriendBubble] = useState<string | null>(null);
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -66,6 +78,9 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     const inner = innerRef.current;
     const fly = flyRef.current;
     const food = foodRef.current;
+    const friendEl = friendRef.current;
+    const friendEmojiEl = friendEmojiRef.current;
+    const heartsBox = heartsRef.current;
     if (!outer || !inner) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -96,11 +111,50 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     let memeAt = now0 + 6000;
     let bubbleUntil = 0;
     let memeIdx = 0, tiktokIdx = 0;
+    let friendActive = false;
+    let friendUntil = 0, friendX = -400, friendY = -400;
+    let giftAt = 0, giftReactAt = 0, friendChatAt = 0, friendBubbleUntil = 0;
+    let trickStart = 0;
+    let sleepySaid = false;
 
     const say = (text: string, ms: number, align: "center" | "left" | "right" = "center") => {
       setBubble(text);
       setBubbleAlign(align);
       bubbleUntil = performance.now() + ms;
+      bubbleRef.current?.animate(
+        [
+          { transform: "rotate(-2.5deg) scale(0.85)" },
+          { transform: "rotate(1.6deg) scale(1.05)", offset: 0.55 },
+          { transform: "rotate(0deg) scale(1)" },
+        ],
+        { duration: 420, easing: "ease-out" }
+      );
+    };
+    const burstHearts = () => {
+      if (!heartsBox) return;
+      Array.from(heartsBox.children).forEach((el, i) => {
+        const dx = (Math.random() - 0.5) * 90;
+        const dy = -(44 + Math.random() * 36);
+        el.animate(
+          [
+            { transform: "translate(0, 0) scale(0.5)", opacity: 0 },
+            { opacity: 1, offset: 0.25 },
+            { transform: `translate(${dx}px, ${dy}px) scale(1.15) rotate(${(Math.random() - 0.5) * 50}deg)`, opacity: 0 },
+          ],
+          { duration: 950 + Math.random() * 450, delay: i * 85, easing: "ease-out", fill: "backwards" }
+        );
+      });
+    };
+    const summonFriend = (now: number) => {
+      if (!friendEl || friendActive) return;
+      friendActive = true;
+      if (friendEmojiEl) friendEmojiEl.textContent = FRIENDS[Math.floor(Math.random() * FRIENDS.length)];
+      friendX = x - 90 * dir;
+      friendY = y + 12;
+      friendEl.style.opacity = "1";
+      friendUntil = now + 13000 + Math.random() * 6000;
+      giftAt = now + 2300;
+      friendChatAt = now + 5500;
     };
     const hide = (el: HTMLDivElement | null) => { if (el) el.style.opacity = "0"; };
 
@@ -122,6 +176,8 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       tiktokIdx++;
       // The sign goes up once the pet has actually arrived at the edge.
       excursionBubbleAt = now + 800;
+      // Sometimes the pet brings a friend (and it brings a gift!).
+      if (Math.random() < 0.45) summonFriend(now);
     };
 
     const feedAt = (cx: number, cy: number, now: number) => {
@@ -136,6 +192,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
     };
 
     const onMove = (e: MouseEvent) => {
+      sleepySaid = false;
       tx = e.clientX;
       ty = e.clientY;
       lastMouseT = performance.now();
@@ -155,6 +212,14 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       if (e.button !== 0) return;
       const d = Math.hypot(e.clientX - x, e.clientY - y);
       if (d < 110) fleeFrom(e.clientX, e.clientY, performance.now());
+    };
+    const onDblClick = (e: MouseEvent) => {
+      const d = Math.hypot(e.clientX - x, e.clientY - y);
+      if (d < 180) {
+        trickStart = performance.now();
+        burstHearts();
+        say("та-дам! ✨", 1700);
+      }
     };
     const onContextMenu = (e: MouseEvent) => {
       // Right-click near the pet = feed it instead of the browser menu.
@@ -241,6 +306,11 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
           spin = -360 * t * dir; // happy backflip while eating
         }
       }
+      if (trickStart) {
+        const t = (now - trickStart) / 780;
+        if (t >= 1) trickStart = 0;
+        else spin += 720 * (1 - Math.pow(1 - t, 3)) * dir; // double-click pirouette
+      }
       const speed = Math.hypot(vx, vy);
       const bob = reduced ? 0 : Math.sin(now / 260) * Math.min(4, 1 + speed / 220);
       const squash = reduced ? 1 : Math.max(0.82, 1 - Math.min(0.18, speed / 6000));
@@ -248,7 +318,19 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
 
       outer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       const breathe = speed < 30 ? 1 + Math.sin(now / 900) * 0.025 : 1;
-      inner.style.transform = `scaleX(${dir}) rotate(${tilt * dir + spin}deg) scale(${breathe}, ${squash}) translateY(${bob + hop}px)`;
+      const wave = now < excursionUntil ? Math.sin(now / 140) * 7 : 0; // waving the sign
+      inner.style.transform = `scaleX(${dir}) rotate(${(tilt + wave) * dir + spin}deg) scale(${breathe}, ${squash}) translateY(${bob + hop}px)`;
+
+      // Friend pet: trails behind with its own lag and bob.
+      if (friendEl && friendActive) {
+        const ftx = x - 88 * dir;
+        const fty = y + 16;
+        friendX += (ftx - friendX) * 0.07;
+        friendY += (fty - friendY) * 0.07;
+        const fbob = Math.sin(now / 170) * 3;
+        const ftilt = Math.sin(now / 320) * 5;
+        friendEl.style.transform = `translate3d(${friendX}px, ${friendY + fbob}px, 0) rotate(${ftilt}deg)`;
+      }
 
       // Fly snack lifecycle
       if (!reduced && now >= eatAt && !flyUntil && now >= excursionUntil) {
@@ -264,6 +346,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         flyUntil = 0;
         hide(fly);
         hopStart = now;
+        burstHearts();
         say("ням! 🪰😋", 1500);
       }
 
@@ -272,6 +355,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         foodUntil = 0;
         hide(food);
         hopStart = now;
+        burstHearts();
         say(YUM_PHRASES[Math.floor(Math.random() * YUM_PHRASES.length)], 1600);
       }
 
@@ -288,6 +372,38 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         }
         memeAt = now + 6000 + Math.random() * 5000;
       }
+      // Friend lifecycle: gift, chatter, departure, sleepy pet.
+      if (friendActive && now >= friendUntil) {
+        friendActive = false;
+        if (friendEl) friendEl.style.opacity = "0";
+        setFriendBubble(null);
+        friendBubbleUntil = 0;
+      }
+      if (giftAt && now >= giftAt) {
+        giftAt = 0;
+        setFriendBubble("🎁 держи подарок!");
+        friendBubbleUntil = now + 2600;
+        burstHearts();
+        giftReactAt = now + 650;
+      }
+      if (giftReactAt && now >= giftReactAt) {
+        giftReactAt = 0;
+        say("вау! 🎁 спасибо!", 2400);
+      }
+      if (friendActive && now >= friendChatAt) {
+        setFriendBubble(FRIEND_PHRASES[Math.floor(Math.random() * FRIEND_PHRASES.length)]);
+        friendBubbleUntil = now + 2400;
+        friendChatAt = now + 5000 + Math.random() * 4000;
+      }
+      if (friendBubbleUntil && now >= friendBubbleUntil) {
+        friendBubbleUntil = 0;
+        setFriendBubble(null);
+      }
+      if (now - lastMouseT > 18000 && !sleepySaid && now >= excursionUntil) {
+        sleepySaid = true;
+        say("💤 баю-бай…", 2800);
+      }
+
       if (bubbleUntil && now >= bubbleUntil) {
         bubbleUntil = 0;
         setBubble(null);
@@ -299,6 +415,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
 
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("dblclick", onDblClick, { passive: true });
     window.addEventListener("contextmenu", onContextMenu);
     document.documentElement.addEventListener("mouseleave", onLeave);
     raf = requestAnimationFrame(tick);
@@ -306,6 +423,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       cancelAnimationFrame(raf);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("dblclick", onDblClick);
       window.removeEventListener("contextmenu", onContextMenu);
       document.documentElement.removeEventListener("mouseleave", onLeave);
     };
@@ -313,6 +431,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
 
   if (!enabled || !supported) return null;
   return (
+    <>
     <div
       ref={outerRef}
       aria-hidden
@@ -320,6 +439,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       style={{ willChange: "transform" }}
     >
       <div
+        ref={bubbleRef}
         style={{ borderColor: "color-mix(in srgb, var(--acc1) 50%, transparent)" }}
         className={`absolute bottom-full mb-2 max-w-[340px] rounded-2xl border-2 bg-[#17141f]/97 px-5 py-3 text-center text-[15px] font-bold leading-snug text-white shadow-[0_14px_44px_-10px_var(--acc1)] backdrop-blur-sm transition-all duration-300 ${
           bubbleAlign === "left" ? "left-0 rounded-bl-sm" : bubbleAlign === "right" ? "right-0 rounded-br-sm" : "left-1/2 -translate-x-1/2 rounded-bl-sm"
@@ -335,6 +455,13 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
       <div ref={foodRef} className="absolute text-[19px] opacity-0 transition-opacity duration-200" style={{ left: 40, top: 20 }}>
         🍰
       </div>
+      <div ref={heartsRef} aria-hidden className="absolute left-0 top-0">
+        {HEARTS.map((h, i) => (
+          <span key={i} className="absolute text-[15px] opacity-0" style={{ left: size / 2 - 8, top: 4 }}>
+            {h}
+          </span>
+        ))}
+      </div>
       <div aria-hidden className="absolute left-1/2 top-full -mt-0.5 h-2 -translate-x-1/2 rounded-full bg-black/40 blur-[3px]" style={{ width: Math.max(24, size * 0.62) }} />
       <div ref={innerRef} style={{ willChange: "transform" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -349,5 +476,23 @@ export default function CursorPet({ enabled, size = 56, skinFilter }: { enabled:
         />
       </div>
     </div>
+
+    {/* Friend pet the frog brings back from its excursions */}
+    <div
+      ref={friendRef}
+      aria-hidden
+      className="pointer-events-none fixed left-0 top-0 z-[59] opacity-0 transition-opacity duration-700"
+      style={{ willChange: "transform" }}
+    >
+      {friendBubble && (
+        <div className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/25 bg-[#17141f]/95 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+          {friendBubble}
+        </div>
+      )}
+      <span ref={friendEmojiRef} className="block leading-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]" style={{ fontSize: Math.max(24, Math.round(size * 0.62)) }}>
+        🐱
+      </span>
+    </div>
+    </>
   );
 }

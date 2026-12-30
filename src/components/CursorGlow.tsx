@@ -6,8 +6,9 @@ import { useEffect, useRef } from "react";
  * A soft halo of the site accent colour that lazily follows the cursor.
  * One rAF loop, transform-only writes — cheap on any device. Desktop only.
  */
-export default function CursorGlow() {
+export default function CursorGlow({ ring = false, glow = true }: { ring?: boolean; glow?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -26,13 +27,21 @@ export default function CursorGlow() {
         shown = true;
         x = tx;
         y = ty;
-        el.style.opacity = "1";
+        el.style.opacity = glow ? "1" : "0";
       }
     };
+    let rx = -100, ry = -100;
+    const ringEl = ringRef.current;
     const tick = () => {
       x += (tx - x) * 0.08;
       y += (ty - y) * 0.08;
       el.style.transform = `translate3d(${x - 190}px, ${y - 190}px, 0)`;
+      if (ringEl) {
+        rx += (tx - rx) * 0.35;
+        ry += (ty - ry) * 0.35;
+        ringEl.style.transform = `translate3d(${rx - 16}px, ${ry - 16}px, 0)`;
+        ringEl.style.opacity = shown ? "1" : "0";
+      }
       raf = requestAnimationFrame(tick);
     };
     window.addEventListener("mousemove", onMove, { passive: true });
@@ -41,9 +50,22 @@ export default function CursorGlow() {
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [glow]);
 
   return (
+    <>
+    {ring && (
+      <div
+        ref={ringRef}
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 z-[61] h-8 w-8 rounded-full border-2 opacity-0 transition-opacity duration-300"
+        style={{
+          borderColor: "color-mix(in srgb, var(--acc1) 75%, transparent)",
+          boxShadow: "0 0 14px -2px var(--acc1), inset 0 0 10px -4px var(--acc1)",
+          willChange: "transform",
+        }}
+      />
+    )}
     <div
       ref={ref}
       aria-hidden
@@ -55,5 +77,6 @@ export default function CursorGlow() {
         willChange: "transform",
       }}
     />
+    </>
   );
 }

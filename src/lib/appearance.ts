@@ -27,13 +27,14 @@ export function themeById(id: string): ThemePreset {
   return THEME_PRESETS.find((t) => t.id === id) || THEME_PRESETS[0];
 }
 
-/** Apply the accent pair to the document (buttons, active tabs follow). */
-export function applyAppearance(themeId: string): void {
+/** Apply the accent pair to the document (buttons, active tabs follow).
+ *  A custom pair (both non-empty) overrides the theme preset. */
+export function applyAppearance(themeId: string, custom1?: string, custom2?: string): void {
   if (typeof document === "undefined") return;
   const t = themeById(themeId);
   const root = document.documentElement.style;
-  root.setProperty("--acc1", t.acc1);
-  root.setProperty("--acc2", t.acc2);
+  root.setProperty("--acc1", custom1 && custom2 ? custom1 : t.acc1);
+  root.setProperty("--acc2", custom1 && custom2 ? custom2 : t.acc2);
 }
 
 export interface ProfileStyle {
@@ -82,7 +83,7 @@ export function styleGradient(id: string): string {
   return (PROFILE_STYLES.find((s) => s.id === id) || PROFILE_STYLES[0]).gradient;
 }
 
-export const WEATHERS = ["none", "snow", "rain", "stars"] as const;
+export const WEATHERS = ["none", "snow", "rain", "stars", "petals"] as const;
 export type Weather = (typeof WEATHERS)[number];
 
 /** Page background flavours (see html[data-bg] rules in globals.css). */
@@ -113,6 +114,7 @@ export const NICK_STYLES = [
   { id: "italic", label: "Курсив" },
   { id: "upper", label: "Заглавные" },
   { id: "under", label: "Подчёркнутый" },
+  { id: "bold", label: "Жирный" },
 ] as const;
 export const NICK_STYLE_IDS = NICK_STYLES.map((s) => s.id);
 
@@ -120,8 +122,42 @@ export const NICK_STYLE_IDS = NICK_STYLES.map((s) => s.id);
 export const FONT_STYLES = [
   { id: "unbounded", label: "Unbounded" },
   { id: "clean", label: "Чистый" },
+  { id: "mono", label: "Моноширинный" },
 ] as const;
 export const FONT_STYLE_IDS = FONT_STYLES.map((f) => f.id);
+
+/** Card surface flavours (html[data-cards] in globals.css). */
+export const CARD_STYLES = [
+  { id: "default", label: "Стандарт" },
+  { id: "glass", label: "Стекло" },
+  { id: "flat", label: "Плоский" },
+  { id: "glow", label: "Свечение" },
+] as const;
+export const CARD_STYLE_IDS = CARD_STYLES.map((c) => c.id);
+
+/** Corner radius flavour (html[data-radius]). */
+export const UI_RADII = [
+  { id: "default", label: "Средние" },
+  { id: "sharp", label: "Острые" },
+  { id: "round", label: "Круглые" },
+] as const;
+export const UI_RADIUS_IDS = UI_RADII.map((r) => r.id);
+
+/** Avatar shape (clip-path / radius in Avatar.tsx). */
+export const AVATAR_SHAPES = [
+  { id: "round", label: "Круглая" },
+  { id: "square", label: "Квадрат" },
+  { id: "hex", label: "Шестиугольник" },
+] as const;
+export const AVATAR_SHAPE_IDS = AVATAR_SHAPES.map((a) => a.id);
+
+/** Animated overlay over the profile banner. */
+export const BANNER_FXS = [
+  { id: "none", label: "Нет эффекта" },
+  { id: "shine", label: "Блик" },
+  { id: "pulse", label: "Пульс" },
+] as const;
+export const BANNER_FX_IDS = BANNER_FXS.map((b) => b.id);
 
 /** Site-wide preferences applied by the cabinet shell. */
 export interface SitePrefs {
@@ -135,6 +171,12 @@ export interface SitePrefs {
   petSkin: string;
   cursorGlow: boolean;
   fontStyle: string;
+  accent1: string;
+  accent2: string;
+  bgUrl: string | null;
+  cardStyle: string;
+  uiRadius: string;
+  cursorRing: boolean;
 }
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
@@ -148,4 +190,10 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   petSkin: "classic",
   cursorGlow: false,
   fontStyle: "unbounded",
+  accent1: "",
+  accent2: "",
+  bgUrl: null,
+  cardStyle: "default",
+  uiRadius: "default",
+  cursorRing: false,
 };

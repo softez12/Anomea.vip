@@ -142,6 +142,12 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             petSkin: prof.profile.petSkin || "classic",
             cursorGlow: Boolean(prof.profile.cursorGlow),
             fontStyle: prof.profile.fontStyle || "unbounded",
+            accent1: prof.profile.accent1 || "",
+            accent2: prof.profile.accent2 || "",
+            bgUrl: prof.profile.bgUrl ?? null,
+            cardStyle: prof.profile.cardStyle || "default",
+            uiRadius: prof.profile.uiRadius || "default",
+            cursorRing: Boolean(prof.profile.cursorRing),
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -177,19 +183,28 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   // Site appearance (theme color) follows the saved preference everywhere.
   useEffect(() => {
-    applyAppearance(prefs.theme);
-  }, [prefs.theme]);
+    applyAppearance(prefs.theme, prefs.accent1, prefs.accent2);
+  }, [prefs.theme, prefs.accent1, prefs.accent2]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("no-motion", prefs.animationsOff);
   }, [prefs.animationsOff]);
 
   useEffect(() => {
-    document.documentElement.dataset.bg = prefs.siteBg;
-  }, [prefs.siteBg]);
+    const root = document.documentElement;
+    if (prefs.bgUrl) {
+      root.style.setProperty("--bg-img", `url("${prefs.bgUrl}")`);
+      root.dataset.bg = "custom";
+    } else {
+      root.dataset.bg = prefs.siteBg;
+    }
+    root.dataset.cards = prefs.cardStyle;
+    root.dataset.radius = prefs.uiRadius;
+  }, [prefs.siteBg, prefs.bgUrl, prefs.cardStyle, prefs.uiRadius]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
+    document.documentElement.classList.toggle("font-mono", prefs.fontStyle === "mono");
   }, [prefs.fontStyle]);
 
   // Online time ticker for the "Времятель" quest: +60s a minute while visible.
@@ -597,7 +612,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       </footer>
 
       {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
-      {prefs.cursorGlow && <CursorGlow />}
+      {(prefs.cursorGlow || prefs.cursorRing) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} />}
       {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} />}
 
       <BuySubscriptionModal

@@ -29,9 +29,11 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
     interface Flake { x: number; y: number; r: number; vy: number; phase: number; sway: number; a: number }
     interface Drop { x: number; y: number; len: number; vy: number }
     interface Star { x: number; y: number; r: number; phase: number; speed: number; big: boolean }
+    interface Petal { x: number; y: number; r: number; vy: number; phase: number; rot: number; vr: number; sway: number; hue: number }
     let flakes: Flake[] = [];
     let drops: Drop[] = [];
     let stars: Star[] = [];
+    let petals: Petal[] = [];
 
     const resize = () => {
       w = window.innerWidth;
@@ -59,6 +61,18 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
         vy: 270 + Math.random() * 150, // px per second — a soft drizzle
       }));
       const starCount = Math.floor(Math.min(240, Math.floor(w / 6)) * scale);
+      const petalCount = Math.floor(Math.min(110, Math.floor(w / 10)) * scale);
+      petals = Array.from({ length: petalCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 3 + Math.random() * 4.5,
+        vy: 26 + Math.random() * 44,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 2.4,
+        sway: 0.5 + Math.random() * 1.1,
+        hue: 320 + Math.random() * 30,
+      }));
       stars = Array.from({ length: starCount }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -109,6 +123,24 @@ export default function WeatherEffect({ type, intensity = 100 }: { type: Weather
           }
         }
         ctx.globalAlpha = 1;
+      } else if (type === "petals") {
+        const t = now / 1000;
+        for (const pt of petals) {
+          pt.y += pt.vy * dt;
+          pt.x += Math.sin(t * pt.sway + pt.phase) * 26 * dt + 6 * dt;
+          pt.rot += pt.vr * dt;
+          if (pt.y > h + 12) { pt.y = -12; pt.x = Math.random() * w; }
+          if (pt.x > w + 12) pt.x = -12;
+          if (pt.x < -12) pt.x = w + 12;
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = `hsla(${pt.hue}, 85%, 82%, 0.75)`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.r, pt.r * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       } else {
         ctx.strokeStyle = "rgba(174,194,255,0.34)";
         ctx.lineWidth = 1;

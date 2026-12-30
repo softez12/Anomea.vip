@@ -32,13 +32,14 @@ export async function POST(req: NextRequest) {
     else if (cur?.lastVisitDate === yesterday) streak = (cur.streakDays || 0) + 1;
     await db
       .insert(profiles)
-      .values({ userId: session.userId, onlineSeconds: seconds, streakDays: streak, lastVisitDate: today, updatedAt: new Date() })
+      .values({ userId: session.userId, onlineSeconds: seconds, streakDays: streak, lastVisitDate: today, lastSeen: new Date(), updatedAt: new Date() })
       .onConflictDoUpdate({
         target: profiles.userId,
         set: {
           onlineSeconds: sql`${profiles.onlineSeconds} + ${seconds}`,
           streakDays: streak,
           lastVisitDate: today,
+          lastSeen: new Date(),
           updatedAt: new Date(),
         },
       });

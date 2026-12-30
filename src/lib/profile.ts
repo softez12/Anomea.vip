@@ -1,7 +1,7 @@
 import { asc, eq, ilike } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { profileMessages, profiles, users, type Profile } from "@/db/schema";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS } from "@/lib/appearance";
 import { getUserRoles, displayRoles } from "@/lib/roles";
 import { getUserBadges, getBadgesForUsers, type OwnedBadge } from "@/lib/achievements";
 import { isOwner, type JWTPayload as _JWT } from "@/lib/auth";
@@ -28,6 +28,18 @@ export interface ProfileData {
   nickStyle: string;
   cursorGlow: boolean;
   fontStyle: string;
+  accent1: string;
+  accent2: string;
+  bgUrl: string | null;
+  cardStyle: string;
+  uiRadius: string;
+  cursorRing: boolean;
+  avatarShape: string;
+  bannerFx: string;
+  profileTint: string;
+  showOnline: boolean;
+  hideBadges: boolean;
+  lastSeen: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
   style: string;
@@ -58,6 +70,18 @@ export const DEFAULT_PROFILE: ProfileData = {
   nickStyle: "default",
   cursorGlow: false,
   fontStyle: "unbounded",
+  accent1: "",
+  accent2: "",
+  bgUrl: null,
+  cardStyle: "default",
+  uiRadius: "default",
+  cursorRing: false,
+  avatarShape: "round",
+  bannerFx: "none",
+  profileTint: "",
+  showOnline: true,
+  hideBadges: false,
+  lastSeen: null,
   avatarUrl: null,
   bannerUrl: null,
   style: "default",
@@ -90,6 +114,18 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     nickStyle: NICK_STYLE_IDS.includes(row.nickStyle as (typeof NICK_STYLE_IDS)[number]) ? row.nickStyle : "default",
     cursorGlow: Boolean(row.cursorGlow),
     fontStyle: FONT_STYLE_IDS.includes(row.fontStyle as (typeof FONT_STYLE_IDS)[number]) ? row.fontStyle : "unbounded",
+    accent1: typeof row.accent1 === "string" && HEX_RE.test(row.accent1) ? row.accent1 : "",
+    accent2: typeof row.accent2 === "string" && HEX_RE.test(row.accent2) ? row.accent2 : "",
+    bgUrl: row.bgUrl ?? null,
+    cardStyle: CARD_STYLE_IDS.includes(row.cardStyle as (typeof CARD_STYLE_IDS)[number]) ? row.cardStyle : "default",
+    uiRadius: UI_RADIUS_IDS.includes(row.uiRadius as (typeof UI_RADIUS_IDS)[number]) ? row.uiRadius : "default",
+    cursorRing: Boolean(row.cursorRing),
+    avatarShape: AVATAR_SHAPE_IDS.includes(row.avatarShape as (typeof AVATAR_SHAPE_IDS)[number]) ? row.avatarShape : "round",
+    bannerFx: BANNER_FX_IDS.includes(row.bannerFx as (typeof BANNER_FX_IDS)[number]) ? row.bannerFx : "none",
+    profileTint: typeof row.profileTint === "string" && HEX_RE.test(row.profileTint) ? row.profileTint : "",
+    showOnline: row.showOnline !== false,
+    hideBadges: Boolean(row.hideBadges),
+    lastSeen: row.lastSeen ? new Date(row.lastSeen as unknown as string).toISOString() : null,
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
     style: PROFILE_STYLE_IDS.includes(row.style) ? row.style : "default",
@@ -127,6 +163,17 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.nickStyle !== undefined) values.nickStyle = patch.nickStyle;
   if (patch.cursorGlow !== undefined) values.cursorGlow = patch.cursorGlow;
   if (patch.fontStyle !== undefined) values.fontStyle = patch.fontStyle;
+  if (patch.accent1 !== undefined) values.accent1 = patch.accent1;
+  if (patch.accent2 !== undefined) values.accent2 = patch.accent2;
+  if (patch.bgUrl !== undefined) values.bgUrl = patch.bgUrl;
+  if (patch.cardStyle !== undefined) values.cardStyle = patch.cardStyle;
+  if (patch.uiRadius !== undefined) values.uiRadius = patch.uiRadius;
+  if (patch.cursorRing !== undefined) values.cursorRing = patch.cursorRing;
+  if (patch.avatarShape !== undefined) values.avatarShape = patch.avatarShape;
+  if (patch.bannerFx !== undefined) values.bannerFx = patch.bannerFx;
+  if (patch.profileTint !== undefined) values.profileTint = patch.profileTint;
+  if (patch.showOnline !== undefined) values.showOnline = patch.showOnline;
+  if (patch.hideBadges !== undefined) values.hideBadges = patch.hideBadges;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;
@@ -199,6 +246,9 @@ export interface WallMessage {
   authorAvatarFrame: string;
   authorNickGlow: boolean;
   authorNickStyle: string;
+  authorAvatarShape: string;
+  authorShowOnline: boolean;
+  authorLastSeen: string | null;
   authorStatus: string;
   authorNickColor: string;
   authorBadges: OwnedBadge[];
@@ -218,6 +268,9 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
       authorAvatarFrame: profiles.avatarFrame,
       authorNickGlow: profiles.nickGlow,
       authorNickStyle: profiles.nickStyle,
+      authorAvatarShape: profiles.avatarShape,
+      authorShowOnline: profiles.showOnline,
+      authorLastSeen: profiles.lastSeen,
       authorStatus: profiles.statusText,
       authorNickColor: profiles.nickColor,
     })
@@ -239,6 +292,9 @@ export async function getWall(db: AppDb, wallUserId: string, viewer: _JWT): Prom
     authorAvatarFrame: r.authorAvatarFrame || "none",
     authorNickGlow: Boolean(r.authorNickGlow),
     authorNickStyle: r.authorNickStyle || "default",
+    authorAvatarShape: r.authorAvatarShape || "round",
+    authorShowOnline: r.authorShowOnline !== false,
+    authorLastSeen: r.authorLastSeen ? new Date(r.authorLastSeen as unknown as string).toISOString() : null,
     authorStatus: r.authorStatus || "",
     authorNickColor: r.authorNickColor || "",
     authorBadges: (r.authorId && badgeMap.get(r.authorId)) || [],

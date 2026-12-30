@@ -11,6 +11,10 @@ import {
   PET_SKINS,
   NICK_STYLES,
   FONT_STYLES,
+  CARD_STYLES,
+  UI_RADII,
+  AVATAR_SHAPES,
+  BANNER_FXS,
   styleGradient,
   applyAppearance,
   type Weather,
@@ -134,7 +138,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
-  const [busyImage, setBusyImage] = useState<"avatar" | "banner" | null>(null);
+  const [busyImage, setBusyImage] = useState<"avatar" | "banner" | "bg" | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -190,6 +194,12 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         petSkin: json.profile.petSkin,
         cursorGlow: json.profile.cursorGlow,
         fontStyle: json.profile.fontStyle,
+        accent1: json.profile.accent1,
+        accent2: json.profile.accent2,
+        bgUrl: json.profile.bgUrl,
+        cardStyle: json.profile.cardStyle,
+        uiRadius: json.profile.uiRadius,
+        cursorRing: json.profile.cursorRing,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -201,13 +211,13 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
     }
   };
 
-  const onImage = async (kind: "avatar" | "banner", file: File | undefined) => {
+  const onImage = async (kind: "avatar" | "banner" | "bg", file: File | undefined) => {
     if (!file) return;
     setBusyImage(kind);
     setError("");
     try {
       const dataUrl = await fileToDataUrl(file, kind === "avatar" ? 192 : 1200, kind === "avatar" ? 0.78 : 0.82);
-      await save(kind === "avatar" ? { avatarUrl: dataUrl } : { bannerUrl: dataUrl }, true);
+      await save(kind === "avatar" ? { avatarUrl: dataUrl } : kind === "banner" ? { bannerUrl: dataUrl } : { bgUrl: dataUrl }, true);
     } catch {
       setError("Не удалось прочитать картинку. Попробуйте другую.");
     } finally {
@@ -241,6 +251,12 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       petSkin: merged.petSkin,
       cursorGlow: merged.cursorGlow,
       fontStyle: merged.fontStyle,
+      accent1: merged.accent1,
+      accent2: merged.accent2,
+      bgUrl: merged.bgUrl,
+      cardStyle: merged.cardStyle,
+      uiRadius: merged.uiRadius,
+      cursorRing: merged.cursorRing,
     });
   };
 
@@ -274,6 +290,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
           <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
+          {profile.bannerFx !== "none" && <div aria-hidden className={`banner-fx banner-fx-${profile.bannerFx}`} />}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/70 via-transparent to-transparent" />
           <div className="absolute right-4 top-4">
             <Link href={`/profile/${encodeURIComponent(username)}`} className="btn btn-ghost rounded-full bg-[#0c0b10]/50 px-4 py-2 text-[11px] backdrop-blur-sm">
@@ -284,13 +301,13 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         <div className="relative px-6 pb-6 md:px-8">
           <div className="-mt-12 mb-4 md:-mt-14">
             <span className="inline-block rounded-full bg-[#14121c] p-1">
-              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-24 w-24 text-3xl md:h-28 md:w-28" />
+              <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} className="h-24 w-24 text-3xl md:h-28 md:w-28" />
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h2
               className={`text-2xl font-semibold tracking-[-0.03em] ${
-                profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : ""
+                profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : profile.nickStyle === "bold" ? "font-black" : ""
               }`}
               style={{
                 color: profile.nickColor || "#f5f2fb",
@@ -358,8 +375,24 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                     profile.avatarFrame === f.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
                   }`}
                 >
-                  <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={f.id} className="h-6 w-6 text-[10px]" />
+                  <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={f.id} shape={profile.avatarShape} className="h-6 w-6 text-[10px]" />
                   {f.label}
+                </button>
+              ))}
+            </div>
+            <p className="label mb-2.5 mt-6 block">Форма аватарки</p>
+            <div className="flex flex-wrap gap-2">
+              {AVATAR_SHAPES.map((sh) => (
+                <button
+                  key={sh.id}
+                  type="button"
+                  onClick={() => { patchLocal({ avatarShape: sh.id }); save({ avatarShape: sh.id }, true); }}
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition-all ${
+                    profile.avatarShape === sh.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  <Avatar username={username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={sh.id} className="h-6 w-6 text-[10px]" />
+                  {sh.label}
                 </button>
               ))}
             </div>
@@ -386,6 +419,21 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               )}
             </div>
             <p className="mt-2 text-[11px] text-[#837b96]">Без баннера шапка берёт градиент стиля профиля</p>
+            <p className="label mb-2.5 mt-5 block">Эффект баннера</p>
+            <div className="flex flex-wrap gap-2">
+              {BANNER_FXS.map((fx) => (
+                <button
+                  key={fx.id}
+                  type="button"
+                  onClick={() => { patchLocal({ bannerFx: fx.id }); save({ bannerFx: fx.id }, true); }}
+                  className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                    profile.bannerFx === fx.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                  }`}
+                >
+                  {fx.label}
+                </button>
+              ))}
+            </div>
             <label className="label mb-2 mt-5 block" htmlFor="banner-dim">Затемнение баннера · {profile.bannerDim}%</label>
             <input
               id="banner-dim"
@@ -517,6 +565,46 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             ))}
           </div>
         </div>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div>
+            <p className="label mb-2 block">Оттенок страницы профиля</p>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                aria-label="Оттенок страницы профиля"
+                value={profile.profileTint || "#a086ff"}
+                onChange={(e) => patchLocal({ profileTint: e.target.value })}
+                onBlur={(e) => save({ profileTint: e.target.value }, true)}
+                className="h-10 w-16 cursor-pointer rounded-lg border border-white/15 bg-white/[0.03] p-1"
+              />
+              {profile.profileTint && (
+                <button
+                  type="button"
+                  onClick={() => { patchLocal({ profileTint: "" }); save({ profileTint: "" }, true); }}
+                  className="rounded-full border border-white/10 px-3 py-1.5 text-[11px] text-[#958ea5] transition-all hover:text-white"
+                >
+                  Сбросить оттенок
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[#f5f2fb]">Показывать «в сети»</p>
+              <p className="text-[11px] text-[#837b96]">Зелёная точка у аватарки в профиле и чате</p>
+            </div>
+            <Switch label="Показывать онлайн-статус" on={profile.showOnline} onToggle={() => { patchLocal({ showOnline: !profile.showOnline }); save({ showOnline: !profile.showOnline }, true); }} />
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[#f5f2fb]">Скрыть значки достижений</p>
+              <p className="text-[11px] text-[#837b96]">Шестиугольники не видны в публичном профиле</p>
+            </div>
+            <Switch label="Скрыть значки" on={profile.hideBadges} onToggle={() => { patchLocal({ hideBadges: !profile.hideBadges }); save({ hideBadges: !profile.hideBadges }, true); }} />
+          </div>
+        </div>
       </section>
 
       {/* ─── Site appearance ─── */}
@@ -551,6 +639,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                   { id: "snow", label: "❄️ Снег" },
                   { id: "rain", label: "🌧️ Дождь" },
                   { id: "stars", label: "⭐ Звёзды" },
+                  { id: "petals", label: "🌸 Лепестки" },
                 ] as { id: Weather; label: string }[]
               ).map((w) => (
                 <button
@@ -703,6 +792,122 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             }}
           />
         </div>
+
+        <div className="mt-9 border-t border-white/[0.06] pt-7">
+          <p className="label mb-5 block">Интерфейс</p>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="label mb-2.5 block">Вид карточек</p>
+              <div className="flex flex-wrap gap-2">
+                {CARD_STYLES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => { applyInstant({ cardStyle: c.id }); save({ cardStyle: c.id }, true); }}
+                    className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                      profile.cardStyle === c.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="label mb-2.5 block">Скругление углов</p>
+              <div className="flex flex-wrap gap-2">
+                {UI_RADII.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => { applyInstant({ uiRadius: r.id }); save({ uiRadius: r.id }, true); }}
+                    className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                      profile.uiRadius === r.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:text-white"
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-7 grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="label mb-2.5 block">Свои цвета темы</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-[11px] text-[#958ea5]">
+                  <input
+                    type="color"
+                    aria-label="Основной акцентный цвет"
+                    value={profile.accent1 || "#a086ff"}
+                    onChange={(e) => { applyInstant({ accent1: e.target.value }); applyAppearance(profile.theme, e.target.value, profile.accent2); }}
+                    onBlur={(e) => save({ accent1: e.target.value }, true)}
+                    className="h-10 w-14 cursor-pointer rounded-lg border border-white/15 bg-white/[0.03] p-1"
+                  />
+                  Акцент 1
+                </label>
+                <label className="flex items-center gap-2 text-[11px] text-[#958ea5]">
+                  <input
+                    type="color"
+                    aria-label="Второй акцентный цвет"
+                    value={profile.accent2 || "#c1aaff"}
+                    onChange={(e) => { applyInstant({ accent2: e.target.value }); applyAppearance(profile.theme, profile.accent1, e.target.value); }}
+                    onBlur={(e) => save({ accent2: e.target.value }, true)}
+                    className="h-10 w-14 cursor-pointer rounded-lg border border-white/15 bg-white/[0.03] p-1"
+                  />
+                  Акцент 2
+                </label>
+                {(profile.accent1 || profile.accent2) && (
+                  <button
+                    type="button"
+                    onClick={() => { applyInstant({ accent1: "", accent2: "" }); applyAppearance(profile.theme); save({ accent1: "", accent2: "" }, true); }}
+                    className="rounded-full border border-white/10 px-3 py-1.5 text-[11px] text-[#958ea5] transition-all hover:text-white"
+                  >
+                    Цвета пресета
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-[#837b96]">Два цвета заменяют пресет темы выше — градиенты кнопок и вкладок ваши</p>
+            </div>
+            <div>
+              <p className="label mb-2.5 block">Фоновая картинка сайта</p>
+              {profile.bgUrl ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={profile.bgUrl} alt="" className="h-14 w-24 rounded-xl border border-white/15 object-cover" />
+                  <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
+                    {busyImage === "bg" ? "Загрузка…" : "Заменить"}
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
+                  </label>
+                  <button type="button" onClick={() => { applyInstant({ bgUrl: null }); save({ bgUrl: null }, true); }} className="btn btn-ghost rounded-full px-4 py-2 text-xs">Убрать</button>
+                </div>
+              ) : (
+                <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
+                  {busyImage === "bg" ? "Загрузка…" : "Загрузить своё фото"}
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
+                </label>
+              )}
+              <p className="mt-2 text-[11px] text-[#837b96]">Фото на весь сайт под затемнением. Пока загружено — перекрывает выбор «Фон сайта» выше</p>
+            </div>
+          </div>
+
+          <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[#f5f2fb]">Кольцо за курсором</p>
+              <p className="text-[11px] text-[#837b96]">Акцентное кольцо послушно следует за мышкой — работает и без свечения выше</p>
+            </div>
+            <Switch
+              label="Кольцо за курсором"
+              on={profile.cursorRing}
+              onToggle={() => {
+                const cursorRing = !profile.cursorRing;
+                applyInstant({ cursorRing });
+                save({ cursorRing }, true);
+              }}
+            />
+          </div>
+        </div>
       </section>
 
       {/* ─── Save bar ─── */}
@@ -737,6 +942,17 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               nickStyle: profile.nickStyle,
               cursorGlow: profile.cursorGlow,
               fontStyle: profile.fontStyle,
+              accent1: profile.accent1,
+              accent2: profile.accent2,
+              bgUrl: profile.bgUrl,
+              cardStyle: profile.cardStyle,
+              uiRadius: profile.uiRadius,
+              cursorRing: profile.cursorRing,
+              avatarShape: profile.avatarShape,
+              bannerFx: profile.bannerFx,
+              profileTint: profile.profileTint,
+              showOnline: profile.showOnline,
+              hideBadges: profile.hideBadges,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

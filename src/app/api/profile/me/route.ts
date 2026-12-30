@@ -12,7 +12,7 @@ import {
   cleanText,
   type ProfileData,
 } from "@/lib/profile";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS } from "@/lib/appearance";
 import { evaluateAchievements, getUserBadges } from "@/lib/achievements";
 
 /** GET — my extended profile + site preferences + earned badges. */
@@ -81,6 +81,17 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.nickStyle === "string" && (NICK_STYLE_IDS as readonly string[]).includes(body.nickStyle)) patch.nickStyle = body.nickStyle;
   if (typeof body.cursorGlow === "boolean") patch.cursorGlow = body.cursorGlow;
   if (typeof body.fontStyle === "string" && (FONT_STYLE_IDS as readonly string[]).includes(body.fontStyle)) patch.fontStyle = body.fontStyle;
+  if (body.accent1 === "" || isHexColor(body.accent1)) patch.accent1 = body.accent1;
+  if (body.accent2 === "" || isHexColor(body.accent2)) patch.accent2 = body.accent2;
+  if (body.bgUrl === null || isImageDataUrl(body.bgUrl)) patch.bgUrl = body.bgUrl;
+  if (typeof body.cardStyle === "string" && (CARD_STYLE_IDS as readonly string[]).includes(body.cardStyle)) patch.cardStyle = body.cardStyle;
+  if (typeof body.uiRadius === "string" && (UI_RADIUS_IDS as readonly string[]).includes(body.uiRadius)) patch.uiRadius = body.uiRadius;
+  if (typeof body.cursorRing === "boolean") patch.cursorRing = body.cursorRing;
+  if (typeof body.avatarShape === "string" && (AVATAR_SHAPE_IDS as readonly string[]).includes(body.avatarShape)) patch.avatarShape = body.avatarShape;
+  if (typeof body.bannerFx === "string" && (BANNER_FX_IDS as readonly string[]).includes(body.bannerFx)) patch.bannerFx = body.bannerFx;
+  if (body.profileTint === "" || isHexColor(body.profileTint)) patch.profileTint = body.profileTint;
+  if (typeof body.showOnline === "boolean") patch.showOnline = body.showOnline;
+  if (typeof body.hideBadges === "boolean") patch.hideBadges = body.hideBadges;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Нет данных для сохранения" }, { status: 400 });

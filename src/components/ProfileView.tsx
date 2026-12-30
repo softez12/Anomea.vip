@@ -77,8 +77,18 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
     }
   };
 
+  const [nowTs] = useState(() => Date.now());
+  const onlineNow = Boolean(profile.showOnline && profile.lastSeen && nowTs - new Date(profile.lastSeen).getTime() < 3 * 60 * 1000);
+
   return (
-    <div className="min-h-screen">
+    <div
+      className="min-h-screen"
+      style={
+        profile.profileTint
+          ? { background: `radial-gradient(ellipse 90% 540px at 50% -80px, ${profile.profileTint}33, transparent 70%)` }
+          : undefined
+      }
+    >
       <header className="sticky top-0 z-20 border-b border-[#f5f2fb]/[0.06] bg-[#0c0b10]/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link href="/dashboard" className="text-sm text-[#958ea5] transition-colors hover:text-white">← В кабинет</Link>
@@ -97,13 +107,14 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             )}
             <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
+            {profile.bannerFx !== "none" && <div aria-hidden className={`banner-fx banner-fx-${profile.bannerFx}`} />}
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0c0b10]/80 via-transparent to-transparent" />
           </div>
 
           <div className="relative px-6 pb-7 md:px-9">
             <div className="-mt-14 mb-4 md:-mt-16">
               <span className="inline-block rounded-full bg-[#14121c] p-1">
-                <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} className="h-28 w-28 text-4xl md:h-32 md:w-32" />
+                <Avatar username={user.username} avatarUrl={profile.avatarUrl} nickColor={profile.nickColor} frame={profile.avatarFrame} shape={profile.avatarShape} online={onlineNow} className="h-28 w-28 text-4xl md:h-32 md:w-32" />
               </span>
             </div>
 
@@ -112,7 +123,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                 <div className="flex flex-wrap items-center gap-3">
                   <h1
                     className={`text-3xl font-semibold tracking-[-0.03em] ${
-                      profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : ""
+                      profile.nickStyle === "italic" ? "italic" : profile.nickStyle === "upper" ? "uppercase" : profile.nickStyle === "under" ? "underline decoration-2 underline-offset-4" : profile.nickStyle === "bold" ? "font-black" : ""
                     }`}
                     style={{
                       color: profile.nickColor || "#f5f2fb",
@@ -123,6 +134,11 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                   </h1>
                   {profile.statusText && (
                     <span className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs text-[#d1c9e0]">{profile.statusText}</span>
+                  )}
+                  {onlineNow && (
+                    <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3 py-1 text-xs text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />в сети
+                    </span>
                   )}
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
@@ -158,7 +174,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Значков: {badges.length}</span>
             </div>
 
-            {badges.length > 0 ? (
+            {profile.hideBadges ? null : badges.length > 0 ? (
               <div className="mt-7">
                 <p className="label mb-3">Достижения</p>
                 <div className="flex flex-wrap gap-3">
@@ -222,7 +238,15 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                 <div key={m.id} className="card group flex items-start gap-3.5 p-5">
                   {m.authorUsername ? (
                     <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
-                      <Avatar username={m.authorUsername} avatarUrl={m.authorAvatar} nickColor={m.authorNickColor} frame={m.authorAvatarFrame} className="h-11 w-11 text-sm" />
+                      <Avatar
+                        username={m.authorUsername}
+                        avatarUrl={m.authorAvatar}
+                        nickColor={m.authorNickColor}
+                        frame={m.authorAvatarFrame}
+                        shape={m.authorAvatarShape}
+                        online={Boolean(m.authorShowOnline && m.authorLastSeen && nowTs - new Date(m.authorLastSeen).getTime() < 3 * 60 * 1000)}
+                        className="h-11 w-11 text-sm"
+                      />
                     </Link>
                   ) : (
                     <Avatar username="?" className="h-11 w-11 text-sm" />
@@ -233,7 +257,7 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                         <Link
                           href={`/profile/${encodeURIComponent(m.authorUsername)}`}
                           className={`text-sm font-semibold hover:underline ${
-                            m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : ""
+                            m.authorNickStyle === "italic" ? "italic" : m.authorNickStyle === "upper" ? "uppercase" : m.authorNickStyle === "under" ? "underline underline-offset-2" : m.authorNickStyle === "bold" ? "font-black" : ""
                           }`}
                           style={{
                             color: m.authorNickColor || "#d9ccff",
