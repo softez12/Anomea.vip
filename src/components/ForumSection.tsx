@@ -19,22 +19,22 @@ const SECTIONS: { id: Kind; label: string; title: string; hint: string; action: 
   {
     id: "kfg",
     label: "КФГ",
-    title: "Конфиги",
-    hint: "Делитесь конфигами. Файл загрузите на любой файловый обменник и вставьте ссылку.",
-    action: "Добавить КФГ",
+    title: "Конфиги, которыми делятся",
+    hint: "Загрузите файл на любой файловый обменник и оставьте ссылку. Так конфиги остаются у всех под рукой.",
+    action: "Поделиться КФГ",
   },
   {
     id: "media",
     label: "Медиа",
-    title: "Медиа",
-    hint: "Публикации медиа-команды круга.",
+    title: "Медиа круга",
+    hint: "Материалы от медиа-команды. Публиковать здесь могут участники с ролью «Медиа».",
     action: "Новая публикация",
   },
   {
     id: "news",
     label: "Новости",
-    title: "Новости",
-    hint: "Важное от владельца круга.",
+    title: "Новости круга",
+    hint: "Важное от владельца. Здесь только главное.",
     action: "Написать новость",
   },
 ];
@@ -52,7 +52,7 @@ function hostOf(link: string): string {
 
 function Avatar({ name }: { name: string | null }) {
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ece6db]/10 bg-[#ece6db]/[0.04] text-xs text-[#d9ccb2]">
+    <span className="forum-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ece6db]/10 bg-[#ece6db]/[0.04] text-xs text-[#d9ccb2]">
       {(name || "?").charAt(0).toUpperCase()}
     </span>
   );
@@ -152,8 +152,17 @@ export default function ForumSection() {
 
   return (
     <div className="fade-in space-y-8">
+      {/* Header */}
+      <header className="forum-rise relative" style={{ ["--d" as string]: "0ms" }}>
+        <p className="label mb-3 text-[#9db39a]">Круг · Форум</p>
+        <h1 className="forum-title pb-1 text-4xl font-light tracking-[0.03em] md:text-5xl">
+          Форум круга
+        </h1>
+        <span className="forum-rule mt-4 block h-px w-16 bg-gradient-to-r from-[#c9b99a] to-transparent" />
+      </header>
+
       {/* Section switcher */}
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <div className="forum-rise flex flex-col gap-5 md:flex-row md:items-center md:justify-between" style={{ ["--d" as string]: "90ms" }}>
         <div className="tabs">
           {SECTIONS.map((s) => (
             <button key={s.id} data-active={kind === s.id} onClick={() => switchKind(s.id)} className="tab">
@@ -164,7 +173,7 @@ export default function ForumSection() {
         {canPost && (
           <button
             onClick={() => setOpen((v) => !v)}
-            className={`btn rounded-full px-5 py-2.5 text-xs tracking-[0.12em] ${open ? "btn-ghost" : "btn-primary"}`}
+            className={`forum-btn btn rounded-full px-5 py-2.5 text-xs tracking-[0.12em] ${open ? "btn-ghost" : "btn-primary"}`}
           >
             {open ? "Закрыть" : current.action}
           </button>
@@ -172,13 +181,15 @@ export default function ForumSection() {
       </div>
 
       {/* Section heading */}
-      <div>
+      <div key={kind} className="forum-rise" style={{ ["--d" as string]: "0ms" }}>
         <h2 className="text-2xl font-light tracking-[0.04em]">{current.title}</h2>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#8f897d]">{current.hint}</p>
       </div>
 
       {/* Composer */}
-      {open && canPost && (
+      {canPost && (
+        <div className="forum-composer" data-open={open} inert={!open}>
+        <div>
         <div className="card p-6 md:p-8">
           <div className="grid gap-4">
             <div>
@@ -233,6 +244,8 @@ export default function ForumSection() {
             </button>
           </div>
         </div>
+        </div>
+        </div>
       )}
 
       {/* Posts */}
@@ -241,19 +254,20 @@ export default function ForumSection() {
       ) : error ? (
         <p className="card-quiet p-8 text-center text-sm text-[#c48b80]">{error}</p>
       ) : posts.length === 0 ? (
-        <div className="card-quiet flex flex-col items-center px-6 py-16 text-center">
+        <div className="card-quiet forum-rise flex flex-col items-center px-6 py-16 text-center">
           <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-[#ece6db]/10">
-            <span className="h-2 w-2 rounded-full bg-[#c9b99a]" />
+            <span className="forum-dot h-2 w-2 rounded-full bg-[#c9b99a]" />
           </span>
-          <p className="text-sm text-[#d9ccb2]">Здесь пока тихо</p>
+          <p className="forum-rise text-sm text-[#d9ccb2]">Здесь пока тихо</p>
           <p className="mt-1 text-xs text-[#8f897d]">Станьте первым, кто что-то опубликует</p>
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {posts.map((p) => (
+          {posts.map((p, i) => (
             <li
               key={p.id}
-              className="card group flex flex-col p-6 transition-colors duration-300 hover:border-[#c9b99a]/25"
+              className="card forum-card forum-rise group flex flex-col p-6"
+              style={{ ["--d" as string]: `${Math.min(i, 8) * 70 + 120}ms` }}
             >
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
@@ -268,7 +282,7 @@ export default function ForumSection() {
                     onClick={() => handleDelete(p.id)}
                     aria-label="Удалить"
                     title="Удалить"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8f897d] transition-colors hover:bg-[#ece6db]/5 hover:text-[#c48b80]"
+                    className="forum-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8f897d] transition-all duration-300 hover:rotate-90 hover:bg-[#c48b80]/10 hover:text-[#c48b80]"
                   >
                     ×
                   </button>
@@ -285,9 +299,10 @@ export default function ForumSection() {
                     href={p.link}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="btn btn-sand shrink-0 rounded-full px-4 py-2 text-xs"
+                    className="forum-link forum-btn forum-press btn btn-sand inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs"
                   >
                     Открыть
+                    <span className="forum-arrow inline-block">↗</span>
                   </a>
                 </div>
               )}
