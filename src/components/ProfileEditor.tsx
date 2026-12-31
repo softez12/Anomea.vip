@@ -730,6 +730,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               }`}
             >
               <span className="h-4 w-4 rounded-full" style={{ background: `linear-gradient(120deg, ${t.acc1}, ${t.acc2})` }} />
+              {t.icon && <span aria-hidden>{t.icon}</span>}
               {t.label}
             </button>
           ))}
