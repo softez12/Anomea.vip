@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { isUserBanned } from "@/lib/bans";
 
 const JWT_SECRET = process.env.JWT_SECRET || "anomea-fallback-secret";
@@ -28,9 +28,27 @@ export async function verifyToken(token: string): Promise<JWTPayload | null> {
   }
 }
 
-export async function getSession(): Promise<JWTPayload | null> {
+/**
+ * Session token from the request: the desktop loader sends
+ * `Authorization: Bearer <token>`, browsers use the `anomea_token` cookie.
+ */
+async function readToken(): Promise<string | null> {
+  try {
+    const h = await headers();
+    const auth = h.get("authorization");
+    if (auth && auth.toLowerCase().startsWith("bearer ")) {
+      const bearer = auth.slice(7).trim();
+      if (bearer) return bearer;
+    }
+  } catch {
+    // headers() is unavailable outside a request scope; fall back to cookies.
+  }
   const cookieStore = await cookies();
-  const token = cookieStore.get("anomea_token")?.value;
+  return cookieStore.get("anomea_token")?.value ?? null;
+}
+
+export async function getSession(): Promise<JWTPayload | null> {
+  const token = await readToken();
   if (!token) return null;
   const payload = await verifyToken(token);
   if (!payload) return null;
