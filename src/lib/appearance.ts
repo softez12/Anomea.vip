@@ -39,6 +39,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "spring", label: "Весна", acc1: "#86efac", acc2: "#f9a8d4", scene: "spring", icon: "🌸" },
   { id: "beach", label: "Пляж", acc1: "#38bdf8", acc2: "#fde68a", scene: "beach", icon: "🏖️" },
   { id: "night", label: "Ночь", acc1: "#818cf8", acc2: "#cbd5e1", scene: "night", icon: "🌙" },
+  { id: "halloween", label: "Хэллоуин", acc1: "#f97316", acc2: "#a855f7", scene: "halloween", icon: "🎃" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);

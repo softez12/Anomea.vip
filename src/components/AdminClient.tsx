@@ -19,6 +19,8 @@ interface InviteCode {
 interface User {
   id: string;
   username: string;
+  email: string;
+  usernameChanges: number;
   isAdmin: boolean;
   createdAt: string;
   roles: string[];
@@ -317,6 +319,45 @@ export default function AdminClient({ username }: { username: string }) {
     await fetchUsers();
   };
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [savingUser, setSavingUser] = useState(false);
+
+  const handleSaveUser = async (userId: string) => {
+    setSavingUser(true);
+    setActionError("");
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          username: editName,
+          email: editEmail,
+          ...(editPassword ? { password: editPassword } : {}),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(json.error || "Не удалось сохранить пользователя");
+        return;
+      }
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userId ? { ...u, username: editName.trim() || u.username, email: editEmail.trim() } : u,
+        ),
+      );
+      setEditingId(null);
+      setEditPassword("");
+    } catch {
+      setActionError("Нет соединения");
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
   const handleBan = async (userId: string, banned: boolean, name: string) => {
     if (!banned && !window.confirm(`Заблокировать ${name}? Вход и доступ будут закрыты.`)) return;
     setActionError("");
@@ -533,6 +574,38 @@ export default function AdminClient({ username }: { username: string }) {
                           {active ? `Подписка до ${fmtDate(active.expiresAt)}` : "Без подписки"} · в круге с{" "}
                           {fmtDate(user.createdAt)}
                         </p>
+                        <p className="mt-1 text-xs text-[#958ea5]">
+                          Почта: {user.email || "—"} · Пароль: •••••••• (зашифрован) · Смен ника: {user.usernameChanges ?? 0}/3
+                        </p>
+                        <button
+                          onClick={() => {
+                            const opening = editingId !== user.id;
+                            setEditingId(opening ? user.id : null);
+                            if (opening) {
+                              setEditName(user.username);
+                              setEditEmail(user.email || "");
+                              setEditPassword("");
+                            }
+                          }}
+                          className="btn btn-ghost mt-2 rounded-full px-3 py-1.5 text-[11px]"
+                        >
+                          {editingId === user.id ? "Свернуть" : "✎ Изменить юзера"}
+                        </button>
+                        {editingId === user.id && (
+                          <div className="mt-3 flex max-w-sm flex-col gap-2">
+                            <input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Новый ник" className="field w-full px-3 py-2 text-xs" />
+                            <input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} placeholder="Почта" className="field w-full px-3 py-2 text-xs" />
+                            <input value={editPassword} onChange={(e) => setEditPassword(e.target.value)} placeholder="Новый пароль (пусто — не менять)" className="field w-full px-3 py-2 text-xs" />
+                            <div className="flex gap-2">
+                              <button onClick={() => handleSaveUser(user.id)} disabled={savingUser} className="btn btn-sand rounded-full px-4 py-1.5 text-[11px]">
+                                {savingUser ? "Сохранение…" : "Сохранить"}
+                              </button>
+                              <button onClick={() => setEditingId(null)} className="btn btn-ghost rounded-full px-4 py-1.5 text-[11px]">
+                                Отмена
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       {!user.isAdmin && (
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
