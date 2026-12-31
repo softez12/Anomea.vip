@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Decorative scene layer for seasonal themes: summer sun & palms, winter
- * snow & pines, autumn falling leaves, spring blossom, beach waves and a
- * starry night. Pure CSS/SVG, fixed behind the cabinet content, particles
- * are deterministic so server and client render identical markup.
+ * Decorative scene layer for seasonal themes: summer sun & clouds, winter
+ * snow, autumn falling leaves, spring blossom petals, beach waves, starry
+ * night and a foggy Halloween. Pure CSS/SVG fixed layer behind the cabinet
+ * content; particles are deterministic so server and client render the
+ * same markup. (Trees/palms were removed — they looked crude.)
  */
 import { useMemo, type CSSProperties } from "react";
 
@@ -58,18 +59,18 @@ function Sun({ className = "", anim }: { className?: string; anim: boolean }) {
   return (
     <div aria-hidden className={`absolute ${className}`}>
       <div
-        className="absolute -inset-[80%] rounded-full blur-2xl"
+        className="absolute -inset-[130%] rounded-full blur-2xl"
         style={{
           background:
-            "radial-gradient(circle, rgba(251,191,36,0.5) 0%, rgba(245,158,11,0.16) 45%, transparent 70%)",
+            "radial-gradient(circle, rgba(251,191,36,0.42) 0%, rgba(245,158,11,0.14) 45%, transparent 70%)",
           animation: anim ? "sceneSunPulse 6s ease-in-out infinite" : undefined,
         }}
       />
       <div
-        className="relative h-full w-full rounded-full"
+        className="relative h-full w-full rounded-full blur-[1px]"
         style={{
-          background: "radial-gradient(circle at 35% 35%, #fffbe8 0%, #fde68a 45%, #f59e0b 100%)",
-          boxShadow: "0 0 60px 18px rgba(251,191,36,0.45)",
+          background:
+            "radial-gradient(circle, #fff6d8 0%, rgba(253,224,171,0.92) 38%, rgba(251,191,36,0.32) 64%, transparent 76%)",
         }}
       />
     </div>
@@ -110,77 +111,14 @@ function Cloud({
       className={`absolute left-0 ${className}`}
       style={anim ? { animation: `sceneDrift ${duration}s linear infinite`, animationDelay: `${delay}s` } : undefined}
     >
-      <div className="relative h-12 w-52 rounded-full bg-white/10 blur-md" style={{ transform: `scale(${scale})`, transformOrigin: "left center" }}>
+      <div
+        className="relative h-12 w-52 rounded-full bg-white/10 blur-md"
+        style={{ transform: `scale(${scale})`, transformOrigin: "left center" }}
+      >
         <div className="absolute -top-6 left-8 h-16 w-24 rounded-full bg-white/10" />
         <div className="absolute -top-4 left-24 h-12 w-28 rounded-full bg-white/[0.08]" />
       </div>
     </div>
-  );
-}
-
-function Palm({ className = "", flip = false }: { className?: string; flip?: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 220 240"
-      fill="none"
-      className={`absolute ${className}`}
-      style={flip ? { transform: "scaleX(-1)" } : undefined}
-    >
-      <path d="M96 240 C102 180 110 118 126 72 L140 78 C126 124 118 184 114 240 Z" fill="#03130d" opacity="0.85" />
-      <g stroke="#03130d" strokeWidth="9" strokeLinecap="round" opacity="0.85">
-        <path d="M133 74 C114 42 86 26 52 30" />
-        <path d="M133 74 C124 44 102 24 72 12" />
-        <path d="M133 74 C146 40 172 22 204 24" />
-        <path d="M133 74 C158 48 186 42 210 54" />
-        <path d="M133 74 C108 56 80 54 56 68" />
-      </g>
-      <circle cx="126" cy="82" r="7" fill="#03130d" opacity="0.85" />
-      <circle cx="141" cy="84" r="6" fill="#03130d" opacity="0.85" />
-    </svg>
-  );
-}
-
-function Pine({ className = "" }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 160 240" className={`absolute ${className}`}>
-      <path
-        d="M80 6 L105 56 L92 56 L119 102 L103 102 L133 152 L101 152 L101 180 L126 210 L34 210 L59 180 L59 152 L27 152 L57 102 L41 102 L68 56 L55 56 Z"
-        fill="#081b16"
-        opacity="0.9"
-      />
-      <rect x="71" y="208" width="18" height="30" fill="#081b16" opacity="0.9" />
-    </svg>
-  );
-}
-
-function RoundTree({
-  className = "",
-  palette,
-  trunk = "#241407",
-}: {
-  className?: string;
-  palette: string[];
-  trunk?: string;
-}) {
-  return (
-    <svg aria-hidden viewBox="0 0 200 240" className={`absolute ${className}`}>
-      <path d="M90 240 C95 204 97 182 99 158 L109 158 C111 182 113 204 118 240 Z" fill={trunk} opacity="0.9" />
-      <path
-        d="M102 162 C84 146 66 140 50 142 M104 160 C120 144 138 138 152 140"
-        stroke={trunk}
-        strokeWidth="7"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.9"
-      />
-      <circle cx="100" cy="104" r="56" fill={palette[0]} opacity="0.92" />
-      <circle cx="52" cy="126" r="32" fill={palette[1]} opacity="0.92" />
-      <circle cx="148" cy="126" r="32" fill={palette[1]} opacity="0.92" />
-      <circle cx="70" cy="72" r="34" fill={palette[2]} opacity="0.92" />
-      <circle cx="130" cy="72" r="34" fill={palette[2]} opacity="0.92" />
-      <circle cx="100" cy="130" r="30" fill={palette[3]} opacity="0.9" />
-    </svg>
   );
 }
 
@@ -249,6 +187,67 @@ function Gull({
   );
 }
 
+function Bat({ className = "", anim, duration = 38, delay = 0 }: { className?: string; anim: boolean; duration?: number; delay?: number }) {
+  return (
+    <div
+      aria-hidden
+      className={`absolute left-0 ${className}`}
+      style={anim ? { animation: `sceneDrift ${duration}s linear infinite`, animationDelay: `${delay}s` } : undefined}
+    >
+      <span
+        className="inline-block text-[22px] leading-none"
+        style={anim ? { animation: "sceneBob 1.7s ease-in-out infinite" } : undefined}
+      >
+        🦇
+      </span>
+    </div>
+  );
+}
+
+function FogBand({
+  className = "",
+  anim,
+  duration = 120,
+  delay = 0,
+  opacity = 0.5,
+}: {
+  className?: string;
+  anim: boolean;
+  duration?: number;
+  delay?: number;
+  opacity?: number;
+}) {
+  return (
+    <div
+      aria-hidden
+      className={`absolute left-0 h-28 w-[75vw] blur-3xl ${className}`}
+      style={{
+        background: `linear-gradient(90deg, transparent, rgba(203,213,225,${opacity}) 35%, rgba(203,213,225,${opacity}) 65%, transparent)`,
+        ...(anim
+          ? { animation: `sceneDrift ${duration}s linear infinite`, animationDelay: `${delay}s` }
+          : { left: "8%" }),
+      }}
+    />
+  );
+}
+
+function Web() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 200 200"
+      className="absolute left-0 top-0 h-44 w-44 opacity-70"
+      fill="none"
+      stroke="rgba(255,255,255,0.22)"
+      strokeWidth="1.4"
+    >
+      <path d="M0 0 L196 26 M0 0 L168 88 M0 0 L100 166 M0 0 L28 198" />
+      <path d="M40 10 Q64 34 90 20 M74 38 Q102 62 134 42 M110 70 Q142 92 172 66" />
+      <path d="M10 52 Q34 74 60 64 M24 98 Q54 120 86 106 M46 138 Q76 160 106 146" />
+    </svg>
+  );
+}
+
 function Falling({ particles, anim, dotClass }: { particles: Particle[]; anim: boolean; dotClass?: string }) {
   if (!anim) return null;
   return (
@@ -313,6 +312,7 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
   const snow = useMemo(() => makeParticles(30, ["❄", "•", "•"], 4242), []);
   const leaves = useMemo(() => makeParticles(22, ["🍂", "🍁", "🍃"], 777), []);
   const petals = useMemo(() => makeParticles(24, ["🌸", "•", "•"], 31337), []);
+  const pumpkins = useMemo(() => makeParticles(9, ["🎃"], 666), []);
 
   if (!scene) return null;
 
@@ -320,13 +320,11 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1 }}>
       {scene === "summer" && (
         <>
-          <Sun className="right-[6%] top-[5%] h-28 w-28" anim={anim} />
+          <Sun className="right-[7%] top-[6%] h-20 w-20" anim={anim} />
           <Cloud className="top-[10%]" anim={anim} duration={75} delay={-20} />
           <Cloud className="top-[22%]" anim={anim} duration={95} delay={-55} scale={0.7} />
           <Cloud className="top-[6%]" anim={anim} duration={60} delay={-40} scale={0.5} />
-          <Palm className="bottom-0 left-[-1rem] h-[46vh]" />
-          <Palm className="bottom-0 right-[-1rem] h-[38vh]" flip />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-amber-500/10 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-amber-500/10 to-transparent" />
         </>
       )}
 
@@ -336,8 +334,6 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
           <Moon className="right-[9%] top-[7%] h-16 w-16" />
           <Falling particles={snow} anim={anim} dotClass="bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]" />
           <Hills fill="rgba(219,234,254,0.14)" second="rgba(219,234,254,0.07)" className="h-36" />
-          <Pine className="bottom-4 left-[2%] h-[34vh]" />
-          <Pine className="bottom-1 right-[5%] h-[26vh]" />
         </>
       )}
 
@@ -345,9 +341,7 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
         <>
           <div className="absolute -top-32 right-[10%] h-80 w-80 rounded-full bg-orange-500/10 blur-3xl" />
           <Falling particles={leaves} anim={anim} />
-          <RoundTree className="bottom-0 left-[1%] h-[40vh]" palette={["#9a3412", "#c2410c", "#dc2626", "#f59e0b"]} />
-          <RoundTree className="bottom-0 right-[3%] h-[32vh]" palette={["#7c2d12", "#b45309", "#ea580c", "#facc15"]} />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-orange-600/15 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-orange-700/15 to-transparent" />
         </>
       )}
 
@@ -356,22 +350,18 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
           <div className="absolute -top-32 left-[8%] h-80 w-80 rounded-full bg-pink-400/10 blur-3xl" />
           <Falling particles={petals} anim={anim} dotClass="bg-pink-200" />
           <Hills fill="rgba(34,197,94,0.10)" second="rgba(74,222,128,0.07)" className="h-32" />
-          <RoundTree className="bottom-0 left-[2%] h-[42vh]" palette={["#f9a8d4", "#fbcfe8", "#f472b6", "#fff1f2"]} trunk="#3f2a1d" />
-          <RoundTree className="bottom-0 right-[4%] h-[30vh]" palette={["#4ade80", "#86efac", "#22c55e", "#bbf7d0"]} trunk="#2b1d12" />
         </>
       )}
 
       {scene === "beach" && (
         <>
-          <Sun className="left-[5%] top-[5%] h-24 w-24" anim={anim} />
+          <Sun className="left-[5%] top-[5%] h-16 w-16" anim={anim} />
           <Cloud className="top-[13%]" anim={anim} duration={80} delay={-30} />
           <Cloud className="top-[23%]" anim={anim} duration={105} delay={-70} scale={0.7} />
           <Gull className="top-[17%]" anim={anim} duration={48} delay={-12} />
           <Gull className="top-[25%]" anim={anim} duration={62} delay={-38} />
           <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-amber-200/15 to-transparent" />
           <Sea anim={anim} />
-          <Palm className="bottom-10 left-[1%] h-[40vh]" />
-          <Palm className="bottom-8 right-[0%] h-[34vh]" flip />
         </>
       )}
 
@@ -379,9 +369,24 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
         <>
           <Moon className="left-[7%] top-[6%] h-20 w-20" />
           <Stars anim={anim} />
-          <Pine className="bottom-10 left-[3%] h-[30vh]" />
-          <Pine className="bottom-6 right-[6%] h-[22vh]" />
           <Hills fill="#070912" second="#04050a" className="h-40" />
+        </>
+      )}
+
+      {scene === "halloween" && (
+        <>
+          <div className="absolute -top-24 right-[6%] h-96 w-96 rounded-full bg-orange-600/15 blur-3xl" />
+          <div className="absolute -top-24 left-[18%] h-80 w-80 rounded-full bg-purple-700/15 blur-3xl" />
+          <Web />
+          <Moon className="right-[9%] top-[6%] h-24 w-24" />
+          <Stars anim={anim} />
+          <FogBand className="top-[58%]" anim={anim} duration={130} delay={-40} opacity={0.16} />
+          <FogBand className="top-[72%]" anim={anim} duration={95} delay={-70} opacity={0.22} />
+          <Bat className="top-[12%]" anim={anim} duration={34} delay={-8} />
+          <Bat className="top-[20%]" anim={anim} duration={44} delay={-26} />
+          <Bat className="top-[9%]" anim={anim} duration={52} delay={-41} />
+          <Falling particles={pumpkins} anim={anim} />
+          <Hills fill="#0d0714" second="#07040c" className="h-40" />
         </>
       )}
     </div>

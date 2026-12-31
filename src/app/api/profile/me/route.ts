@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getSession } from "@/lib/auth";
+import { eq, ilike } from "drizzle-orm";
+import { cookies } from "next/headers";
+import bcrypt from "bcryptjs";
+import { getSession, signToken } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { users } from "@/db/schema";
 import {
@@ -22,11 +24,13 @@ export async function GET() {
   try {
     await ensureSchema();
     const db = await getDb();
-    const [profile, badgesOwned] = await Promise.all([
+    const [profile, badgesOwned, me] = await Promise.all([
       getProfile(db, session.userId),
       getUserBadges(db, session.userId),
+      db.select({ usernameChanges: users.usernameChanges }).from(users).where(eq(users.id, session.userId)),
     ]);
-    return NextResponse.json({ profile, badges: badgesOwned, username: session.username });
+    const changesLeft = Math.max(0, 3 - (me[0]?.usernameChanges ?? 0));
+    return NextResponse.json({ profile, badges: badgesOwned, username: session.username, usernameChangesLeft: changesLeft });
   } catch (err) {
     console.error("profile me failed:", err);
     return NextResponse.json({ error: "Не удалось загрузить профиль" }, { status: 500 });
@@ -114,6 +118,54 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.cursorSparkles === "boolean") patch.cursorSparkles = body.cursorSparkles;
   if (typeof body.bannerBlur === "number" && Number.isFinite(body.bannerBlur)) {
     patch.bannerBlur = Math.min(8, Math.max(0, Math.floor(body.bannerBlur)));
+  }
+
+  // --- Account security: password change (current password required) ---
+  if (typeof body.currentPassword === "string" || typeof body.newPassword === "string") {
+    const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    if (!currentPassword || newPassword.length < 6) {
+      return NextResponse.json({ error: "Новый пароль должен быть не короче 6 символов" }, { status: 400 });
+    }
+    await ensureSchema();
+    const db = await getDb();
+    const [user] = await db.select({ password: users.password }).from(users).where(eq(users.id, session.userId));
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      return NextResponse.json({ error: "Текущий пароль неверный" }, { status: 401 });
+    }
+    await db.update(users).set({ password: await bcrypt.hash(newPassword, 12) }).where(eq(users.id, session.userId));
+    return NextResponse.json({ success: true, message: "Пароль изменён" });
+  }
+
+  // --- Username change (at most 3 times) ---
+  if (typeof body.username === "string") {
+    const newName = body.username.trim();
+    if (newName.length < 3 || newName.length > 24 || /\s/.test(newName)) {
+      return NextResponse.json({ error: "Имя должно быть 3–24 символа без пробелов" }, { status: 400 });
+    }
+    const reserved = (process.env.ADMIN_USERNAME || "ShowYT").trim().toLowerCase();
+    if (newName.toLowerCase() === reserved && newName.toLowerCase() !== session.username.trim().toLowerCase()) {
+      return NextResponse.json({ error: "Это имя недоступно" }, { status: 400 });
+    }
+    await ensureSchema();
+    const db = await getDb();
+    const [me] = await db.select({ username: users.username, usernameChanges: users.usernameChanges }).from(users).where(eq(users.id, session.userId));
+    if (!me) return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 });
+    if (newName === me.username) {
+      return NextResponse.json({ error: "Новое имя совпадает с текущим" }, { status: 400 });
+    }
+    if (me.usernameChanges >= 3) {
+      return NextResponse.json({ error: "Лимит смен имени исчерпан (максимум 3)" }, { status: 403 });
+    }
+    const [taken] = await db.select({ id: users.id }).from(users).where(ilike(users.username, newName));
+    if (taken && taken.id !== session.userId) {
+      return NextResponse.json({ error: "Это имя уже занято" }, { status: 409 });
+    }
+    await db.update(users).set({ username: newName, usernameChanges: me.usernameChanges + 1 }).where(eq(users.id, session.userId));
+    const token = await signToken({ userId: session.userId, username: newName, isAdmin: session.isAdmin });
+    const cookieStore = await cookies();
+    cookieStore.set("anomea_token", token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 60 * 60 * 24 * 7 });
+    return NextResponse.json({ success: true, username: newName, usernameChangesLeft: Math.max(0, 3 - (me.usernameChanges + 1)) });
   }
 
   if (Object.keys(patch).length === 0) {

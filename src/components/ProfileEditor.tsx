@@ -155,6 +155,72 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [busyImage, setBusyImage] = useState<"avatar" | "banner" | "bg" | null>(null);
+  const [usernameChangesLeft, setUsernameChangesLeft] = useState<number | null>(null);
+  const [newUsername, setNewUsername] = useState("");
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNew, setPwNew] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [secBusy, setSecBusy] = useState(false);
+  const [secError, setSecError] = useState("");
+  const [secOk, setSecOk] = useState("");
+
+  const changeUsername = async () => {
+    setSecBusy(true);
+    setSecError("");
+    setSecOk("");
+    try {
+      const res = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: newUsername.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSecError(json.error || "Не удалось сменить имя");
+        return;
+      }
+      setSecOk(`Имя изменено на ${json.username}. Страница перезагружается…`);
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      setSecError("Нет соединения");
+    } finally {
+      setSecBusy(false);
+    }
+  };
+
+  const changePassword = async () => {
+    setSecError("");
+    setSecOk("");
+    if (pwNew.length < 6) {
+      setSecError("Новый пароль должен быть не короче 6 символов");
+      return;
+    }
+    if (pwNew !== pwConfirm) {
+      setSecError("Новый пароль и подтверждение не совпадают");
+      return;
+    }
+    setSecBusy(true);
+    try {
+      const res = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: pwCurrent, newPassword: pwNew }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSecError(json.error || "Не удалось сменить пароль");
+        return;
+      }
+      setPwCurrent("");
+      setPwNew("");
+      setPwConfirm("");
+      setSecOk("Пароль успешно изменён");
+    } catch {
+      setSecError("Нет соединения");
+    } finally {
+      setSecBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setError("");
@@ -167,6 +233,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       }
       setProfile(json.profile);
       setBadges(json.badges || []);
+      setUsernameChangesLeft(typeof json.usernameChangesLeft === "number" ? json.usernameChangesLeft : null);
+      if (typeof json.username === "string") setNewUsername(json.username);
     } catch {
       setError("Нет соединения");
     } finally {
@@ -732,6 +800,11 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               <span className="h-4 w-4 rounded-full" style={{ background: `linear-gradient(120deg, ${t.acc1}, ${t.acc2})` }} />
               {t.icon && <span aria-hidden>{t.icon}</span>}
               {t.label}
+              {t.id === "violet" && (
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] uppercase tracking-wide text-white/70">
+                  дефолт
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -1149,6 +1222,73 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         <div>
         </div>
       </section>
+
+      <div className="mt-10">
+        <p className="label mb-5 block">Безопасность</p>
+        {secError && <p className="mb-3 text-xs text-[#e9a4af]">{secError}</p>}
+        {secOk && <p className="mb-3 text-xs text-emerald-300">{secOk}</p>}
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="label mb-2.5 block">Имя пользователя</p>
+            <input
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              className="field w-full px-4 py-3 text-sm"
+              placeholder="Ник"
+            />
+            <p className="mt-2 text-[11px] text-[#958ea5]">
+              {usernameChangesLeft !== null
+                ? `Осталось смен имени: ${usernameChangesLeft} из 3`
+                : "Имя можно менять максимум 3 раза"}
+            </p>
+            <button
+              type="button"
+              onClick={changeUsername}
+              disabled={secBusy || usernameChangesLeft === 0}
+              className="btn btn-ghost mt-3 rounded-full px-5 py-2.5 text-xs disabled:opacity-40"
+            >
+              Сменить имя
+            </button>
+          </div>
+          <div>
+            <p className="label mb-2.5 block">Смена пароля</p>
+            <div className="flex flex-col gap-2">
+              <input
+                type="password"
+                value={pwCurrent}
+                onChange={(e) => setPwCurrent(e.target.value)}
+                placeholder="Текущий пароль"
+                className="field w-full px-4 py-3 text-sm"
+                autoComplete="current-password"
+              />
+              <input
+                type="password"
+                value={pwNew}
+                onChange={(e) => setPwNew(e.target.value)}
+                placeholder="Новый пароль"
+                className="field w-full px-4 py-3 text-sm"
+                autoComplete="new-password"
+              />
+              <input
+                type="password"
+                value={pwConfirm}
+                onChange={(e) => setPwConfirm(e.target.value)}
+                placeholder="Повторите новый пароль"
+                className="field w-full px-4 py-3 text-sm"
+                autoComplete="new-password"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={changePassword}
+              disabled={secBusy}
+              className="btn btn-ghost mt-3 rounded-full px-5 py-2.5 text-xs disabled:opacity-40"
+            >
+              Сменить пароль
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* ─── Save bar ─── */}
       <div className="flex flex-wrap items-center justify-between gap-3">

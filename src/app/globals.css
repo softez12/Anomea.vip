@@ -131,6 +131,10 @@
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
   }
+  @keyframes sceneBob {
+    0%, 100% { transform: translateY(0) rotate(-7deg); }
+    50% { transform: translateY(-7px) rotate(7deg); }
+  }
   html[data-bg="waves"] body::before {
     background:
       repeating-radial-gradient(circle at 50% 118%, rgba(125, 211, 252, 0.18) 0 2px, transparent 2px 26px),
