@@ -3,7 +3,7 @@ import { getDb, ensureSchema } from "@/db";
 import { subscriptions, users } from "@/db/schema";
 import { getSession, isOwner } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
-import { addSubscriptionPeriod, revokeActiveSubscriptions } from "@/lib/subscription";
+import { addSubscriptionPeriod, addSubscriptionDays, revokeActiveSubscriptions } from "@/lib/subscription";
 import { evaluateAchievements } from "@/lib/achievements";
 import { eq, desc } from "drizzle-orm";
 
@@ -57,8 +57,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const userId = String(body.userId || "");
   const planId = String(body.planId || "");
-  if (!userId || !getPlan(planId)) {
+  const hasDays = body.days !== undefined && body.days !== null && body.days !== "";
+  const days = hasDays ? Math.floor(Number(body.days)) : 0;
+  if (!userId || (!getPlan(planId) && !hasDays)) {
     return NextResponse.json({ error: "Укажите участника и тариф" }, { status: 400 });
+  }
+  if (hasDays && (!Number.isInteger(days) || days < 1 || days > 90)) {
+    return NextResponse.json({ error: "Срок подписки: от 1 до 90 дней" }, { status: 400 });
   }
 
   await ensureSchema();
@@ -68,10 +73,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Участник не найден" }, { status: 404 });
   }
 
-  const created = await addSubscriptionPeriod(db, userId, planId, {
-    price: 0,
-    status: "granted",
-  });
+  const created = hasDays
+    ? await addSubscriptionDays(db, userId, days, { price: 0, status: "granted" })
+    : await addSubscriptionPeriod(db, userId, planId, { price: 0, status: "granted" });
   // Recipient earns the "Премиум" badge.
   await evaluateAchievements(db, { userId: target.id, username: target.username, isAdmin: target.isAdmin });
   return NextResponse.json({ success: true, subscription: created }, { status: 201 });

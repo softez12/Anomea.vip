@@ -14,6 +14,8 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
   const handleContinue = () => {
     if (!inviteCode.trim()) {
@@ -88,14 +90,27 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
               onChange={(e) => setUsername(e.target.value)}
               className="field w-full px-4 py-3.5 text-sm"
             />
-            <input
-              type="password"
-              placeholder="Пароль (от 6 символов)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleRegister()}
-              className="field w-full px-4 py-3.5 text-sm"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Пароль (от 6 символов)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
+                onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
+                autoComplete="new-password"
+                className="field w-full px-4 py-3.5 pr-20 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#958ea5] transition-colors hover:text-white"
+              >
+                {showPassword ? "Скрыть" : "Показать"}
+              </button>
+            </div>
+            {capsLock && <p className="text-[11px] text-amber-300">Нажат Caps Lock</p>}
           </div>
           {error && <p className="mt-4 text-center text-xs text-[#c48b80]">{error}</p>}
           <button
