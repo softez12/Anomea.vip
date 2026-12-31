@@ -32,7 +32,8 @@
 
   body {
     margin: 0;
-    background: #0c0b10;
+    background: transparent;
+    isolation: isolate;
     color: #f5f2fb;
     font-family: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -107,6 +108,28 @@
   @keyframes auroraScene {
     from { transform: translate3d(-2%, -1%, 0) scale(1.04); }
     to { transform: translate3d(2%, 1.5%, 0) scale(1.12); }
+  }
+  /* Theme scene decor animations (ThemeScene component). */
+  @keyframes sceneFall {
+    0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+    50% { transform: translate3d(var(--sway, 36px), 52vh, 0) rotate(185deg); }
+    100% { transform: translate3d(0, 112vh, 0) rotate(360deg); }
+  }
+  @keyframes sceneDrift {
+    from { transform: translateX(-25vw); }
+    to { transform: translateX(125vw); }
+  }
+  @keyframes sceneTwinkle {
+    0%, 100% { opacity: 0.15; }
+    50% { opacity: 0.95; }
+  }
+  @keyframes sceneSunPulse {
+    0%, 100% { transform: scale(1); opacity: 0.75; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+  @keyframes sceneWaveSlide {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
   html[data-bg="waves"] body::before {
     background:

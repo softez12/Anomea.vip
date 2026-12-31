@@ -8,13 +8,16 @@ export interface ThemePreset {
   label: string;
   acc1: string;
   acc2: string;
+  /** Decorative scene rendered by ThemeScene (summer/winter/...). */
+  scene?: string;
+  icon?: string;
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
   { id: "violet", label: "Фиолет", acc1: "#a086ff", acc2: "#c1aaff" },
   { id: "emerald", label: "Изумруд", acc1: "#34d399", acc2: "#6ee7b7" },
-  { id: "summer", label: "Лето", acc1: "#f59e0b", acc2: "#fb923c" },
-  { id: "winter", label: "Зима", acc1: "#38bdf8", acc2: "#7dd3fc" },
+  { id: "summer", label: "Лето", acc1: "#f59e0b", acc2: "#fb923c", scene: "summer", icon: "☀️" },
+  { id: "winter", label: "Зима", acc1: "#38bdf8", acc2: "#7dd3fc", scene: "winter", icon: "❄️" },
   { id: "rose", label: "Роза", acc1: "#fb7185", acc2: "#fda4af" },
   { id: "ocean", label: "Океан", acc1: "#22d3ee", acc2: "#67e8f9" },
   { id: "sunset", label: "Закат", acc1: "#fb923c", acc2: "#f472b6" },
@@ -32,6 +35,10 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "midnight", label: "Полночь", acc1: "#818cf8", acc2: "#c084fc" },
   { id: "mint", label: "Мята", acc1: "#5eead4", acc2: "#6ee7b7" },
   { id: "neon", label: "Неон", acc1: "#e879f9", acc2: "#22d3ee" },
+  { id: "autumn", label: "Осень", acc1: "#f97316", acc2: "#eab308", scene: "autumn", icon: "🍂" },
+  { id: "spring", label: "Весна", acc1: "#86efac", acc2: "#f9a8d4", scene: "spring", icon: "🌸" },
+  { id: "beach", label: "Пляж", acc1: "#38bdf8", acc2: "#fde68a", scene: "beach", icon: "🏖️" },
+  { id: "night", label: "Ночь", acc1: "#818cf8", acc2: "#cbd5e1", scene: "night", icon: "🌙" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);

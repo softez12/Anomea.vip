@@ -13,7 +13,8 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, petSpeciesImage, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, petSpeciesImage, themeById, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import ThemeScene from "@/components/ThemeScene";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -271,6 +272,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
+      <ThemeScene scene={themeById(prefs.theme).scene} animationsOff={prefs.animationsOff} />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
