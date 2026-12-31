@@ -367,6 +367,32 @@ const SCHEMA_DDL = `
     data BYTEA NOT NULL,
     PRIMARY KEY (upload_id, idx)
   );
+  CREATE TABLE IF NOT EXISTS loader_releases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    filename TEXT NOT NULL,
+    version TEXT,
+    size INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    data BYTEA NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    uploaded_by UUID REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS loader_uploads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    filename TEXT NOT NULL,
+    version TEXT,
+    size INTEGER NOT NULL,
+    total_chunks INTEGER NOT NULL,
+    uploaded_by UUID REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS loader_upload_chunks (
+    upload_id UUID NOT NULL REFERENCES loader_uploads(id),
+    idx INTEGER NOT NULL,
+    data BYTEA NOT NULL,
+    PRIMARY KEY (upload_id, idx)
+  );
   CREATE TABLE IF NOT EXISTS hwid_bindings (
     user_id UUID PRIMARY KEY REFERENCES users(id),
     hwid TEXT NOT NULL,

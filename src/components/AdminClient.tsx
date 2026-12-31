@@ -89,7 +89,7 @@ interface SubscriptionRow {
   isActive: boolean;
 }
 
-type Tab = "invites" | "users" | "badges" | "updates" | "subscriptions" | "dll";
+type Tab = "invites" | "users" | "badges" | "updates" | "subscriptions" | "loader" | "dll";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "invites", label: "Приглашения" },
@@ -97,6 +97,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "badges", label: "Значки" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "subscriptions", label: "Подписки" },
+  { id: "loader", label: "Лоадер" },
   { id: "dll", label: "DLL" },
 ];
 
@@ -125,6 +126,14 @@ export default function AdminClient({ username }: { username: string }) {
   const [dllUploading, setDllUploading] = useState(false);
   const [dllProgress, setDllProgress] = useState(0);
   const dllInputRef = useRef<HTMLInputElement>(null);
+
+  const [loaders, setLoaders] = useState<DllRelease[]>([]);
+  const [loaderFile, setLoaderFile] = useState<File | null>(null);
+  const [loaderVersion, setLoaderVersion] = useState("");
+  const [loaderError, setLoaderError] = useState("");
+  const [loaderUploading, setLoaderUploading] = useState(false);
+  const [loaderProgress, setLoaderProgress] = useState(0);
+  const loaderInputRef = useRef<HTMLInputElement>(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -186,6 +195,17 @@ export default function AdminClient({ username }: { username: string }) {
     }
   }, []);
 
+  const fetchLoaders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/loader");
+      const data = await res.json().catch(() => ({}));
+      setLoaders(data.releases || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const fetchUpdates = useCallback(async () => {
     setLoading(true);
     try {
@@ -232,8 +252,9 @@ export default function AdminClient({ username }: { username: string }) {
     else if (tab === "badges") fetchBadges();
     else if (tab === "updates") fetchUpdates();
     else if (tab === "subscriptions") fetchSubscriptions();
+    else if (tab === "loader") fetchLoaders();
     else fetchDlls();
-  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions, fetchBadges, fetchDlls]);
+  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions, fetchBadges, fetchLoaders, fetchDlls]);
 
   const createBadge = async () => {
     setBadgeMsg("");
@@ -569,6 +590,101 @@ export default function AdminClient({ username }: { username: string }) {
       return;
     }
     await fetchDlls();
+  };
+
+  const handleUploadLoader = async () => {
+    setLoaderError("");
+    if (!loaderFile) {
+      setLoaderError("Выберите файл .exe");
+      return;
+    }
+    if (!/\.exe$/i.test(loaderFile.name)) {
+      setLoaderError("Файл должен иметь расширение .exe");
+      return;
+    }
+    if (loaderFile.size === 0) {
+      setLoaderError("Файл пустой");
+      return;
+    }
+    setLoaderUploading(true);
+    setLoaderProgress(0);
+    try {
+      const totalChunks = Math.max(1, Math.ceil(loaderFile.size / DLL_CHUNK_SIZE));
+      let uploadId: string | null = null;
+      let finished = false;
+      for (let i = 0; i < totalChunks; i++) {
+        const slice = loaderFile.slice(
+          i * DLL_CHUNK_SIZE,
+          Math.min(loaderFile.size, (i + 1) * DLL_CHUNK_SIZE)
+        );
+        const data = arrayBufferToBase64(await slice.arrayBuffer());
+        const res: Response = await fetch("/api/admin/loader/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uploadId,
+            filename: loaderFile.name,
+            version: loaderVersion.trim() || undefined,
+            size: loaderFile.size,
+            totalChunks,
+            index: i,
+            data,
+          }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          uploadId?: string;
+          done?: boolean;
+        };
+        if (!res.ok) throw new Error(payload.error || "Не удалось загрузить лоадер");
+        if (payload.uploadId) uploadId = payload.uploadId;
+        setLoaderProgress(Math.round(((i + 1) / totalChunks) * 100));
+        if (payload.done) finished = true;
+      }
+      if (!finished) throw new Error("Загрузка не завершилась");
+      setLoaderFile(null);
+      setLoaderVersion("");
+      if (loaderInputRef.current) loaderInputRef.current.value = "";
+      await fetchLoaders();
+    } catch (e) {
+      setLoaderError(e instanceof Error ? e.message : "Не удалось загрузить лоадер");
+    } finally {
+      setLoaderUploading(false);
+    }
+  };
+
+  const handleActivateLoader = async (id: string) => {
+    setLoaderError("");
+    const res = await fetch("/api/admin/loader", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setLoaderError(data.error || "Не удалось сделать релиз активным");
+      return;
+    }
+    await fetchLoaders();
+  };
+
+  const handleDeleteLoader = async (id: string, name: string, active: boolean) => {
+    const question = active
+      ? `Удалить активный лоадер ${name}? Участники не смогут его скачать, пока вы не загрузите новый.`
+      : `Удалить релиз ${name}?`;
+    if (!window.confirm(question)) return;
+    setLoaderError("");
+    const res = await fetch("/api/admin/loader", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setLoaderError(data.error || "Не удалось удалить релиз");
+      return;
+    }
+    await fetchLoaders();
   };
 
   const handleAddUpdate = async () => {
@@ -1075,6 +1191,101 @@ export default function AdminClient({ username }: { username: string }) {
                       >
                         Удалить
                       </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Loader.exe releases */}
+        {tab === "loader" && !loading && (
+          <section className="fade-in grid gap-8 md:grid-cols-5">
+            <div className="card p-6 md:col-span-2 md:h-fit">
+              <p className="label mb-3">Загрузка лоадера</p>
+              <h2 className="mb-2 text-lg font-light">Новый релиз Loader.exe</h2>
+              <p className="mb-6 text-xs leading-relaxed text-[#958ea5]">
+                Добавлять лоадер может только владелец. Загруженный файл сразу становится активным
+                и выдаётся в кабинете участников с подпиской. DLL в кабинете не раздаётся — её
+                получает только лоадер (Bearer-токен + привязка HWID + активная подписка).
+              </p>
+              <div className="space-y-3">
+                <input
+                  ref={loaderInputRef}
+                  type="file"
+                  accept=".exe"
+                  onChange={(e) => setLoaderFile(e.target.files?.[0] || null)}
+                  className="block w-full cursor-pointer text-xs text-[#958ea5] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#f5f2fb]/10 file:px-4 file:py-2 file:text-xs file:text-[#f5f2fb]"
+                />
+                {loaderFile && (
+                  <p className="text-xs text-[#958ea5]">
+                    {loaderFile.name} · {fmtBytes(loaderFile.size)}
+                  </p>
+                )}
+                <input
+                  type="text"
+                  placeholder="Версия (например 1.0.2)"
+                  value={loaderVersion}
+                  maxLength={40}
+                  onChange={(e) => setLoaderVersion(e.target.value)}
+                  className="field w-full px-4 py-3 text-sm"
+                />
+                {loaderUploading && (
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#f5f2fb]/10">
+                    <div className="h-full rounded-full bg-[#b8a2ff] transition-all" style={{ width: `${loaderProgress}%` }} />
+                  </div>
+                )}
+                {loaderError && <p className="text-xs text-[#e9a4af]">{loaderError}</p>}
+                <button
+                  onClick={handleUploadLoader}
+                  disabled={loaderUploading}
+                  className="btn btn-primary mt-2 w-full py-3 text-xs uppercase tracking-[0.2em]"
+                >
+                  {loaderUploading ? `Загрузка ${loaderProgress}%` : "Загрузить лоадер"}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3 md:col-span-3">
+              {loaders.length === 0 ? (
+                <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">Лоадер ещё не загружен</p>
+              ) : (
+                loaders.map((d) => (
+                  <div key={d.id} className="card-quiet p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm">{d.filename}</p>
+                          {d.version && <span className="label text-[#b8a2ff]">v{d.version}</span>}
+                          {d.isActive ? (
+                            <span className="label text-[#9db39a]">активен</span>
+                          ) : (
+                            <span className="label text-[#958ea5]">архив</span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#958ea5]">
+                          {fmtBytes(d.size)} · {fmtDate(d.createdAt)}
+                          {d.uploadedByUsername ? ` · ${d.uploadedByUsername}` : ""}
+                        </p>
+                        <p className="mt-1 truncate font-mono text-[10px] text-[#958ea5]">sha256: {d.sha256}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                        {!d.isActive && (
+                          <button
+                            onClick={() => handleActivateLoader(d.id)}
+                            className="btn btn-sand rounded-full px-4 py-2 text-xs"
+                          >
+                            Сделать активным
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDeleteLoader(d.id, d.filename, d.isActive)}
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#e9a4af]"
+                        >
+                          Удалить
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))

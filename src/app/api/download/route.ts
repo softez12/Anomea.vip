@@ -1,23 +1,30 @@
-import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
-import { canDownloadDll, dllDownloadResponse, getActiveDll } from "@/lib/dll";
+import { canDownloadDll } from "@/lib/dll";
+import { getActiveLoader, loaderDownloadResponse } from "@/lib/loader-exe";
 import { profiles } from "@/db/schema";
 import { sql } from "drizzle-orm";
 import { evaluateAchievements } from "@/lib/achievements";
 
-/** Cabinet download: serves the active loader DLL to the owner and subscribed members. */
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/**
+ * Cabinet download: serves the active Loader.exe to the owner and subscribed
+ * members. The injected DLL is never handed out from the website — only the
+ * loader itself downloads it (with Bearer + HWID + active subscription).
+ */
 export async function GET() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   await ensureSchema();
   const db = await getDb();
 
   if (!(await canDownloadDll(db, session))) {
-    return NextResponse.json(
+    return Response.json(
       { error: "Скачивание доступно только с активной подпиской" },
       { status: 402 }
     );
@@ -37,10 +44,10 @@ export async function GET() {
     // Download itself must not fail because of quest bookkeeping.
   }
 
-  const dll = await getActiveDll(db);
-  if (!dll) {
-    return NextResponse.json({ error: "DLL ещё не загружен на сервер" }, { status: 404 });
+  const loader = await getActiveLoader(db);
+  if (!loader) {
+    return Response.json({ error: "Лоадер ещё не загружен на сервер" }, { status: 404 });
   }
 
-  return dllDownloadResponse(dll);
+  return loaderDownloadResponse(loader);
 }

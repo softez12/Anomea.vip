@@ -40,7 +40,7 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
-interface DllInfo {
+interface LoaderInfo {
   filename: string;
   version: string | null;
   size: number;
@@ -132,7 +132,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
-  const [dll, setDll] = useState<DllInfo | null>(null);
+  const [loader, setLoader] = useState<LoaderInfo | null>(null);
   const [hwid, setHwid] = useState<string | null>(null);
   const [hwidBusy, setHwidBusy] = useState(false);
   const [meCanManage, setMeCanManage] = useState(false);
@@ -150,11 +150,11 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   const fetchData = useCallback(async () => {
     try {
-      const [updatesRes, meRes, profileRes, dllRes] = await Promise.all([
+      const [updatesRes, meRes, profileRes, loaderRes] = await Promise.all([
         fetch("/api/updates"),
         fetch("/api/auth/me"),
         fetch("/api/profile/me"),
-        fetch("/api/loader/dll?meta=1").catch(() => null),
+        fetch("/api/download/loader?meta=1").catch(() => null),
       ]);
       if (profileRes.ok) {
         const prof = await profileRes.json().catch(() => null);
@@ -199,11 +199,11 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         setMeCanManage(Boolean(me.canManageTickets) || (me.roles || []).includes("beta"));
         setHwid(me.hwid || null);
       }
-      if (dllRes && dllRes.ok) {
-        const data = await dllRes.json().catch(() => ({}));
-        setDll(data.dll || null);
+      if (loaderRes && loaderRes.ok) {
+        const data = await loaderRes.json().catch(() => ({}));
+        setLoader(data.loader || null);
       } else {
-        setDll(null);
+        setLoader(null);
       }
     } catch {
       // The page still renders without live data.
@@ -270,7 +270,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   };
 
   const fetchFile = async (onProgress: (r: number | null) => void): Promise<Blob> => {
-    const res = await fetch("/api/download");
+    const res = await fetch("/api/download/loader");
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       if (res.status === 402) await fetchData();
@@ -560,29 +560,29 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             </div>
             <p className="label mb-3">Материалы круга</p>
             <h2 className="mb-3 text-2xl font-medium">
-              {hasAccess ? (dll ? "Скачать DLL" : "DLL пока нет") : "Материалы закрыты"}
+              {hasAccess ? (loader ? "Скачать лоадер" : "Лоадер пока нет") : "Материалы закрыты"}
             </h2>
             <p className="mx-auto mb-8 max-w-sm text-sm leading-relaxed text-[#958ea5]">
               {hasAccess
-                ? dll
-                  ? "Актуальная сборка для лоадера — доступна в любой момент."
-                  : "Владелец ещё не загрузил DLL. Загляните чуть позже."
+                ? loader
+                  ? "Актуальный лоадер Anomea — войдите в него со своим аккаунтом, DLL он получит сам."
+                  : "Владелец ещё не загрузил лоадер. Загляните чуть позже."
                 : "Скачивание откроется сразу после оформления подписки."}
             </p>
-            {hasAccess && dll && (
+            {hasAccess && loader && (
               <p className="mb-6 text-xs text-[#958ea5]">
-                {dll.filename}
-                {dll.version ? ` · v${dll.version}` : ""} · {fmtBytes(dll.size)}
+                {loader.filename}
+                {loader.version ? ` · v${loader.version}` : ""} · {fmtBytes(loader.size)}
               </p>
             )}
-            {hasAccess && !dll && !updatesLoading ? (
-              <p className="mx-auto max-w-xs text-xs text-[#958ea5]">DLL ещё не загружен на сервер.</p>
+            {hasAccess && !loader && !updatesLoading ? (
+              <p className="mx-auto max-w-xs text-xs text-[#958ea5]">Лоадер ещё не загружен на сервер.</p>
             ) : (
               <DownloadLoader
                 onDownload={fetchFile}
-                filename={dll?.filename || "module.dll"}
+                filename={loader?.filename || "Loader.exe"}
                 locked={!hasAccess}
-                disabled={hasAccess && !dll}
+                disabled={hasAccess && !loader}
                 onLocked={() => go("subscription")}
               />
             )}
