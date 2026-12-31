@@ -13,7 +13,7 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, petSpeciesEmoji, petSpeciesImage, themeById, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, petSpeciesEmoji, petSpeciesImage, themeById, SITE_BG_IDS, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import ThemeScene from "@/components/ThemeScene";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
@@ -77,6 +77,11 @@ const FEATURES: { title: string; description: string; img: string }[] = [
     title: "Рейдж",
     description: "Рейдж-режим для жёсткой игры: максимум скорости и подавления.",
     img: "/features/rage.jpg",
+  },
+  {
+    title: "СемиРейдж",
+    description: "Семи-рейдж режим: баланс скорости и точности для уверенной игры.",
+    img: "/features/semi-rage.jpg",
   },
 ];
 
@@ -208,7 +213,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.bg = prefs.siteBg;
+    root.dataset.bg = (SITE_BG_IDS as readonly string[]).includes(prefs.siteBg) ? prefs.siteBg : "glow";
     root.dataset.cards = prefs.cardStyle;
     root.dataset.radius = prefs.uiRadius;
   }, [prefs.siteBg, prefs.cardStyle, prefs.uiRadius]);
