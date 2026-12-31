@@ -480,7 +480,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
       <div
         ref={bubbleRef}
         style={{ borderColor: "color-mix(in srgb, var(--acc1) 50%, transparent)" }}
-        className={`absolute bottom-full mb-2 max-w-[340px] rounded-2xl border-2 bg-[#17141f]/97 px-5 py-3 text-center text-[15px] font-bold leading-snug text-white shadow-[0_14px_44px_-10px_var(--acc1)] backdrop-blur-sm transition-all duration-300 ${
+        className={`absolute bottom-full mb-2 max-w-[340px] rounded-2xl border-2 bg-[#17141f]/97 px-5 py-3 text-center text-[15px] font-bold leading-snug text-white shadow-[0_14px_44px_-10px_var(--acc1)] backdrop-blur-sm transition-all duration-150 ${
           bubbleAlign === "left" ? "left-0 rounded-bl-sm" : bubbleAlign === "right" ? "right-0 rounded-br-sm" : "left-1/2 -translate-x-1/2 rounded-bl-sm"
         } ${
           bubble ? "translate-y-0 scale-100 opacity-100" : "translate-y-1 scale-75 opacity-0"

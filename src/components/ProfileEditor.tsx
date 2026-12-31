@@ -86,10 +86,10 @@ function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; la
       aria-checked={on}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[#a086ff]" : "bg-white/10"}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${on ? "bg-[#a086ff]" : "bg-white/10"}`}
     >
       <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${on ? "left-[22px]" : "left-0.5"}`}
+        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-150 ${on ? "left-[22px]" : "left-0.5"}`}
       />
     </button>
   );

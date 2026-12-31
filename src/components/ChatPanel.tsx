@@ -175,7 +175,7 @@ export default function ChatPanel() {
           messages.map((m) => (
             <div key={m.id} className="chat-msg group flex items-start gap-3">
               {m.authorUsername ? (
-                <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} aria-label={`Профиль ${m.authorUsername}`} className="shrink-0 transition-transform duration-300 hover:scale-105">
+                <Link href={`/profile/${encodeURIComponent(m.authorUsername)}`} aria-label={`Профиль ${m.authorUsername}`} className="shrink-0 transition-transform duration-150 hover:scale-105">
                   <Avatar
                     username={m.authorUsername}
                     avatarUrl={m.authorAvatar}
