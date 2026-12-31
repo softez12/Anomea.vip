@@ -773,7 +773,7 @@ export default function AdminClient({ username }: { username: string }) {
                       key={b.id}
                       type="button"
                       onClick={() => toggleBadge(b.id, owned)}
-                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 ${
+                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 ${
                         owned ? "bg-white/[0.05]" : "bg-white/[0.015] opacity-75 hover:opacity-100"
                       }`}
                       style={{ borderColor: owned ? `color-mix(in srgb, ${b.color} 50%, transparent)` : "rgba(255,255,255,0.08)" }}

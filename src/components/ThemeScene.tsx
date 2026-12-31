@@ -237,7 +237,7 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
     <div
       aria-hidden
       className="pointer-events-none fixed inset-0 overflow-hidden"
-      style={{ zIndex: -1, animation: anim ? "sceneFade 0.55s ease-out both" : undefined }}
+      style={{ zIndex: -1, animation: anim ? "sceneFade 0.3s ease-out both" : undefined }}
     >
       {scene === "winter" && (
         <>

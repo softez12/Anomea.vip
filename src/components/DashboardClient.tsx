@@ -54,6 +54,11 @@ const SECTIONS: { id: Section; label: string }[] = [
 
 const FEATURES: { title: string; description: string; img: string }[] = [
   {
+    title: "Лоадер Anomea",
+    description: "Фирменный лоадер: подписки, игры и быстрый запуск — всё в одном окне.",
+    img: "/features/loader.jpg",
+  },
+  {
     title: "Расширенный мувмент",
     description: "Расширенное движение: стрейфы, распрыжки и плавность на любом сервере.",
     img: "/features/movement.jpg",
@@ -282,7 +287,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             <Link
               href={`/profile/${encodeURIComponent(username)}`}
               title="Мой профиль"
-              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition-all duration-300 hover:border-white/25 hover:bg-white/[0.06]"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.06]"
             >
               <Avatar username={username} avatarUrl={myAvatar.avatarUrl} nickColor={myAvatar.nickColor} className="h-8 w-8 text-xs" />
               <span className="hidden text-xs font-medium sm:inline" style={{ color: myAvatar.nickColor || undefined }}>
@@ -421,7 +426,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                   <figure
                     key={f.title}
                     onClick={() => go(hasAccess ? "materials" : "subscription")}
-                    className="card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-300 hover:shadow-[0_26px_54px_-22px_var(--acc1)]"
+                    className="card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-150 hover:shadow-[0_26px_54px_-22px_var(--acc1)]"
                     style={{ animationDelay: `${i * 70}ms` }}
                   >
                     <div className="relative aspect-[16/10] overflow-hidden">
