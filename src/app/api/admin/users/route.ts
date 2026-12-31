@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { eq, ilike } from "drizzle-orm";
 import { getDb, ensureSchema } from "@/db";
-import { users, userRoles, userBans } from "@/db/schema";
+import { users, userRoles, userBans, hwidBindings } from "@/db/schema";
 import { getSession, isOwner, signToken, OWNER_USERNAME } from "@/lib/auth";
 
 export async function GET() {
@@ -36,11 +36,18 @@ export async function GET() {
   const banRows = await db.select().from(userBans);
   const banned = new Set<string>(banRows.map((b: { userId: string }) => b.userId));
 
+  const hwidRows = await db.select().from(hwidBindings);
+  const hwidByUser = new Map<string, string>();
+  for (const h of hwidRows as { userId: string; hwid: string }[]) {
+    hwidByUser.set(h.userId, h.hwid);
+  }
+
   return NextResponse.json({
     users: allUsers.map((u: (typeof allUsers)[number]) => ({
       ...u,
       roles: rolesByUser.get(u.id) || [],
       banned: banned.has(u.id),
+      hwid: hwidByUser.get(u.id) ?? null,
     })),
   });
 }
