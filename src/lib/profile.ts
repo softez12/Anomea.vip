@@ -1,7 +1,7 @@
 import { asc, eq, ilike } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { profileMessages, profiles, users, type Profile } from "@/db/schema";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS, PET_SPECIES_IDS } from "@/lib/appearance";
 import { getUserRoles, displayRoles } from "@/lib/roles";
 import { getUserBadges, getBadgesForUsers, type OwnedBadge } from "@/lib/achievements";
 import { isOwner, type JWTPayload as _JWT } from "@/lib/auth";
@@ -49,6 +49,9 @@ export interface ProfileData {
   bannerPos: string;
   bioAlign: string;
   avatarSize: number;
+  petSpecies: string;
+  cursorSparkles: boolean;
+  bannerBlur: number;
   lastSeen: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
@@ -101,6 +104,9 @@ export const DEFAULT_PROFILE: ProfileData = {
   bannerPos: "center",
   bioAlign: "left",
   avatarSize: 128,
+  petSpecies: "frog",
+  cursorSparkles: false,
+  bannerBlur: 0,
   lastSeen: null,
   avatarUrl: null,
   bannerUrl: null,
@@ -155,6 +161,9 @@ export function serializeProfile(row: Profile | undefined | null): ProfileData {
     bannerPos: BANNER_POSITION_IDS.includes(row.bannerPos as (typeof BANNER_POSITION_IDS)[number]) ? row.bannerPos : "center",
     bioAlign: BIO_ALIGN_IDS.includes(row.bioAlign as (typeof BIO_ALIGN_IDS)[number]) ? row.bioAlign : "left",
     avatarSize: typeof row.avatarSize === "number" ? Math.min(176, Math.max(72, row.avatarSize)) : 128,
+    petSpecies: PET_SPECIES_IDS.includes(row.petSpecies as (typeof PET_SPECIES_IDS)[number]) ? row.petSpecies : "frog",
+    cursorSparkles: Boolean(row.cursorSparkles),
+    bannerBlur: typeof row.bannerBlur === "number" ? Math.min(8, Math.max(0, row.bannerBlur)) : 0,
     lastSeen: row.lastSeen ? new Date(row.lastSeen as unknown as string).toISOString() : null,
     avatarUrl: row.avatarUrl ?? null,
     bannerUrl: row.bannerUrl ?? null,
@@ -214,6 +223,9 @@ export async function upsertProfile(db: AppDb, userId: string, patch: Partial<Pr
   if (patch.bannerPos !== undefined) values.bannerPos = patch.bannerPos;
   if (patch.bioAlign !== undefined) values.bioAlign = patch.bioAlign;
   if (patch.avatarSize !== undefined) values.avatarSize = patch.avatarSize;
+  if (patch.petSpecies !== undefined) values.petSpecies = patch.petSpecies;
+  if (patch.cursorSparkles !== undefined) values.cursorSparkles = patch.cursorSparkles;
+  if (patch.bannerBlur !== undefined) values.bannerBlur = patch.bannerBlur;
   if (patch.avatarUrl !== undefined) values.avatarUrl = patch.avatarUrl;
   if (patch.bannerUrl !== undefined) values.bannerUrl = patch.bannerUrl;
   if (patch.style !== undefined) values.style = patch.style;

@@ -6,12 +6,14 @@ import { useEffect, useRef } from "react";
  * A soft halo of the site accent colour that lazily follows the cursor.
  * One rAF loop, transform-only writes — cheap on any device. Desktop only.
  */
-export default function CursorGlow({ ring = false, glow = true, intensity = 100 }: { ring?: boolean; glow?: boolean; intensity?: number }) {
+export default function CursorGlow({ ring = false, glow = true, intensity = 100, sparkles = false }: { ring?: boolean; glow?: boolean; intensity?: number; sparkles?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
+  const poolRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
+    const pool = poolRef.current;
     if (!el) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
@@ -20,9 +22,28 @@ export default function CursorGlow({ ring = false, glow = true, intensity = 100 
     let raf = 0;
     let shown = false;
 
+    let sparkIdx = 0;
+    let lastSpark = 0;
     const onMove = (e: MouseEvent) => {
       tx = e.clientX;
       ty = e.clientY;
+      if (sparkles && pool && pool.children.length && performance.now() - lastSpark > 90) {
+        lastSpark = performance.now();
+        const el2 = pool.children[sparkIdx++ % pool.children.length] as HTMLElement;
+        el2.style.left = `${tx}px`;
+        el2.style.top = `${ty}px`;
+        const dx = (Math.random() - 0.5) * 56;
+        const dy = -(16 + Math.random() * 30);
+        const rot = (Math.random() - 0.5) * 120;
+        el2.animate(
+          [
+            { transform: "translate(-50%, -50%) scale(0.5) rotate(0deg)", opacity: 0 },
+            { opacity: 1, offset: 0.3 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.15) rotate(${rot}deg)`, opacity: 0 },
+          ],
+          { duration: 620 + Math.random() * 260, easing: "ease-out" }
+        );
+      }
       if (!shown) {
         shown = true;
         x = tx;
@@ -57,10 +78,19 @@ export default function CursorGlow({ ring = false, glow = true, intensity = 100 
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, [glow, intensity]);
+  }, [glow, intensity, sparkles]);
 
   return (
     <>
+    {sparkles && (
+      <div ref={poolRef} aria-hidden className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
+        {["✨", "⭐", "💫", "✨", "⭐", "💫", "✨", "⭐", "💫", "✨"].map((em, i) => (
+          <span key={i} className="absolute text-[11px] opacity-0 will-change-transform">
+            {em}
+          </span>
+        ))}
+      </div>
+    )}
     {ring && (
       <div
         ref={ringRef}

@@ -22,6 +22,8 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "mono", label: "Моно", acc1: "#e5e7eb", acc2: "#9ca3af" },
   { id: "crimson", label: "Багрец", acc1: "#ef4444", acc2: "#f97316" },
   { id: "aurora", label: "Аврора", acc1: "#2dd4bf", acc2: "#a78bfa" },
+  { id: "sakura", label: "Сакура", acc1: "#f472b6", acc2: "#fbcfe8" },
+  { id: "ice", label: "Лёд", acc1: "#67e8f9", acc2: "#e0f2fe" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);
@@ -137,6 +139,7 @@ export const FONT_STYLES = [
   { id: "clean", label: "Чистый" },
   { id: "mono", label: "Моноширинный" },
   { id: "round", label: "Круглый" },
+  { id: "serif", label: "Антиква" },
 ] as const;
 export const FONT_STYLE_IDS = FONT_STYLES.map((f) => f.id);
 
@@ -203,6 +206,20 @@ export const BIO_ALIGNS = [
 ] as const;
 export const BIO_ALIGN_IDS = BIO_ALIGNS.map((b) => b.id);
 
+/** Pet species: the frog photo or an emoji companion. */
+export const PET_SPECIES = [
+  { id: "frog", label: "Лягушка", emoji: "" },
+  { id: "cat", label: "Кот", emoji: "🐱" },
+  { id: "dog", label: "Пёс", emoji: "🐶" },
+  { id: "fox", label: "Лис", emoji: "🦊" },
+  { id: "panda", label: "Панда", emoji: "🐼" },
+  { id: "owl", label: "Сова", emoji: "🦉" },
+] as const;
+export const PET_SPECIES_IDS = PET_SPECIES.map((x) => x.id);
+export function petSpeciesEmoji(id: string): string {
+  return (PET_SPECIES.find((x) => x.id === id) || PET_SPECIES[0]).emoji;
+}
+
 /** Site-wide preferences applied by the cabinet shell. */
 export interface SitePrefs {
   theme: string;
@@ -226,6 +243,8 @@ export interface SitePrefs {
   bgPreset: string;
   bgDim: number;
   bgBlur: number;
+  petSpecies: string;
+  cursorSparkles: boolean;
 }
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
@@ -250,4 +269,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   bgPreset: "none",
   bgDim: 68,
   bgBlur: 0,
+  petSpecies: "frog",
+  cursorSparkles: false,
 };

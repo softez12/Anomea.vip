@@ -12,7 +12,7 @@ import {
   cleanText,
   type ProfileData,
 } from "@/lib/profile";
-import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS } from "@/lib/appearance";
+import { THEME_IDS, PROFILE_STYLE_IDS, WEATHERS, SITE_BG_IDS, PET_SKIN_IDS, NICK_STYLE_IDS, FONT_STYLE_IDS, CARD_STYLE_IDS, UI_RADIUS_IDS, AVATAR_SHAPE_IDS, BANNER_FX_IDS, BG_PRESET_IDS, BANNER_POSITION_IDS, BIO_ALIGN_IDS, PET_SPECIES_IDS } from "@/lib/appearance";
 import { evaluateAchievements, getUserBadges } from "@/lib/achievements";
 
 /** GET — my extended profile + site preferences + earned badges. */
@@ -109,6 +109,11 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.bioAlign === "string" && (BIO_ALIGN_IDS as readonly string[]).includes(body.bioAlign)) patch.bioAlign = body.bioAlign;
   if (typeof body.avatarSize === "number" && Number.isFinite(body.avatarSize)) {
     patch.avatarSize = Math.min(176, Math.max(72, Math.floor(body.avatarSize)));
+  }
+  if (typeof body.petSpecies === "string" && (PET_SPECIES_IDS as readonly string[]).includes(body.petSpecies)) patch.petSpecies = body.petSpecies;
+  if (typeof body.cursorSparkles === "boolean") patch.cursorSparkles = body.cursorSparkles;
+  if (typeof body.bannerBlur === "number" && Number.isFinite(body.bannerBlur)) {
+    patch.bannerBlur = Math.min(8, Math.max(0, Math.floor(body.bannerBlur)));
   }
 
   if (Object.keys(patch).length === 0) {
