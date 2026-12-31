@@ -95,6 +95,7 @@ export default function AdminClient({ username }: { username: string }) {
   const [badgeBusy, setBadgeBusy] = useState(false);
 
   const [grantPlan, setGrantPlan] = useState<Record<string, string>>({});
+  const [grantDays, setGrantDays] = useState<Record<string, string>>({});
   const [grantingUser, setGrantingUser] = useState<string | null>(null);
 
   const [updTitle, setUpdTitle] = useState("");
@@ -284,18 +285,28 @@ export default function AdminClient({ username }: { username: string }) {
 
   const handleGrant = async (userId: string) => {
     setActionError("");
+    const days = Number(grantDays[userId]);
+    if (grantDays[userId] && (!Number.isInteger(days) || days < 1 || days > 90)) {
+      setActionError("Срок подписки: от 1 до 90 дней");
+      return;
+    }
     setGrantingUser(userId);
     try {
       const res = await fetch("/api/admin/subscriptions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, planId: grantPlan[userId] || "month" }),
+        body: JSON.stringify(
+          grantDays[userId]
+            ? { userId, days: Number(grantDays[userId]) }
+            : { userId, planId: grantPlan[userId] || "month" },
+        ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setActionError(data.error || "Не удалось выдать подписку");
         return;
       }
+      setGrantDays((prev) => ({ ...prev, [userId]: "" }));
       await fetchUsers();
     } catch {
       setActionError("Нет соединения. Попробуйте ещё раз.");
@@ -652,6 +663,17 @@ export default function AdminClient({ username }: { username: string }) {
                                   </option>
                                 ))}
                               </select>
+                              <input
+                                type="number"
+                                min={1}
+                                max={90}
+                                inputMode="numeric"
+                                placeholder="Дней 1–90"
+                                value={grantDays[user.id] || ""}
+                                onChange={(e) => setGrantDays({ ...grantDays, [user.id]: e.target.value })}
+                                className="field w-24 px-3 py-2 text-xs"
+                                aria-label="Свои дни подписки (1-90)"
+                              />
                               <button
                                 onClick={() => handleGrant(user.id)}
                                 disabled={grantingUser === user.id}
