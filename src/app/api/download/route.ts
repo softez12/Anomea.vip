@@ -1,34 +1,30 @@
 import { NextResponse } from "next/server";
-import { getSession, isOwner } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
-import { getActiveSubscription } from "@/lib/subscription";
+import { canDownloadDll, dllDownloadResponse, getActiveDll } from "@/lib/dll";
 import { profiles } from "@/db/schema";
 import { sql } from "drizzle-orm";
 import { evaluateAchievements } from "@/lib/achievements";
 
+/** Cabinet download: serves the active loader DLL to the owner and subscribed members. */
 export async function GET() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Materials are open to the admin and to members with an active subscription.
-  if (!isOwner(session)) {
-    await ensureSchema();
-    const db = await getDb();
-    const active = await getActiveSubscription(db, session.userId);
-    if (!active) {
-      return NextResponse.json(
-        { error: "Скачивание доступно только с активной подпиской" },
-        { status: 402 }
-      );
-    }
+  await ensureSchema();
+  const db = await getDb();
+
+  if (!(await canDownloadDll(db, session))) {
+    return NextResponse.json(
+      { error: "Скачивание доступно только с активной подпиской" },
+      { status: 402 }
+    );
   }
 
   // Count the download (quest progress), then hand out the file.
   try {
-    await ensureSchema();
-    const db = await getDb();
     await db
       .insert(profiles)
       .values({ userId: session.userId, downloadsCount: 1, updatedAt: new Date() })
@@ -41,15 +37,10 @@ export async function GET() {
     // Download itself must not fail because of quest bookkeeping.
   }
 
-  // Return a simple text file as placeholder download
-  // In production, replace with actual file content / S3 signed URL redirect
-  const content = `anomea.vip — Ближе к кругу\n\nДобро пожаловать, ${session.username}.\n\nСпасибо, что вы в окружении круга.\n\n— Команда anomea.vip`;
+  const dll = await getActiveDll(db);
+  if (!dll) {
+    return NextResponse.json({ error: "DLL ещё не загружен на сервер" }, { status: 404 });
+  }
 
-  return new NextResponse(content, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/plain",
-      "Content-Disposition": `attachment; filename="anomea-welcome.txt"`,
-    },
-  });
+  return dllDownloadResponse(dll);
 }

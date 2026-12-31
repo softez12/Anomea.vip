@@ -1,4 +1,14 @@
-import { pgTable, text, timestamp, boolean, uuid, integer, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, integer, primaryKey, customType } from "drizzle-orm/pg-core";
+
+/** Binary column (PostgreSQL BYTEA, also supported by the embedded PGLite backend). */
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType() {
+    return "bytea";
+  },
+  fromDriver(value: Buffer | Uint8Array) {
+    return Buffer.isBuffer(value) ? value : Buffer.from(value);
+  },
+});
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -239,3 +249,60 @@ export type ChatMessage = typeof chatMessages.$inferSelect;
 export type ProfileMessage = typeof profileMessages.$inferSelect;
 export type Badge = typeof badges.$inferSelect;
 export type UserBadge = typeof userBadges.$inferSelect;
+
+/**
+ * Loader DLL releases. The binary lives in the database (BYTEA, encrypted when
+ * DLL_STORAGE_KEY is set). Only the owner (ShowYT) uploads them; exactly one
+ * release is active — the loader downloads the active one.
+ */
+export const dllReleases = pgTable("dll_releases", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  filename: text("filename").notNull(),
+  version: text("version"),
+  size: integer("size").notNull(),
+  sha256: text("sha256").notNull(),
+  data: bytea("data").notNull(),
+  isActive: boolean("is_active").notNull().default(false),
+  uploadedBy: uuid("uploaded_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Chunked upload session for a DLL (owner only). */
+export const dllUploads = pgTable("dll_uploads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  filename: text("filename").notNull(),
+  version: text("version"),
+  size: integer("size").notNull(),
+  totalChunks: integer("total_chunks").notNull(),
+  uploadedBy: uuid("uploaded_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const dllUploadChunks = pgTable(
+  "dll_upload_chunks",
+  {
+    uploadId: uuid("upload_id")
+      .notNull()
+      .references(() => dllUploads.id),
+    idx: integer("idx").notNull(),
+    data: bytea("data").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.uploadId, t.idx] })]
+);
+
+/**
+ * One computer per account: the loader sends its hardware id (X-HWID); the
+ * first one is bound, any other is rejected until the binding is reset from
+ * the site (by the user or the owner).
+ */
+export const hwidBindings = pgTable("hwid_bindings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  hwid: text("hwid").notNull(),
+  boundAt: timestamp("bound_at").notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
+});
+
+export type DllRelease = typeof dllReleases.$inferSelect;
+export type HwidBinding = typeof hwidBindings.$inferSelect;

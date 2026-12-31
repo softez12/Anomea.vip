@@ -100,6 +100,58 @@ async function main() {
   }
   console.log("token sign/verify: ok");
 
+  // 7. HWID binding rules
+  const { normalizeHwid, bindOrVerifyHwid, verifyHwidHeader, resetHwid, maskHwid } = await import(
+    "@/lib/hwid"
+  );
+  await resetHwid(db, member.id);
+  if (normalizeHwid("abc") !== null) throw new Error("short hwid accepted");
+  const hwA = "A1B2C3D4E5F60718293A4B5C6D7E8F90";
+  const hwB = "B1B2C3D4E5F60718293A4B5C6D7E8F90";
+  if (normalizeHwid(hwA) !== hwA) throw new Error("hwid normalize failed");
+  let bind = await bindOrVerifyHwid(db, member.id, hwA);
+  if (!bind.ok || !bind.boundNow) throw new Error("first hwid bind failed");
+  bind = await bindOrVerifyHwid(db, member.id, hwA);
+  if (!bind.ok || bind.boundNow) throw new Error("same hwid rebind failed");
+  bind = await bindOrVerifyHwid(db, member.id, hwB);
+  if (bind.ok || bind.reason !== "mismatch") throw new Error("different hwid was accepted");
+  if ((await verifyHwidHeader(db, member.id, hwB)).status !== "mismatch")
+    throw new Error("header mismatch not detected");
+  if ((await verifyHwidHeader(db, member.id, "")).status !== "missing")
+    throw new Error("missing header not detected");
+  await resetHwid(db, member.id);
+  bind = await bindOrVerifyHwid(db, member.id, hwB);
+  if (!bind.ok || !bind.boundNow) throw new Error("bind after reset failed");
+  const masked = maskHwid(hwB);
+  if (!masked || masked.length >= hwB.length) throw new Error("mask failed");
+  console.log("hwid bind/verify/reset: ok");
+
+  // 8. DLL encryption at rest (DLL_STORAGE_KEY)
+  const { encryptDllPayload, decryptDllPayload, isDllEncryptionEnabled } = await import("@/lib/dll");
+  const prevKey = process.env.DLL_STORAGE_KEY;
+  delete process.env.DLL_STORAGE_KEY;
+  const sample = Buffer.concat([Buffer.from("MZ"), Buffer.from("payload-1234567890")]);
+  if (isDllEncryptionEnabled()) throw new Error("encryption on without key");
+  if (!decryptDllPayload(encryptDllPayload(sample)).equals(sample))
+    throw new Error("plain passthrough failed");
+  process.env.DLL_STORAGE_KEY = "test-storage-key-123";
+  if (!isDllEncryptionEnabled()) throw new Error("encryption off with key");
+  const enc = encryptDllPayload(sample);
+  if (enc.equals(sample) || enc.subarray(0, 2).toString() !== "AN")
+    throw new Error("payload not encrypted");
+  if (!decryptDllPayload(enc).equals(sample)) throw new Error("encrypted roundtrip failed");
+  process.env.DLL_STORAGE_KEY = "another-key-456";
+  let tamperRejected = false;
+  try {
+    decryptDllPayload(enc);
+  } catch {
+    tamperRejected = true;
+  }
+  if (!tamperRejected) throw new Error("wrong key decrypted payload");
+  if (prevKey === undefined) delete process.env.DLL_STORAGE_KEY;
+  else process.env.DLL_STORAGE_KEY = prevKey;
+  console.log("dll encrypt/decrypt: ok");
+
   console.log("\nALL CHECKS PASSED ✅ (zero-config fallback backend)");
 }
 

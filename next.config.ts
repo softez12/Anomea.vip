@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // PGlite loads its wasm/data files relative to its own module path, which the
+  // bundler rewrites to a virtual /ROOT path. Keep it external so the embedded
+  // zero-config database works in dev and production builds as well.
+  serverExternalPackages: ["@electric-sql/pglite"],
   async headers() {
     return [
       {
