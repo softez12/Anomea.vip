@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice, PLANS, getPlan } from "@/lib/plans";
@@ -25,6 +25,41 @@ interface User {
   createdAt: string;
   roles: string[];
   banned: boolean;
+  hwid?: string | null;
+}
+
+function maskHwid(hwid: string): string {
+  return hwid.length <= 18 ? hwid : `${hwid.slice(0, 12)}…${hwid.slice(-4)}`;
+}
+
+interface DllRelease {
+  id: string;
+  filename: string;
+  version: string | null;
+  size: number;
+  sha256: string;
+  isActive: boolean;
+  createdAt: string;
+  uploadedByUsername?: string | null;
+}
+
+/** 2.5 MiB raw -> ~3.5 MB base64, keeps each request under the hosting body limit. */
+const DLL_CHUNK_SIZE = 2_621_440;
+
+function arrayBufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+function fmtBytes(n: number): string {
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(2)} МБ`;
+  if (n >= 1024) return `${(n / 1024).toFixed(1)} КБ`;
+  return `${n} Б`;
 }
 
 const ASSIGNABLE: { id: string; label: string }[] = [
@@ -54,7 +89,7 @@ interface SubscriptionRow {
   isActive: boolean;
 }
 
-type Tab = "invites" | "users" | "badges" | "updates" | "subscriptions";
+type Tab = "invites" | "users" | "badges" | "updates" | "subscriptions" | "dll";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "invites", label: "Приглашения" },
@@ -62,6 +97,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "badges", label: "Значки" },
   { id: "updates", label: "Апдейт-лог" },
   { id: "subscriptions", label: "Подписки" },
+  { id: "dll", label: "DLL" },
 ];
 
 const TAGS = ["Новое", "Улучшение", "Исправление", "Важное"];
@@ -81,6 +117,14 @@ export default function AdminClient({ username }: { username: string }) {
   const [updates, setUpdates] = useState<UpdateEntry[]>([]);
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [dlls, setDlls] = useState<DllRelease[]>([]);
+  const [dllFile, setDllFile] = useState<File | null>(null);
+  const [dllVersion, setDllVersion] = useState("");
+  const [dllError, setDllError] = useState("");
+  const [dllUploading, setDllUploading] = useState(false);
+  const [dllProgress, setDllProgress] = useState(0);
+  const dllInputRef = useRef<HTMLInputElement>(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -131,6 +175,17 @@ export default function AdminClient({ username }: { username: string }) {
     }
   }, []);
 
+  const fetchDlls = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/dll");
+      const data = await res.json().catch(() => ({}));
+      setDlls(data.releases || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const fetchUpdates = useCallback(async () => {
     setLoading(true);
     try {
@@ -176,8 +231,9 @@ export default function AdminClient({ username }: { username: string }) {
     else if (tab === "users") fetchUsers();
     else if (tab === "badges") fetchBadges();
     else if (tab === "updates") fetchUpdates();
-    else fetchSubscriptions();
-  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions, fetchBadges]);
+    else if (tab === "subscriptions") fetchSubscriptions();
+    else fetchDlls();
+  }, [tab, fetchInvites, fetchUsers, fetchUpdates, fetchSubscriptions, fetchBadges, fetchDlls]);
 
   const createBadge = async () => {
     setBadgeMsg("");
@@ -399,6 +455,122 @@ export default function AdminClient({ username }: { username: string }) {
     await fetchUsers();
   };
 
+  const handleResetHwid = async (userId: string, name: string) => {
+    if (
+      !window.confirm(
+        `Сбросить HWID для ${name}? Следующий вход в лоадер привяжет аккаунт к новому компьютеру.`
+      )
+    )
+      return;
+    setActionError("");
+    const res = await fetch("/api/admin/hwid", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setActionError(data.error || "Не удалось сбросить HWID");
+      return;
+    }
+    await fetchUsers();
+  };
+
+  const handleUploadDll = async () => {
+    setDllError("");
+    if (!dllFile) {
+      setDllError("Выберите файл .dll");
+      return;
+    }
+    if (!/\.dll$/i.test(dllFile.name)) {
+      setDllError("Файл должен иметь расширение .dll");
+      return;
+    }
+    if (dllFile.size === 0) {
+      setDllError("Файл пустой");
+      return;
+    }
+    setDllUploading(true);
+    setDllProgress(0);
+    try {
+      const totalChunks = Math.max(1, Math.ceil(dllFile.size / DLL_CHUNK_SIZE));
+      let uploadId: string | null = null;
+      let finished = false;
+      for (let i = 0; i < totalChunks; i++) {
+        const slice = dllFile.slice(
+          i * DLL_CHUNK_SIZE,
+          Math.min(dllFile.size, (i + 1) * DLL_CHUNK_SIZE)
+        );
+        const data = arrayBufferToBase64(await slice.arrayBuffer());
+        const res: Response = await fetch("/api/admin/dll/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uploadId,
+            filename: dllFile.name,
+            version: dllVersion.trim() || undefined,
+            size: dllFile.size,
+            totalChunks,
+            index: i,
+            data,
+          }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          uploadId?: string;
+          done?: boolean;
+        };
+        if (!res.ok) throw new Error(payload.error || "Не удалось загрузить DLL");
+        if (payload.uploadId) uploadId = payload.uploadId;
+        setDllProgress(Math.round(((i + 1) / totalChunks) * 100));
+        if (payload.done) finished = true;
+      }
+      if (!finished) throw new Error("Загрузка не завершилась");
+      setDllFile(null);
+      setDllVersion("");
+      if (dllInputRef.current) dllInputRef.current.value = "";
+      await fetchDlls();
+    } catch (e) {
+      setDllError(e instanceof Error ? e.message : "Не удалось загрузить DLL");
+    } finally {
+      setDllUploading(false);
+    }
+  };
+
+  const handleActivateDll = async (id: string) => {
+    setDllError("");
+    const res = await fetch("/api/admin/dll", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setDllError(data.error || "Не удалось сделать релиз активным");
+      return;
+    }
+    await fetchDlls();
+  };
+
+  const handleDeleteDll = async (id: string, name: string, active: boolean) => {
+    const question = active
+      ? `Удалить активный DLL ${name}? Лоадер не сможет его скачать, пока вы не загрузите новый.`
+      : `Удалить релиз ${name}?`;
+    if (!window.confirm(question)) return;
+    setDllError("");
+    const res = await fetch("/api/admin/dll", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setDllError(data.error || "Не удалось удалить релиз");
+      return;
+    }
+    await fetchDlls();
+  };
+
   const handleAddUpdate = async () => {
     setUpdError("");
     if (!updTitle.trim() || !updDescription.trim()) {
@@ -588,6 +760,9 @@ export default function AdminClient({ username }: { username: string }) {
                         <p className="mt-1 text-xs text-[#958ea5]">
                           Почта: {user.email || "—"} · Пароль: •••••••• (зашифрован) · Смен ника: {user.usernameChanges ?? 0}/3
                         </p>
+                        <p className="mt-1 text-xs text-[#958ea5]">
+                          HWID: {user.hwid ? maskHwid(user.hwid) : "не привязан"}
+                        </p>
                         <button
                           onClick={() => {
                             const opening = editingId !== user.id;
@@ -620,6 +795,14 @@ export default function AdminClient({ username }: { username: string }) {
                       </div>
                       {!user.isAdmin && (
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          {user.hwid && (
+                            <button
+                              onClick={() => handleResetHwid(user.id, user.username)}
+                              className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#e9a4af]"
+                            >
+                              Сбросить HWID
+                            </button>
+                          )}
                           <button
                             onClick={() => handleBan(user.id, user.banned, user.username)}
                             className={`btn rounded-full px-4 py-2 text-xs ${
@@ -892,6 +1075,100 @@ export default function AdminClient({ username }: { username: string }) {
                       >
                         Удалить
                       </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Loader DLL releases */}
+        {tab === "dll" && !loading && (
+          <section className="fade-in grid gap-8 md:grid-cols-5">
+            <div className="card p-6 md:col-span-2 md:h-fit">
+              <p className="label mb-3">Загрузка DLL</p>
+              <h2 className="mb-2 text-lg font-light">Новый релиз лоадера</h2>
+              <p className="mb-6 text-xs leading-relaxed text-[#958ea5]">
+                Добавлять DLL может только владелец. Загруженный файл сразу становится активным
+                и выдаётся лоадеру участников с подпиской.
+              </p>
+              <div className="space-y-3">
+                <input
+                  ref={dllInputRef}
+                  type="file"
+                  accept=".dll"
+                  onChange={(e) => setDllFile(e.target.files?.[0] || null)}
+                  className="block w-full cursor-pointer text-xs text-[#958ea5] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#f5f2fb]/10 file:px-4 file:py-2 file:text-xs file:text-[#f5f2fb]"
+                />
+                {dllFile && (
+                  <p className="text-xs text-[#958ea5]">
+                    {dllFile.name} · {fmtBytes(dllFile.size)}
+                  </p>
+                )}
+                <input
+                  type="text"
+                  placeholder="Версия (например 1.0.2)"
+                  value={dllVersion}
+                  maxLength={40}
+                  onChange={(e) => setDllVersion(e.target.value)}
+                  className="field w-full px-4 py-3 text-sm"
+                />
+                {dllUploading && (
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#f5f2fb]/10">
+                    <div className="h-full rounded-full bg-[#b8a2ff] transition-all" style={{ width: `${dllProgress}%` }} />
+                  </div>
+                )}
+                {dllError && <p className="text-xs text-[#e9a4af]">{dllError}</p>}
+                <button
+                  onClick={handleUploadDll}
+                  disabled={dllUploading}
+                  className="btn btn-primary mt-2 w-full py-3 text-xs uppercase tracking-[0.2em]"
+                >
+                  {dllUploading ? `Загрузка ${dllProgress}%` : "Загрузить DLL"}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3 md:col-span-3">
+              {dlls.length === 0 ? (
+                <p className="card-quiet p-10 text-center text-sm text-[#958ea5]">DLL ещё не загружен</p>
+              ) : (
+                dlls.map((d) => (
+                  <div key={d.id} className="card-quiet p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm">{d.filename}</p>
+                          {d.version && <span className="label text-[#b8a2ff]">v{d.version}</span>}
+                          {d.isActive ? (
+                            <span className="label text-[#9db39a]">активен</span>
+                          ) : (
+                            <span className="label text-[#958ea5]">архив</span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#958ea5]">
+                          {fmtBytes(d.size)} · {fmtDate(d.createdAt)}
+                          {d.uploadedByUsername ? ` · ${d.uploadedByUsername}` : ""}
+                        </p>
+                        <p className="mt-1 truncate font-mono text-[10px] text-[#958ea5]">sha256: {d.sha256}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                        {!d.isActive && (
+                          <button
+                            onClick={() => handleActivateDll(d.id)}
+                            className="btn btn-sand rounded-full px-4 py-2 text-xs"
+                          >
+                            Сделать активным
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDeleteDll(d.id, d.filename, d.isActive)}
+                          className="btn btn-ghost rounded-full px-4 py-2 text-xs hover:text-[#e9a4af]"
+                        >
+                          Удалить
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))
