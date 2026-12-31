@@ -66,7 +66,7 @@ const LOVE_PHRASES = ["мур! 💚", "люблю! 🐸", "счастлив! �
  *    TikTok-style meme sign before coming back.
  * One rAF loop drives everything on refs; only bubble text is React state.
  */
-export default function CursorPet({ enabled, size = 56, skinFilter, active = true, speciesEmoji = "" }: { enabled: boolean; size?: number; skinFilter?: string; active?: boolean; speciesEmoji?: string }) {
+export default function CursorPet({ enabled, size = 56, skinFilter, active = true, speciesEmoji = "", speciesImage = "" }: { enabled: boolean; size?: number; skinFilter?: string; active?: boolean; speciesEmoji?: string; speciesImage?: string }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
@@ -503,7 +503,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
       </div>
       <div aria-hidden className="absolute left-1/2 top-full -mt-0.5 h-2 -translate-x-1/2 rounded-full bg-black/40 blur-[3px]" style={{ width: Math.max(24, size * 0.62) }} />
       <div ref={innerRef} style={{ willChange: "transform" }}>
-        {speciesEmoji ? (
+        {speciesEmoji && !speciesImage ? (
           <span
             aria-hidden
             className="block text-center leading-none"
@@ -519,7 +519,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src="/features/pet.jpg"
+            src={speciesImage || "/features/pet.jpg"}
             alt=""
             width={size}
             height={size}

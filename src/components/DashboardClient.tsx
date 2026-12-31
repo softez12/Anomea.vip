@@ -13,7 +13,7 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, petSpeciesImage, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -644,7 +644,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
       {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
       {(prefs.cursorGlow || prefs.cursorRing || prefs.cursorSparkles) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} intensity={prefs.glowIntensity} sparkles={prefs.cursorSparkles} />}
-      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} speciesEmoji={petSpeciesEmoji(prefs.petSpecies)} />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} speciesEmoji={petSpeciesEmoji(prefs.petSpecies)} speciesImage={petSpeciesImage(prefs.petSpecies)} />}
 
       <BuySubscriptionModal
         open={buyOpen}

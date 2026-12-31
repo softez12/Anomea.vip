@@ -24,6 +24,14 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "aurora", label: "Аврора", acc1: "#2dd4bf", acc2: "#a78bfa" },
   { id: "sakura", label: "Сакура", acc1: "#f472b6", acc2: "#fbcfe8" },
   { id: "ice", label: "Лёд", acc1: "#67e8f9", acc2: "#e0f2fe" },
+  { id: "lavender", label: "Лаванда", acc1: "#a78bfa", acc2: "#e879f9" },
+  { id: "candy", label: "Сахарная вата", acc1: "#f472b6", acc2: "#93c5fd" },
+  { id: "sky", label: "Небо", acc1: "#38bdf8", acc2: "#818cf8" },
+  { id: "gold", label: "Золото", acc1: "#facc15", acc2: "#f59e0b" },
+  { id: "coral", label: "Коралл", acc1: "#fb7185", acc2: "#fb923c" },
+  { id: "midnight", label: "Полночь", acc1: "#818cf8", acc2: "#c084fc" },
+  { id: "mint", label: "Мята", acc1: "#5eead4", acc2: "#6ee7b7" },
+  { id: "neon", label: "Неон", acc1: "#e879f9", acc2: "#22d3ee" },
 ];
 
 export const THEME_IDS = THEME_PRESETS.map((t) => t.id);
@@ -208,16 +216,21 @@ export const BIO_ALIGN_IDS = BIO_ALIGNS.map((b) => b.id);
 
 /** Pet species: the frog photo or an emoji companion. */
 export const PET_SPECIES = [
-  { id: "frog", label: "Лягушка", emoji: "" },
-  { id: "cat", label: "Кот", emoji: "🐱" },
-  { id: "dog", label: "Пёс", emoji: "🐶" },
-  { id: "fox", label: "Лис", emoji: "🦊" },
-  { id: "panda", label: "Панда", emoji: "🐼" },
-  { id: "owl", label: "Сова", emoji: "🦉" },
+  { id: "frog", label: "Лягушка", emoji: "", image: "/features/pet.jpg" },
+  { id: "cat", label: "Кот", emoji: "🐱", image: "" },
+  { id: "dog", label: "Пёс", emoji: "🐶", image: "" },
+  { id: "fox", label: "Лис", emoji: "🦊", image: "" },
+  { id: "panda", label: "Панда", emoji: "🐼", image: "" },
+  { id: "owl", label: "Сова", emoji: "🦉", image: "" },
+  { id: "axolotl", label: "Аксолотль", emoji: "", image: "/pets/axolotl.png" },
+  { id: "catphoto", label: "Полосатик", emoji: "", image: "/pets/cat.jpg" },
 ] as const;
 export const PET_SPECIES_IDS = PET_SPECIES.map((x) => x.id);
 export function petSpeciesEmoji(id: string): string {
   return (PET_SPECIES.find((x) => x.id === id) || PET_SPECIES[0]).emoji;
+}
+export function petSpeciesImage(id: string): string {
+  return (PET_SPECIES.find((x) => x.id === id) || PET_SPECIES[0]).image;
 }
 
 /** Site-wide preferences applied by the cabinet shell. */
