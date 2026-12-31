@@ -78,11 +78,6 @@ const FEATURES: { title: string; description: string; img: string }[] = [
     description: "Рейдж-режим для жёсткой игры: максимум скорости и подавления.",
     img: "/features/rage.jpg",
   },
-  {
-    title: "СемиРейдж",
-    description: "Семи-рейдж режим: баланс скорости и точности для уверенной игры.",
-    img: "/features/semi-rage.jpg",
-  },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -431,7 +426,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                   <figure
                     key={f.title}
                     onClick={() => go(hasAccess ? "materials" : "subscription")}
-                    className="card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-150 hover:shadow-[0_26px_54px_-22px_var(--acc1)]"
+                    className={`card forum-card group fade-up cursor-pointer overflow-hidden transition-shadow duration-150 hover:shadow-[0_26px_54px_-22px_var(--acc1)] ${
+                      i === FEATURES.length - 1 ? "sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[calc(50%-10px)]" : ""
+                    }`}
                     style={{ animationDelay: `${i * 70}ms` }}
                   >
                     <div className="relative aspect-[16/10] overflow-hidden">
@@ -443,7 +440,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                         height={625}
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                        className="h-full w-full object-cover saturate-[1.05] transition-[transform,filter] duration-500 ease-out group-hover:scale-[1.04] group-hover:saturate-[1.15]"
                       />
                       <div
                         aria-hidden
