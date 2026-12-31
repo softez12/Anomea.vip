@@ -13,7 +13,7 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, petSpeciesImage, themeById, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, petSpeciesEmoji, petSpeciesImage, themeById, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import ThemeScene from "@/components/ThemeScene";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
@@ -200,21 +200,10 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   useEffect(() => {
     const root = document.documentElement;
-    const img = prefs.bgUrl || bgPresetUrl(prefs.bgPreset);
-    if (img) {
-      root.style.setProperty("--bg-img", `url("${img}")`);
-      // Remap the slider so photos stay clearly visible even near the top end.
-      root.style.setProperty("--bg-dim", String(0.18 + (Math.min(97, Math.max(40, prefs.bgDim)) / 100) * 0.6));
-      root.style.setProperty("--bg-blur", `${prefs.bgBlur}px`);
-      root.dataset.bg = "custom";
-    } else if (prefs.bgPreset === "aurora" || prefs.bgPreset === "waves") {
-      root.dataset.bg = prefs.bgPreset;
-    } else {
-      root.dataset.bg = prefs.siteBg;
-    }
+    root.dataset.bg = prefs.siteBg;
     root.dataset.cards = prefs.cardStyle;
     root.dataset.radius = prefs.uiRadius;
-  }, [prefs.siteBg, prefs.bgUrl, prefs.bgPreset, prefs.bgDim, prefs.bgBlur, prefs.cardStyle, prefs.uiRadius]);
+  }, [prefs.siteBg, prefs.cardStyle, prefs.uiRadius]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
