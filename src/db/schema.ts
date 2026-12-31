@@ -155,7 +155,7 @@ export const profiles = pgTable("profiles", {
   wallOpen: boolean("wall_open").notNull().default(true),
   showStats: boolean("show_stats").notNull().default(true),
   bgPreset: text("bg_preset").notNull().default("none"),
-  bgDim: integer("bg_dim").notNull().default(85),
+  bgDim: integer("bg_dim").notNull().default(68),
   bgBlur: integer("bg_blur").notNull().default(0),
   bannerPos: text("banner_pos").notNull().default("center"),
   bioAlign: text("bio_align").notNull().default("left"),

@@ -151,7 +151,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             petActive: prof.profile.petActive !== false,
             glowIntensity: prof.profile.glowIntensity ?? 100,
             bgPreset: prof.profile.bgPreset || "none",
-            bgDim: prof.profile.bgDim ?? 85,
+            bgDim: prof.profile.bgDim ?? 68,
             bgBlur: prof.profile.bgBlur ?? 0,
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
@@ -200,7 +200,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
     const img = prefs.bgUrl || bgPresetUrl(prefs.bgPreset);
     if (img) {
       root.style.setProperty("--bg-img", `url("${img}")`);
-      root.style.setProperty("--bg-dim", String(Math.min(0.97, Math.max(0.4, prefs.bgDim / 100))));
+      // Remap the slider so photos stay clearly visible even near the top end.
+      root.style.setProperty("--bg-dim", String(0.18 + (Math.min(97, Math.max(40, prefs.bgDim)) / 100) * 0.6));
       root.style.setProperty("--bg-blur", `${prefs.bgBlur}px`);
       root.dataset.bg = "custom";
     } else if (prefs.bgPreset === "aurora" || prefs.bgPreset === "waves") {
