@@ -15,7 +15,6 @@ import {
   UI_RADII,
   AVATAR_SHAPES,
   BANNER_FXS,
-  BG_PRESETS,
   BANNER_POSITIONS,
   BIO_ALIGNS,
   PET_SPECIES,
@@ -53,12 +52,6 @@ const AVATAR_FRAME_OPTIONS = [
 const SOCIAL_KEYS = { tg: "tgLink", youtube: "youtubeLink", discord: "discordLink", vk: "vkLink" } as const;
 
 /** Gradient thumbnails for CSS-only background scenes. */
-const BG_CSS_THUMBS: Record<string, string> = {
-  aurora:
-    "radial-gradient(ellipse at 20% 20%, rgba(45,212,191,.55), transparent 55%), radial-gradient(ellipse at 80% 30%, rgba(167,139,250,.5), transparent 55%), radial-gradient(ellipse at 50% 90%, rgba(244,114,182,.4), transparent 60%), #0b0a12",
-  waves:
-    "repeating-radial-gradient(circle at 50% 120%, rgba(125,211,252,.35) 0 2px, transparent 2px 18px), linear-gradient(160deg,#082f49,#0c0b12)",
-};
 
 /** Downscale an uploaded image on the client and return a compact jpeg data URL. */
 async function fileToDataUrl(file: File, maxDim: number, quality = 0.8): Promise<string> {
@@ -1105,86 +1098,6 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                 )}
               </div>
               <p className="mt-2 text-[11px] text-[#837b96]">Два цвета заменяют пресет темы выше — градиенты кнопок и вкладок ваши</p>
-            </div>
-            <div>
-              <p className="label mb-2.5 block">Фоновая картинка сайта</p>
-              <div className="flex flex-wrap gap-2.5">
-                {BG_PRESETS.filter((b) => b.id !== "none").map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => { applyInstant({ bgPreset: b.id }); save({ bgPreset: b.id }, true); }}
-                    className={`group relative overflow-hidden rounded-xl border-2 transition-all ${
-                      profile.bgPreset === b.id && !profile.bgUrl ? "border-white/70 shadow-[0_10px_24px_-10px_var(--acc1)]" : "border-white/10 hover:border-white/35"
-                    }`}
-                  >
-                    {b.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={b.url} alt="" className="h-14 w-24 object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" />
-                    ) : (
-                      <div aria-hidden className="h-14 w-24 transition-transform duration-300 group-hover:scale-110" style={{ background: BG_CSS_THUMBS[b.id] }} />
-                    )}
-                    <span className="absolute inset-x-0 bottom-0 bg-[#0c0b10]/70 py-1 text-center text-[10px] font-semibold text-white backdrop-blur-sm">{b.label}</span>
-                  </button>
-                ))}
-                {(profile.bgPreset !== "none" || profile.bgUrl) && (
-                  <button
-                    type="button"
-                    onClick={() => { applyInstant({ bgPreset: "none", bgUrl: null }); save({ bgPreset: "none", bgUrl: null }, true); }}
-                    className="flex h-[60px] items-center rounded-xl border border-dashed border-white/20 px-3 text-[11px] text-[#958ea5] transition-all hover:border-white/40 hover:text-white"
-                  >
-                    Без картинки
-                  </button>
-                )}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                {profile.bgUrl ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={profile.bgUrl} alt="" className="h-12 w-20 rounded-lg border border-white/15 object-cover" />
-                    <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
-                      {busyImage === "bg" ? "Загрузка…" : "Заменить своё фото"}
-                      <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
-                    </label>
-                  </>
-                ) : (
-                  <label className="btn btn-sand cursor-pointer rounded-full px-4 py-2 text-xs">
-                    {busyImage === "bg" ? "Загрузка…" : "Загрузить своё фото"}
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => onImage("bg", e.target.files?.[0])} />
-                  </label>
-                )}
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="label mb-1.5 block" htmlFor="bg-dim">Затемнение · {profile.bgDim}%</label>
-                  <input
-                    id="bg-dim"
-                    type="range"
-                    min={40}
-                    max={97}
-                    step={1}
-                    value={profile.bgDim}
-                    onChange={(e) => applyInstant({ bgDim: Number(e.target.value) })}
-                    onPointerUp={(e) => save({ bgDim: Number(e.currentTarget.value) }, true)}
-                    className="w-full accent-[#a086ff]"
-                  />
-                </div>
-                <div>
-                  <label className="label mb-1.5 block" htmlFor="bg-blur">Размытие · {profile.bgBlur}px</label>
-                  <input
-                    id="bg-blur"
-                    type="range"
-                    min={0}
-                    max={12}
-                    step={1}
-                    value={profile.bgBlur}
-                    onChange={(e) => applyInstant({ bgBlur: Number(e.target.value) })}
-                    onPointerUp={(e) => save({ bgBlur: Number(e.currentTarget.value) }, true)}
-                    className="w-full accent-[#a086ff]"
-                  />
-                </div>
-              </div>
-              <p className="mt-2 text-[11px] text-[#837b96]">Картинка или пресет перекрывает выбор «Фон сайта» выше. Своё фото в приоритете над пресетом</p>
             </div>
           </div>
 

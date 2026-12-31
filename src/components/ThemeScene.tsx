@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * Decorative scene layer for seasonal themes: summer sun & clouds, winter
- * snow, autumn falling leaves, spring blossom petals, beach waves, starry
- * night and a foggy Halloween. Pure CSS/SVG fixed layer behind the cabinet
- * content; particles are deterministic so server and client render the
- * same markup. (Trees/palms were removed — they looked crude.)
+ * Decorative scene layer for the three scene themes: winter (falling snow
+ * that slowly piles up at the bottom), night (crescent moon, milky way,
+ * twinkling stars) and Halloween (moon, fog, bats, pumpkins). The default
+ * violet theme renders nothing. Pure CSS/SVG fixed layer behind the
+ * cabinet content; particles are deterministic so server and client render
+ * identical markup.
  */
 import { useMemo, type CSSProperties } from "react";
 
@@ -18,6 +19,22 @@ interface Particle {
   opacity: number;
   glyph: string;
 }
+
+const GROUND_PUMPKINS: { left?: string; right?: string; size: number; delay: number }[] = [
+  { left: "6%", size: 40, delay: 0 },
+  { left: "13%", size: 27, delay: -0.8 },
+  { right: "10%", size: 36, delay: -1.4 },
+  { right: "4%", size: 24, delay: -0.4 },
+];
+
+const SPARKLES: [number, number][] = [
+  [18, 14],
+  [42, 8],
+  [63, 20],
+  [78, 12],
+  [30, 26],
+  [88, 24],
+];
 
 function mulberry(seed: number) {
   let a = seed;
@@ -55,28 +72,6 @@ function makeStars(count: number, seed: number) {
   }));
 }
 
-function Sun({ className = "", anim }: { className?: string; anim: boolean }) {
-  return (
-    <div aria-hidden className={`absolute ${className}`}>
-      <div
-        className="absolute -inset-[130%] rounded-full blur-2xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(251,191,36,0.42) 0%, rgba(245,158,11,0.14) 45%, transparent 70%)",
-          animation: anim ? "sceneSunPulse 6s ease-in-out infinite" : undefined,
-        }}
-      />
-      <div
-        className="relative h-full w-full rounded-full blur-[1px]"
-        style={{
-          background:
-            "radial-gradient(circle, #fff6d8 0%, rgba(253,224,171,0.92) 38%, rgba(251,191,36,0.32) 64%, transparent 76%)",
-        }}
-      />
-    </div>
-  );
-}
-
 function Moon({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={`absolute ${className}`}>
@@ -88,36 +83,6 @@ function Moon({ className = "" }: { className?: string }) {
           filter: "drop-shadow(0 0 18px rgba(199,210,254,0.55))",
         }}
       />
-    </div>
-  );
-}
-
-function Cloud({
-  className = "",
-  anim,
-  duration = 75,
-  delay = 0,
-  scale = 1,
-}: {
-  className?: string;
-  anim: boolean;
-  duration?: number;
-  delay?: number;
-  scale?: number;
-}) {
-  return (
-    <div
-      aria-hidden
-      className={`absolute left-0 ${className}`}
-      style={anim ? { animation: `sceneDrift ${duration}s linear infinite`, animationDelay: `${delay}s` } : undefined}
-    >
-      <div
-        className="relative h-12 w-52 rounded-full bg-white/10 blur-md"
-        style={{ transform: `scale(${scale})`, transformOrigin: "left center" }}
-      >
-        <div className="absolute -top-6 left-8 h-16 w-24 rounded-full bg-white/10" />
-        <div className="absolute -top-4 left-24 h-12 w-28 rounded-full bg-white/[0.08]" />
-      </div>
     </div>
   );
 }
@@ -135,55 +100,6 @@ function Hills({ fill, second, className = "" }: { fill: string; second?: string
       )}
       <path d="M0 150 C280 104 560 172 840 132 C1080 98 1280 152 1440 122 L1440 190 L0 190 Z" fill={fill} />
     </svg>
-  );
-}
-
-function Sea({ anim }: { anim: boolean }) {
-  const wave =
-    "M0 72 Q120 24 240 72 T480 72 T720 72 T960 72 T1200 72 T1440 72 T1680 72 T1920 72 T2160 72 T2400 72 T2640 72 T2880 72 L2880 150 L0 150 Z";
-  return (
-    <div aria-hidden className="absolute inset-x-0 bottom-0 h-32 overflow-hidden">
-      <svg
-        viewBox="0 0 2880 150"
-        preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 h-full w-[200%]"
-        style={anim ? { animation: "sceneWaveSlide 18s linear infinite" } : undefined}
-      >
-        <path d={wave} fill="rgba(8,145,178,0.30)" />
-      </svg>
-      <svg
-        viewBox="0 0 2880 150"
-        preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 h-full w-[200%]"
-        style={anim ? { animation: "sceneWaveSlide 27s linear infinite", animationDelay: "-11s" } : undefined}
-      >
-        <path d={wave} fill="rgba(14,116,144,0.45)" transform="translate(0 26)" />
-      </svg>
-    </div>
-  );
-}
-
-function Gull({
-  className = "",
-  anim,
-  duration = 55,
-  delay = 0,
-}: {
-  className?: string;
-  anim: boolean;
-  duration?: number;
-  delay?: number;
-}) {
-  return (
-    <div
-      aria-hidden
-      className={`absolute left-0 ${className}`}
-      style={anim ? { animation: `sceneDrift ${duration}s linear infinite`, animationDelay: `${delay}s` } : undefined}
-    >
-      <svg viewBox="0 0 36 14" className="h-4 w-9" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.4" strokeLinecap="round">
-        <path d="M2 10 Q10 2 18 10 Q26 2 34 10" />
-      </svg>
-    </div>
   );
 }
 
@@ -284,7 +200,7 @@ function Falling({ particles, anim, dotClass }: { particles: Particle[]; anim: b
 }
 
 function Stars({ anim }: { anim: boolean }) {
-  const stars = useMemo(() => makeStars(42, 99), []);
+  const stars = useMemo(() => makeStars(56, 99), []);
   return (
     <>
       {stars.map((s, i) => (
@@ -309,66 +225,66 @@ function Stars({ anim }: { anim: boolean }) {
 
 export default function ThemeScene({ scene, animationsOff = false }: { scene?: string; animationsOff?: boolean }) {
   const anim = !animationsOff;
-  const snow = useMemo(() => makeParticles(30, ["❄", "•", "•"], 4242), []);
-  const leaves = useMemo(() => makeParticles(22, ["🍂", "🍁", "🍃"], 777), []);
-  const petals = useMemo(() => makeParticles(24, ["🌸", "•", "•"], 31337), []);
-  const pumpkins = useMemo(() => makeParticles(9, ["🎃"], 666), []);
+  const snow = useMemo(() => makeParticles(36, ["❄", "•", "•"], 4242), []);
+  const pumpkins = useMemo(() => makeParticles(12, ["🎃"], 666), []);
 
   if (!scene) return null;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1 }}>
-      {scene === "summer" && (
-        <>
-          <Sun className="right-[7%] top-[6%] h-20 w-20" anim={anim} />
-          <Cloud className="top-[10%]" anim={anim} duration={75} delay={-20} />
-          <Cloud className="top-[22%]" anim={anim} duration={95} delay={-55} scale={0.7} />
-          <Cloud className="top-[6%]" anim={anim} duration={60} delay={-40} scale={0.5} />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-amber-500/10 to-transparent" />
-        </>
-      )}
-
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 overflow-hidden"
+      style={{ zIndex: -1, animation: anim ? "sceneFade 0.55s ease-out both" : undefined }}
+    >
       {scene === "winter" && (
         <>
           <div className="absolute -top-40 left-1/2 h-96 w-[60rem] max-w-none -translate-x-1/2 rounded-full bg-sky-400/10 blur-3xl" />
           <Moon className="right-[9%] top-[7%] h-16 w-16" />
           <Falling particles={snow} anim={anim} dotClass="bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]" />
-          <Hills fill="rgba(219,234,254,0.14)" second="rgba(219,234,254,0.07)" className="h-36" />
-        </>
-      )}
-
-      {scene === "autumn" && (
-        <>
-          <div className="absolute -top-32 right-[10%] h-80 w-80 rounded-full bg-orange-500/10 blur-3xl" />
-          <Falling particles={leaves} anim={anim} />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-orange-700/15 to-transparent" />
-        </>
-      )}
-
-      {scene === "spring" && (
-        <>
-          <div className="absolute -top-32 left-[8%] h-80 w-80 rounded-full bg-pink-400/10 blur-3xl" />
-          <Falling particles={petals} anim={anim} dotClass="bg-pink-200" />
-          <Hills fill="rgba(34,197,94,0.10)" second="rgba(74,222,128,0.07)" className="h-32" />
-        </>
-      )}
-
-      {scene === "beach" && (
-        <>
-          <Sun className="left-[5%] top-[5%] h-16 w-16" anim={anim} />
-          <Cloud className="top-[13%]" anim={anim} duration={80} delay={-30} />
-          <Cloud className="top-[23%]" anim={anim} duration={105} delay={-70} scale={0.7} />
-          <Gull className="top-[17%]" anim={anim} duration={48} delay={-12} />
-          <Gull className="top-[25%]" anim={anim} duration={62} delay={-38} />
-          <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-amber-200/15 to-transparent" />
-          <Sea anim={anim} />
+          {/* Snow slowly piles up at the bottom (two drift layers grow/shrink gently). */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-24 origin-bottom"
+            style={anim ? { animation: "sceneSnowGrow 26s ease-in-out infinite alternate" } : undefined}
+          >
+            <Hills fill="rgba(219,234,254,0.10)" className="h-full" />
+          </div>
+          <div
+            className="absolute inset-x-0 bottom-0 h-16 origin-bottom"
+            style={anim ? { animation: "sceneSnowGrow 18s ease-in-out infinite alternate" } : undefined}
+          >
+            <Hills fill="rgba(226,240,255,0.16)" second="rgba(255,255,255,0.05)" className="h-full" />
+          </div>
         </>
       )}
 
       {scene === "night" && (
         <>
+          <div
+            className="absolute -top-[16%] left-[-25%] h-72 w-[150%] rotate-[-16deg] opacity-25 blur-2xl"
+            style={{
+              background:
+                "linear-gradient(90deg, transparent, rgba(226,232,255,0.5) 30%, rgba(199,210,254,0.35) 55%, transparent 80%)",
+            }}
+          />
           <Moon className="left-[7%] top-[6%] h-20 w-20" />
           <Stars anim={anim} />
+          {SPARKLES.map(([l, t], i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="absolute text-white/80"
+              style={{
+                left: `${l}%`,
+                top: `${t}%`,
+                fontSize: 15,
+                lineHeight: 1,
+                animation: anim ? `sceneTwinkle ${2.4 + i * 0.5}s ease-in-out infinite` : undefined,
+                animationDelay: `${-i * 0.7}s`,
+              }}
+            >
+              ✦
+            </span>
+          ))}
           <Hills fill="#070912" second="#04050a" className="h-40" />
         </>
       )}
@@ -380,13 +296,32 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
           <Web />
           <Moon className="right-[9%] top-[6%] h-24 w-24" />
           <Stars anim={anim} />
-          <FogBand className="top-[58%]" anim={anim} duration={130} delay={-40} opacity={0.16} />
-          <FogBand className="top-[72%]" anim={anim} duration={95} delay={-70} opacity={0.22} />
+          <FogBand className="top-[52%]" anim={anim} duration={135} delay={-30} opacity={0.13} />
+          <FogBand className="top-[64%]" anim={anim} duration={105} delay={-65} opacity={0.18} />
+          <FogBand className="top-[76%]" anim={anim} duration={85} delay={-45} opacity={0.24} />
           <Bat className="top-[12%]" anim={anim} duration={34} delay={-8} />
           <Bat className="top-[20%]" anim={anim} duration={44} delay={-26} />
           <Bat className="top-[9%]" anim={anim} duration={52} delay={-41} />
+          <Bat className="top-[16%]" anim={anim} duration={40} delay={-18} />
           <Falling particles={pumpkins} anim={anim} />
           <Hills fill="#0d0714" second="#07040c" className="h-40" />
+          {GROUND_PUMPKINS.map((pk, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="absolute bottom-5 leading-none"
+              style={{
+                left: pk.left,
+                right: pk.right,
+                fontSize: pk.size,
+                filter: "drop-shadow(0 0 14px rgba(249,115,22,0.85))",
+                animation: anim ? "sceneBob 3.4s ease-in-out infinite" : undefined,
+                animationDelay: `${pk.delay}s`,
+              }}
+            >
+              🎃
+            </span>
+          ))}
         </>
       )}
     </div>
