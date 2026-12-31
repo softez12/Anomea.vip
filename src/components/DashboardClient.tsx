@@ -13,7 +13,7 @@ import WeatherEffect from "./WeatherEffect";
 import CursorPet from "./CursorPet";
 import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
-import { applyAppearance, petSkinFilter, bgPresetUrl, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
+import { applyAppearance, petSkinFilter, bgPresetUrl, petSpeciesEmoji, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
 
 interface Props {
@@ -153,6 +153,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
             bgPreset: prof.profile.bgPreset || "none",
             bgDim: prof.profile.bgDim ?? 68,
             bgBlur: prof.profile.bgBlur ?? 0,
+            petSpecies: prof.profile.petSpecies || "frog",
+            cursorSparkles: Boolean(prof.profile.cursorSparkles),
           });
           setMyAvatar({ avatarUrl: prof.profile.avatarUrl ?? null, nickColor: prof.profile.nickColor ?? "" });
         }
@@ -216,6 +218,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   useEffect(() => {
     document.documentElement.classList.toggle("font-clean", prefs.fontStyle === "clean");
     document.documentElement.classList.toggle("font-round", prefs.fontStyle === "round");
+    document.documentElement.classList.toggle("font-serif", prefs.fontStyle === "serif");
     document.documentElement.classList.toggle("font-mono", prefs.fontStyle === "mono");
   }, [prefs.fontStyle]);
 
@@ -640,8 +643,8 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       </footer>
 
       {prefs.weather !== "none" && <WeatherEffect type={prefs.weather} intensity={prefs.weatherIntensity} />}
-      {(prefs.cursorGlow || prefs.cursorRing) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} intensity={prefs.glowIntensity} />}
-      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} />}
+      {(prefs.cursorGlow || prefs.cursorRing || prefs.cursorSparkles) && <CursorGlow glow={prefs.cursorGlow} ring={prefs.cursorRing} intensity={prefs.glowIntensity} sparkles={prefs.cursorSparkles} />}
+      {prefs.petEnabled && <CursorPet enabled size={prefs.petSize} skinFilter={petSkinFilter(prefs.petSkin)} active={prefs.petActive} speciesEmoji={petSpeciesEmoji(prefs.petSpecies)} />}
 
       <BuySubscriptionModal
         open={buyOpen}

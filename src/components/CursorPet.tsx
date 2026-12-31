@@ -66,7 +66,7 @@ const LOVE_PHRASES = ["мур! 💚", "люблю! 🐸", "счастлив! �
  *    TikTok-style meme sign before coming back.
  * One rAF loop drives everything on refs; only bubble text is React state.
  */
-export default function CursorPet({ enabled, size = 56, skinFilter, active = true }: { enabled: boolean; size?: number; skinFilter?: string; active?: boolean }) {
+export default function CursorPet({ enabled, size = 56, skinFilter, active = true, speciesEmoji = "" }: { enabled: boolean; size?: number; skinFilter?: string; active?: boolean; speciesEmoji?: string }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
@@ -130,6 +130,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
     let friendActive = false;
     let friendUntil = 0, friendX = -400, friendY = -400;
     let giftAt = 0, giftReactAt = 0, friendChatAt = 0, friendBubbleUntil = 0;
+    let friendSpinStart = 0;
     let trickStart = 0;
     let sleepySaid = false;
     let lastBubbleText = "";
@@ -359,7 +360,12 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
         friendX += (ftx - friendX) * 0.07;
         friendY += (fty - friendY) * 0.07;
         const fbob = Math.sin(now / 170) * 3;
-        const ftilt = Math.sin(now / 320) * 5;
+        let ftilt = Math.sin(now / 320) * 5;
+        if (friendSpinStart) {
+          const ft = (now - friendSpinStart) / 700;
+          if (ft >= 1) friendSpinStart = 0;
+          else ftilt += 360 * (1 - Math.pow(1 - ft, 3));
+        }
         friendEl.style.transform = `translate3d(${Math.round(friendX)}px, ${Math.round(friendY + fbob)}px, 0) rotate(${ftilt}deg)`;
       }
 
@@ -422,6 +428,7 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
         say("вау! 🎁 спасибо!", 2400);
       }
       if (friendActive && now >= friendChatAt) {
+        if (Math.random() < 0.3) friendSpinStart = now; // friend does a happy spin
         setFriendBubble(FRIEND_PHRASES[Math.floor(Math.random() * FRIEND_PHRASES.length)]);
         friendBubbleUntil = now + 2400;
         friendChatAt = now + 5000 + Math.random() * 4000;
@@ -496,16 +503,31 @@ export default function CursorPet({ enabled, size = 56, skinFilter, active = tru
       </div>
       <div aria-hidden className="absolute left-1/2 top-full -mt-0.5 h-2 -translate-x-1/2 rounded-full bg-black/40 blur-[3px]" style={{ width: Math.max(24, size * 0.62) }} />
       <div ref={innerRef} style={{ willChange: "transform" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/features/pet.jpg"
-          alt=""
-          width={size}
-          height={size}
-          style={{ width: size, height: size, filter: skinFilter }}
-          className="rounded-full border-2 border-white/30 object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
-          draggable={false}
-        />
+        {speciesEmoji ? (
+          <span
+            aria-hidden
+            className="block text-center leading-none"
+            style={{
+              fontSize: Math.round(size * 0.9),
+              width: size,
+              height: size,
+              filter: `${skinFilter && skinFilter !== "none" ? `${skinFilter} ` : ""}drop-shadow(0 10px 18px rgba(0,0,0,0.5))`,
+            }}
+          >
+            {speciesEmoji}
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src="/features/pet.jpg"
+            alt=""
+            width={size}
+            height={size}
+            style={{ width: size, height: size, filter: skinFilter }}
+            className="rounded-full border-2 border-white/30 object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
+            draggable={false}
+          />
+        )}
       </div>
     </div>
 

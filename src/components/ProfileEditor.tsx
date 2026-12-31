@@ -18,6 +18,7 @@ import {
   BG_PRESETS,
   BANNER_POSITIONS,
   BIO_ALIGNS,
+  PET_SPECIES,
   styleGradient,
   applyAppearance,
   type Weather,
@@ -228,6 +229,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         bgPreset: json.profile.bgPreset,
         bgDim: json.profile.bgDim,
         bgBlur: json.profile.bgBlur,
+        petSpecies: json.profile.petSpecies,
+        cursorSparkles: json.profile.cursorSparkles,
       });
       if (!silent) setStatus("Сохранено");
       return true;
@@ -290,6 +293,8 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
       bgPreset: merged.bgPreset,
       bgDim: merged.bgDim,
       bgBlur: merged.bgBlur,
+      petSpecies: merged.petSpecies,
+      cursorSparkles: merged.cursorSparkles,
     });
   };
 
@@ -450,7 +455,7 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               >
                 {profile.bannerUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%" }} />
+                  <img src={profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%", filter: profile.bannerBlur ? `blur(${profile.bannerBlur}px)` : undefined }} />
                 )}
               </div>
             </div>
@@ -503,6 +508,18 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               value={profile.bannerDim}
               onChange={(e) => patchLocal({ bannerDim: Number(e.target.value) })}
               onPointerUp={(e) => save({ bannerDim: Number(e.currentTarget.value) }, true)}
+              className="w-full accent-[#a086ff]"
+            />
+            <label className="label mb-2 mt-5 block" htmlFor="banner-blur">Размытие баннера · {profile.bannerBlur}px</label>
+            <input
+              id="banner-blur"
+              type="range"
+              min={0}
+              max={8}
+              step={1}
+              value={profile.bannerBlur}
+              onChange={(e) => patchLocal({ bannerBlur: Number(e.target.value) })}
+              onPointerUp={(e) => save({ bannerBlur: Number(e.currentTarget.value) }, true)}
               className="w-full accent-[#a086ff]"
             />
           </div>
@@ -798,7 +815,28 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
         </div>
 
         <div className="mt-7">
-          <p className="label mb-2.5 block">Скин пета</p>
+          <p className="label mb-2.5 block">Питомец за курсором</p>
+          <div className="mb-6 flex flex-wrap gap-2.5">
+            {PET_SPECIES.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                onClick={() => { applyInstant({ petSpecies: sp.id }); save({ petSpecies: sp.id }, true); }}
+                className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs transition-all ${
+                  profile.petSpecies === sp.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {sp.emoji ? (
+                  <span className="text-[19px] leading-none">{sp.emoji}</span>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/features/pet.jpg" alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                )}
+                {sp.label}
+              </button>
+            ))}
+          </div>
+          <p className="label mb-2.5 block">Цветной фильтр питомца</p>
           <div className="flex flex-wrap gap-3">
             {PET_SKINS.map((skin) => (
               <button
@@ -1092,6 +1130,23 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
             />
           </div>
         </div>
+        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[#f5f2fb]">Блёстки за курсором</p>
+            <p className="text-[11px] text-[#837b96]">✨⭐💫 рассыпаются из-под мышки, когда вы её двигаете</p>
+          </div>
+          <Switch
+            label="Блёстки за курсором"
+            on={profile.cursorSparkles}
+            onToggle={() => {
+              const cursorSparkles = !profile.cursorSparkles;
+              applyInstant({ cursorSparkles });
+              save({ cursorSparkles }, true);
+            }}
+          />
+        </div>
+        <div>
+        </div>
       </section>
 
       {/* ─── Save bar ─── */}
@@ -1147,6 +1202,9 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
               bannerPos: profile.bannerPos,
               bioAlign: profile.bioAlign,
               avatarSize: profile.avatarSize,
+              petSpecies: profile.petSpecies,
+              cursorSparkles: profile.cursorSparkles,
+              bannerBlur: profile.bannerBlur,
             })
           }
           className="btn btn-primary rounded-full px-8 py-3 text-xs tracking-[0.12em]"

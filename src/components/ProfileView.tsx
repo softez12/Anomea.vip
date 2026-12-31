@@ -108,7 +108,10 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
                 src={profile.bannerUrl}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
-                style={{ objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%" }}
+                style={{
+                  objectPosition: profile.bannerPos === "top" ? "50% 0%" : profile.bannerPos === "bottom" ? "50% 100%" : "50% 50%",
+                  filter: profile.bannerBlur ? `blur(${profile.bannerBlur}px)` : undefined,
+                }}
               />
             )}
             <div aria-hidden className="absolute inset-0 bg-black" style={{ opacity: profile.bannerDim / 100 }} />
