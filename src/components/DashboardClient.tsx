@@ -40,6 +40,24 @@ interface SubscriptionInfo {
   daysLeft: number;
 }
 
+interface DllInfo {
+  filename: string;
+  version: string | null;
+  size: number;
+  sha256: string;
+  createdAt: string;
+}
+
+function fmtBytes(n: number): string {
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(2)} МБ`;
+  if (n >= 1024) return `${(n / 1024).toFixed(1)} КБ`;
+  return `${n} Б`;
+}
+
+function maskHwid(hwid: string): string {
+  return hwid.length <= 18 ? hwid : `${hwid.slice(0, 12)}…${hwid.slice(-4)}`;
+}
+
 type Section = "overview" | "materials" | "subscription" | "updates" | "forum" | "settings" | "support";
 
 const SECTIONS: { id: Section; label: string }[] = [
@@ -114,6 +132,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
+  const [dll, setDll] = useState<DllInfo | null>(null);
+  const [hwid, setHwid] = useState<string | null>(null);
+  const [hwidBusy, setHwidBusy] = useState(false);
   const [meCanManage, setMeCanManage] = useState(false);
   const [prefs, setPrefs] = useState<SitePrefs>({ ...DEFAULT_SITE_PREFS });
   const [myAvatar, setMyAvatar] = useState<{ avatarUrl: string | null; nickColor: string }>({ avatarUrl: null, nickColor: "" });
@@ -129,10 +150,11 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   const fetchData = useCallback(async () => {
     try {
-      const [updatesRes, meRes, profileRes] = await Promise.all([
+      const [updatesRes, meRes, profileRes, dllRes] = await Promise.all([
         fetch("/api/updates"),
         fetch("/api/auth/me"),
         fetch("/api/profile/me"),
+        fetch("/api/loader/dll?meta=1").catch(() => null),
       ]);
       if (profileRes.ok) {
         const prof = await profileRes.json().catch(() => null);
@@ -175,6 +197,13 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         setMemberSince(me.createdAt || null);
         setRoles(me.roles || []);
         setMeCanManage(Boolean(me.canManageTickets) || (me.roles || []).includes("beta"));
+        setHwid(me.hwid || null);
+      }
+      if (dllRes && dllRes.ok) {
+        const data = await dllRes.json().catch(() => ({}));
+        setDll(data.dll || null);
+      } else {
+        setDll(null);
       }
     } catch {
       // The page still renders without live data.
@@ -259,7 +288,23 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
       received += value.length;
       onProgress(total ? Math.min(received / total, 1) : null);
     }
-    return new Blob(chunks as BlobPart[], { type: "text/plain" });
+    return new Blob(chunks as BlobPart[], { type: "application/octet-stream" });
+  };
+
+  const handleResetOwnHwid = async () => {
+    if (
+      !window.confirm(
+        "Сбросить привязку HWID? Следующий вход в лоадер привяжет аккаунт к тому компьютеру, с которого вы войдёте."
+      )
+    )
+      return;
+    setHwidBusy(true);
+    try {
+      const res = await fetch("/api/hwid", { method: "DELETE" });
+      if (res.ok) await fetchData();
+    } finally {
+      setHwidBusy(false);
+    }
   };
 
 
@@ -370,6 +415,32 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
                 {memberDays} {pluralDays(memberDays)}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-[#958ea5]">Со дня регистрации.</p>
+            </div>
+
+            <div className="card p-7 md:col-span-3">
+              <p className="label mb-5">Привязка к компьютеру (HWID)</p>
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="text-sm">{hwid ? maskHwid(hwid) : "Не привязан"}</p>
+                  <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#958ea5]">
+                    {hwid
+                      ? "Лоадер запускается только на этом компьютере. Сбросьте привязку, чтобы войти с нового ПК."
+                      : "Привяжется автоматически при первом входе в лоадер."}
+                    {isAdmin
+                      ? " Сброс HWID другим участникам — в админ-панели, вкладка «Участники»."
+                      : ""}
+                  </p>
+                </div>
+                {hwid && (
+                  <button
+                    onClick={handleResetOwnHwid}
+                    disabled={hwidBusy}
+                    className="btn btn-ghost shrink-0 px-5 py-2.5 text-xs uppercase tracking-[0.15em] hover:text-[#e9a4af]"
+                  >
+                    {hwidBusy ? "Сброс..." : "Сбросить HWID"}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="card flex flex-col justify-between gap-6 p-7 md:col-span-3 md:flex-row md:items-center">
@@ -488,18 +559,33 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
               </svg>
             </div>
             <p className="label mb-3">Материалы круга</p>
-            <h2 className="mb-3 text-2xl font-medium">{hasAccess ? "Скачать файл" : "Материалы закрыты"}</h2>
+            <h2 className="mb-3 text-2xl font-medium">
+              {hasAccess ? (dll ? "Скачать DLL" : "DLL пока нет") : "Материалы закрыты"}
+            </h2>
             <p className="mx-auto mb-8 max-w-sm text-sm leading-relaxed text-[#958ea5]">
               {hasAccess
-                ? "Исключительные материалы для участников круга — доступны в любой момент."
+                ? dll
+                  ? "Актуальная сборка для лоадера — доступна в любой момент."
+                  : "Владелец ещё не загрузил DLL. Загляните чуть позже."
                 : "Скачивание откроется сразу после оформления подписки."}
             </p>
-            <DownloadLoader
-              onDownload={fetchFile}
-              filename="anomea-welcome.txt"
-              locked={!hasAccess}
-              onLocked={() => go("subscription")}
-            />
+            {hasAccess && dll && (
+              <p className="mb-6 text-xs text-[#958ea5]">
+                {dll.filename}
+                {dll.version ? ` · v${dll.version}` : ""} · {fmtBytes(dll.size)}
+              </p>
+            )}
+            {hasAccess && !dll && !updatesLoading ? (
+              <p className="mx-auto max-w-xs text-xs text-[#958ea5]">DLL ещё не загружен на сервер.</p>
+            ) : (
+              <DownloadLoader
+                onDownload={fetchFile}
+                filename={dll?.filename || "module.dll"}
+                locked={!hasAccess}
+                disabled={hasAccess && !dll}
+                onLocked={() => go("subscription")}
+              />
+            )}
             {!hasAccess && (
               <button
                 onClick={() => go("subscription")}
