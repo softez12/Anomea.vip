@@ -826,11 +826,11 @@ export default function ProfileEditor({ username, onPrefsChange }: Props) {
                   profile.petSpecies === sp.id ? "border-white/40 bg-white/[0.07] text-white" : "border-white/10 text-[#958ea5] hover:border-white/25 hover:text-white"
                 }`}
               >
-                {sp.emoji ? (
-                  <span className="text-[19px] leading-none">{sp.emoji}</span>
-                ) : (
+                {sp.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src="/features/pet.jpg" alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                  <img src={sp.image} alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                ) : (
+                  <span className="text-[19px] leading-none">{sp.emoji}</span>
                 )}
                 {sp.label}
               </button>
