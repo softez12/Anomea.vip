@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { users, subscriptions, type Subscription } from "@/db/schema";
 import { displayRoles, getUserRoles } from "@/lib/roles";
 import { canManageTickets } from "@/lib/support";
+import { getHwidBinding, HWID_MISMATCH_MESSAGE, verifyHwidHeader } from "@/lib/hwid";
 import { eq, desc } from "drizzle-orm";
 
 export async function GET() {
@@ -16,10 +18,30 @@ export async function GET() {
   let roles: string[] = displayRoles(session, []);
   let manageTickets = false;
   let subscription: { plan: string; expiresAt: string; daysLeft: number } | null = null;
+  let hwid: string | null = null;
 
   try {
     await ensureSchema();
     const db = await getDb();
+
+    // The loader sends X-HWID on every request: it must match the binding.
+    const hwidHeader = (await headers()).get("x-hwid");
+    if (hwidHeader) {
+      const check = await verifyHwidHeader(db, session.userId, hwidHeader);
+      if (check.status === "mismatch") {
+        return NextResponse.json(
+          { error: HWID_MISMATCH_MESSAGE, code: "HWID_MISMATCH" },
+          { status: 403 }
+        );
+      }
+      if (check.status === "invalid") {
+        return NextResponse.json({ error: "Некорректный HWID", code: "HWID_INVALID" }, { status: 400 });
+      }
+    }
+
+    const binding = await getHwidBinding(db, session.userId);
+    hwid = binding?.hwid ?? null;
+
     const [user] = await db
       .select({ createdAt: users.createdAt })
       .from(users)
@@ -58,5 +80,6 @@ export async function GET() {
     subscription,
     roles,
     canManageTickets: manageTickets,
+    hwid,
   });
 }
