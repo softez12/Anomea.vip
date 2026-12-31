@@ -62,7 +62,7 @@ immediately — registration stays invite-only.
 For production with persistent data, connect a real database:
 
 1. Create a PostgreSQL database (Vercel Postgres, Neon, Supabase, …).
-2. Add the `DATABASE_URL` (and ideally `JWT_SECRET`) environment variables in
+2. Add the `DATABASE_URL`, `JWT_SECRET` and `DLL_STORAGE_KEY` environment variables in
    your hosting project settings.
 3. Deploy. Tables and the admin account are created automatically on the first
    login request — no migration step is required.
