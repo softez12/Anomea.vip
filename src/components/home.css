@@ -101,6 +101,7 @@
   font-weight: 640;
   letter-spacing: 0.045em;
   text-transform: uppercase;
+  box-shadow: 0 0 22px -6px #b8a2ff88, inset 0 0 12px -6px #b8a2ff55;
 }
 .landing h1 {
   font-family: "Manrope Variable", sans-serif;
@@ -110,6 +111,7 @@
   letter-spacing: -0.06em;
   font-weight: 710;
   color: #f5f2fb;
+  text-shadow: 0 0 44px rgba(160, 134, 255, 0.22);
 }
 .landing h1 span {
   margin-left: 0.05em;
