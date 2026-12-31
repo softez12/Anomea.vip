@@ -98,7 +98,6 @@ export type Weather = (typeof WEATHERS)[number];
 /** Page background flavours (see html[data-bg] rules in globals.css). */
 export const SITE_BGS = [
   { id: "glow", label: "Свечение" },
-  { id: "grid", label: "Сетка" },
   { id: "stars", label: "Звёзды" },
   { id: "plain", label: "Чистый" },
 ] as const;

@@ -49,22 +49,14 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--acc1) 17%, transparent), transparent 42%),
-      radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--acc2) 13%, transparent), transparent 40%),
+      radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--acc1) 15%, transparent), transparent 42%),
+      radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--acc2) 11%, transparent), transparent 40%),
       linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
   }
 
   /* Background flavours (Settings → siteBg), applied via <html data-bg>. */
   html[data-bg="plain"] body::before {
     background: linear-gradient(160deg, #0b0a0f 0%, #100e16 55%, #0a0910 100%);
-  }
-  html[data-bg="grid"] body::before {
-    background:
-      linear-gradient(rgba(245, 242, 251, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(245, 242, 251, 0.05) 1px, transparent 1px),
-      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--acc1) 19%, transparent), transparent 55%),
-      linear-gradient(160deg, #0c0b10 0%, #14121c 55%, #0b0a0e 100%);
-    background-size: 44px 44px, 44px 44px, auto, auto;
   }
   html[data-bg="stars"] body::before {
     background:
@@ -78,7 +70,7 @@
       radial-gradient(1.5px 1.5px at 66% 52%, rgba(255,255,255,0.6), transparent 60%),
       radial-gradient(1px 1px at 8% 62%, rgba(255,255,255,0.55), transparent 60%),
       radial-gradient(1px 1px at 92% 68%, rgba(255,255,255,0.6), transparent 60%),
-      radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--acc1) 21%, transparent), transparent 55%),
+      radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--acc1) 17%, transparent), transparent 55%),
       linear-gradient(160deg, #08070d 0%, #100d1a 55%, #07060b 100%);
   }
 
@@ -193,7 +185,7 @@
 
   /* Chat message entrance. */
   .chat-msg {
-    animation: msgIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: msgIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   @keyframes msgIn {
     from { opacity: 0; transform: translateY(8px); }
@@ -202,6 +194,8 @@
 
   h1, h2, h3 {
     font-family: "Unbounded Variable", "Manrope Variable", sans-serif;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
     letter-spacing: -0.01em;
     font-weight: 600;
   }

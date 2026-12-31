@@ -57,7 +57,7 @@ function makeParticles(count: number, glyphs: string[], seed: number, speed = 1)
       delay: -rnd() * 18 * speed,
       size: glyph === "•" ? 6 + rnd() * 8 : glyph === "❄" ? 8 + rnd() * 7 : 11 + rnd() * 16,
       sway: Math.round((rnd() - 0.5) * 100),
-      opacity: glyph === "•" ? 0.35 + rnd() * 0.45 : 0.5 + rnd() * 0.5,
+      opacity: glyph === "•" ? 0.28 + rnd() * 0.5 : 0.5 + rnd() * 0.5,
       glyph,
     };
   });
@@ -309,7 +309,6 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
           <Bat className="top-[12%]" anim={anim} duration={34} delay={-8} />
           <Bat className="top-[20%]" anim={anim} duration={44} delay={-26} />
           <Bat className="top-[9%]" anim={anim} duration={52} delay={-41} />
-          <Bat className="top-[16%]" anim={anim} duration={40} delay={-18} />
           <Falling particles={pumpkins} anim={anim} />
           <Hills fill="#0d0714" second="#07040c" className="h-40" />
           {GROUND_PUMPKINS.map((pk, i) => (
