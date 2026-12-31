@@ -248,6 +248,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   petActive: true,
   glowIntensity: 100,
   bgPreset: "none",
-  bgDim: 85,
+  bgDim: 68,
   bgBlur: 0,
 };
