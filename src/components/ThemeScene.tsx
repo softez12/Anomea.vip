@@ -47,17 +47,20 @@ function mulberry(seed: number) {
   };
 }
 
-function makeParticles(count: number, glyphs: string[], seed: number): Particle[] {
+function makeParticles(count: number, glyphs: string[], seed: number, speed = 1): Particle[] {
   const rnd = mulberry(seed);
-  return Array.from({ length: count }, () => ({
-    left: rnd() * 104 - 2,
-    duration: 7 + rnd() * 9,
-    delay: -rnd() * 18,
-    size: 11 + rnd() * 16,
-    sway: Math.round((rnd() - 0.5) * 100),
-    opacity: 0.5 + rnd() * 0.5,
-    glyph: glyphs[Math.floor(rnd() * glyphs.length)],
-  }));
+  return Array.from({ length: count }, () => {
+    const glyph = glyphs[Math.floor(rnd() * glyphs.length)];
+    return {
+      left: rnd() * 104 - 2,
+      duration: (7 + rnd() * 9) * speed,
+      delay: -rnd() * 18 * speed,
+      size: glyph === "•" ? 6 + rnd() * 8 : glyph === "❄" ? 8 + rnd() * 7 : 11 + rnd() * 16,
+      sway: Math.round((rnd() - 0.5) * 100),
+      opacity: glyph === "•" ? 0.35 + rnd() * 0.45 : 0.5 + rnd() * 0.5,
+      glyph,
+    };
+  });
 }
 
 function makeStars(count: number, seed: number) {
@@ -225,8 +228,8 @@ function Stars({ anim }: { anim: boolean }) {
 
 export default function ThemeScene({ scene, animationsOff = false }: { scene?: string; animationsOff?: boolean }) {
   const anim = !animationsOff;
-  const snow = useMemo(() => makeParticles(36, ["❄", "•", "•"], 4242), []);
-  const pumpkins = useMemo(() => makeParticles(12, ["🎃"], 666), []);
+  const snow = useMemo(() => makeParticles(44, ["•", "•", "•", "•", "❄"], 4242, 1.5), []);
+  const pumpkins = useMemo(() => makeParticles(12, ["🎃"], 666, 1.35), []);
 
   if (!scene) return null;
 
@@ -239,20 +242,25 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
       {scene === "winter" && (
         <>
           <div className="absolute -top-40 left-1/2 h-96 w-[60rem] max-w-none -translate-x-1/2 rounded-full bg-sky-400/10 blur-3xl" />
-          <Moon className="right-[9%] top-[7%] h-16 w-16" />
           <Falling particles={snow} anim={anim} dotClass="bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]" />
           {/* Snow slowly piles up at the bottom (two drift layers grow/shrink gently). */}
           <div
-            className="absolute inset-x-0 bottom-0 h-24 origin-bottom"
-            style={anim ? { animation: "sceneSnowGrow 26s ease-in-out infinite alternate" } : undefined}
+            className="absolute inset-x-0 bottom-0 h-[13vh] origin-bottom"
+            style={anim ? { animation: "sceneSnowGrow 44s ease-in-out infinite alternate" } : undefined}
           >
-            <Hills fill="rgba(219,234,254,0.10)" className="h-full" />
+            <Hills fill="rgba(219,234,254,0.08)" className="h-full" />
           </div>
           <div
-            className="absolute inset-x-0 bottom-0 h-16 origin-bottom"
-            style={anim ? { animation: "sceneSnowGrow 18s ease-in-out infinite alternate" } : undefined}
+            className="absolute inset-x-0 bottom-0 h-[9vh] origin-bottom"
+            style={anim ? { animation: "sceneSnowGrow 34s ease-in-out infinite alternate" } : undefined}
           >
-            <Hills fill="rgba(226,240,255,0.16)" second="rgba(255,255,255,0.05)" className="h-full" />
+            <Hills fill="rgba(219,234,254,0.13)" second="rgba(219,234,254,0.06)" className="h-full" />
+          </div>
+          <div
+            className="absolute inset-x-0 bottom-0 h-[5.5vh] origin-bottom"
+            style={anim ? { animation: "sceneSnowGrow 27s ease-in-out infinite alternate" } : undefined}
+          >
+            <Hills fill="rgba(230,242,255,0.18)" second="rgba(255,255,255,0.07)" className="h-full" />
           </div>
         </>
       )}
@@ -294,7 +302,6 @@ export default function ThemeScene({ scene, animationsOff = false }: { scene?: s
           <div className="absolute -top-24 right-[6%] h-96 w-96 rounded-full bg-orange-600/15 blur-3xl" />
           <div className="absolute -top-24 left-[18%] h-80 w-80 rounded-full bg-purple-700/15 blur-3xl" />
           <Web />
-          <Moon className="right-[9%] top-[6%] h-24 w-24" />
           <Stars anim={anim} />
           <FogBand className="top-[52%]" anim={anim} duration={135} delay={-30} opacity={0.13} />
           <FogBand className="top-[64%]" anim={anim} duration={105} delay={-65} opacity={0.18} />

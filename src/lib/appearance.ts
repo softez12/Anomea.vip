@@ -203,13 +203,7 @@ export const BIO_ALIGN_IDS = BIO_ALIGNS.map((b) => b.id);
 /** Pet species: the frog photo or an emoji companion. */
 export const PET_SPECIES = [
   { id: "frog", label: "Лягушка", emoji: "", image: "/features/pet.jpg" },
-  { id: "cat", label: "Кот", emoji: "🐱", image: "" },
-  { id: "dog", label: "Пёс", emoji: "🐶", image: "" },
-  { id: "fox", label: "Лис", emoji: "🦊", image: "" },
-  { id: "panda", label: "Панда", emoji: "🐼", image: "" },
-  { id: "owl", label: "Сова", emoji: "🦉", image: "" },
-  { id: "axolotl", label: "Аксолотль", emoji: "", image: "/pets/axolotl.png" },
-  { id: "catphoto", label: "Полосатик", emoji: "", image: "/pets/cat.jpg" },
+  { id: "screamcat", label: "Крикун", emoji: "", image: "/pets/scream.png" },
 ] as const;
 export const PET_SPECIES_IDS = PET_SPECIES.map((x) => x.id);
 export function petSpeciesEmoji(id: string): string {
