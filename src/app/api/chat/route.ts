@@ -84,8 +84,38 @@ export async function POST(req: NextRequest) {
     const [created] = await db
       .insert(chatMessages)
       .values({ authorId: session.userId, body: text })
-      .returning({ id: chatMessages.id, body: chatMessages.body, createdAt: chatMessages.createdAt });
-    return NextResponse.json({ message: created }, { status: 201 });
+      .returning({ id: chatMessages.id });
+    const [row] = await db
+      .select({
+        id: chatMessages.id,
+        body: chatMessages.body,
+        createdAt: chatMessages.createdAt,
+        authorId: chatMessages.authorId,
+        authorUsername: users.username,
+        authorAvatar: profiles.avatarUrl,
+        authorAvatarFrame: profiles.avatarFrame,
+        authorNickGlow: profiles.nickGlow,
+        authorNickStyle: profiles.nickStyle,
+        authorAvatarShape: profiles.avatarShape,
+        authorShowOnline: profiles.showOnline,
+        authorLastSeen: profiles.lastSeen,
+        authorStatus: profiles.statusText,
+        authorNickColor: profiles.nickColor,
+      })
+      .from(chatMessages)
+      .leftJoin(users, eq(chatMessages.authorId, users.id))
+      .leftJoin(profiles, eq(chatMessages.authorId, profiles.userId))
+      .where(eq(chatMessages.id, created.id));
+    if (!row) return NextResponse.json({ message: { ...created, body: text } }, { status: 201 });
+    const badgeMap = await getBadgesForUsers(db, [session.userId]);
+    return NextResponse.json({
+      message: {
+        ...row,
+        authorNickColor: row.authorNickColor || "",
+        authorBadges: badgeMap.get(session.userId) || [],
+        canDelete: true,
+      },
+    }, { status: 201 });
   } catch (err) {
     console.error("chat send failed:", err);
     return NextResponse.json({ error: "Не удалось отправить сообщение" }, { status: 500 });

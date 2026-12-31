@@ -39,14 +39,43 @@ export default function ChatPanel() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const pendingBottomRef = useRef(false);
+  const lastTsRef = useRef<string | null>(null);
 
-  const scrollBottom = useCallback((force = false) => {
+  // Scroll ONLY the chat container (scrollIntoView also moved the whole page!).
+  const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
-    if (!el || !bottomRef.current) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-    if (force || nearBottom) bottomRef.current.scrollIntoView({ block: "end" });
+    if (el) el.scrollTop = el.scrollHeight;
   }, []);
+
+  const appendMessages = useCallback((fresh: ChatMessage[], forceBottom = false) => {
+    if (!fresh.length) return;
+    if (forceBottom || pinnedRef.current) pendingBottomRef.current = true;
+    setMessages((cur) => {
+      const known = new Set(cur.map((m) => m.id));
+      const add = fresh.filter((m) => !known.has(m.id));
+      if (!add.length) return cur;
+      const cap = pinnedRef.current || forceBottom ? 300 : 1000;
+      return [...cur, ...add].slice(-cap);
+    });
+    setNowTs(Date.now());
+  }, []);
+
+  // Keep the poll cursor fresh; settle at the bottom after DOM commit.
+  useEffect(() => {
+    lastTsRef.current = messages.length ? messages[messages.length - 1].createdAt : null;
+    if (pendingBottomRef.current) {
+      pendingBottomRef.current = false;
+      scrollToBottom();
+    }
+  }, [messages, scrollToBottom]);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+  };
 
   const loadInitial = useCallback(async () => {
     setError("");
@@ -57,15 +86,16 @@ export default function ChatPanel() {
         setError(json.error || "Не удалось загрузить чат");
         return;
       }
+      pinnedRef.current = true;
+      pendingBottomRef.current = true;
       setMessages(json.messages || []);
       setNowTs(Date.now());
-      requestAnimationFrame(() => scrollBottom(true));
     } catch {
       setError("Нет соединения");
     } finally {
       setLoading(false);
     }
-  }, [scrollBottom]);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -77,24 +107,16 @@ export default function ChatPanel() {
     let alive = true;
     const poll = async () => {
       if (document.visibilityState !== "visible") return;
-      setMessages((prev) => {
-        const last = prev[prev.length - 1];
-        if (!last) return prev;
-        fetch(`/api/chat?since=${encodeURIComponent(last.createdAt)}&limit=100`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((json) => {
-            if (!alive || !json?.messages?.length) return;
-            setNowTs(Date.now());
-            setMessages((cur) => {
-              const known = new Set(cur.map((m) => m.id));
-              const fresh = (json.messages as ChatMessage[]).filter((m) => !known.has(m.id));
-              return fresh.length ? [...cur, ...fresh].slice(-300) : cur;
-            });
-            requestAnimationFrame(() => scrollBottom());
-          })
-          .catch(() => {});
-        return prev;
-      });
+      const since = lastTsRef.current;
+      if (!since) return;
+      try {
+        const res = await fetch(`/api/chat?since=${encodeURIComponent(since)}&limit=100`);
+        if (!alive || !res.ok) return;
+        const json = await res.json().catch(() => ({}));
+        if (json?.messages?.length) appendMessages(json.messages as ChatMessage[]);
+      } catch {
+        // transient network hiccup — next tick retries
+      }
     };
     const timer = setInterval(poll, POLL_MS);
     const onVis = () => {
@@ -106,7 +128,7 @@ export default function ChatPanel() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [scrollBottom]);
+  }, [appendMessages]);
 
   const send = async () => {
     const text = draft.trim();
@@ -125,7 +147,18 @@ export default function ChatPanel() {
         return;
       }
       setDraft("");
-      await loadInitial();
+      const msg = json.message as ChatMessage | undefined;
+      if (msg && msg.id && "authorUsername" in msg) {
+        pinnedRef.current = true;
+        appendMessages([msg], true);
+      } else if (lastTsRef.current) {
+        const r = await fetch(`/api/chat?since=${encodeURIComponent(lastTsRef.current)}&limit=100`);
+        const j = await r.json().catch(() => ({}));
+        if (j?.messages?.length) {
+          pinnedRef.current = true;
+          appendMessages(j.messages as ChatMessage[], true);
+        }
+      }
     } catch {
       setSendError("Нет соединения. Попробуйте ещё раз.");
     } finally {
@@ -156,7 +189,7 @@ export default function ChatPanel() {
         <span className="forum-dot h-2 w-2 shrink-0 rounded-full bg-[#a9d8c0]" aria-hidden />
       </div>
 
-      <div ref={scrollRef} className="chat-scroll h-[420px] space-y-4 overflow-y-auto px-5 py-5 md:px-6">
+      <div ref={scrollRef} onScroll={onScroll} className="chat-scroll h-[420px] space-y-4 overflow-y-auto px-5 py-5 md:px-6">
         {loading ? (
           <p className="py-16 text-center text-xs text-[#958ea5]">Загрузка…</p>
         ) : error ? (
@@ -227,7 +260,6 @@ export default function ChatPanel() {
             </div>
           ))
         )}
-        <div ref={bottomRef} />
       </div>
 
       <form
