@@ -192,6 +192,9 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   // Site appearance (theme color) follows the saved preference everywhere.
   useEffect(() => {
     applyAppearance(prefs.theme, prefs.accent1, prefs.accent2);
+    const scene = themeById(prefs.theme).scene;
+    if (scene) document.documentElement.dataset.scene = scene;
+    else delete document.documentElement.dataset.scene;
   }, [prefs.theme, prefs.accent1, prefs.accent2]);
 
   useEffect(() => {
@@ -261,7 +264,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <ThemeScene scene={themeById(prefs.theme).scene} animationsOff={prefs.animationsOff} />
+      <ThemeScene key={prefs.theme} scene={themeById(prefs.theme).scene} animationsOff={prefs.animationsOff} />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
