@@ -3,19 +3,22 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BuySubscriptionModal from "./BuySubscriptionModal";
-import ForumSection from "./ForumSection";
+import dynamic from "next/dynamic";
 import DownloadLoader from "./DownloadLoader";
 import AnomeaMark from "./AnomeaMark";
-import SupportSection from "./SupportSection";
-import ProfileEditor from "./ProfileEditor";
-import WeatherEffect from "./WeatherEffect";
-import CursorPet from "./CursorPet";
-import CursorGlow from "./CursorGlow";
 import Avatar from "./Avatar";
 import { applyAppearance, petSkinFilter, petSpeciesEmoji, petSpeciesImage, themeById, SITE_BG_IDS, DEFAULT_SITE_PREFS, type SitePrefs } from "@/lib/appearance";
-import ThemeScene from "@/components/ThemeScene";
 import { getPlan, formatPrice, PLANS } from "@/lib/plans";
+
+// Heavy, off-screen components: loaded on demand so the cabinet opens faster.
+const BuySubscriptionModal = dynamic(() => import("./BuySubscriptionModal"), { ssr: false });
+const ForumSection = dynamic(() => import("./ForumSection"), { ssr: false });
+const SupportSection = dynamic(() => import("./SupportSection"), { ssr: false });
+const ProfileEditor = dynamic(() => import("./ProfileEditor"), { ssr: false });
+const WeatherEffect = dynamic(() => import("./WeatherEffect"), { ssr: false });
+const CursorPet = dynamic(() => import("./CursorPet"), { ssr: false });
+const CursorGlow = dynamic(() => import("./CursorGlow"), { ssr: false });
+const ThemeScene = dynamic(() => import("@/components/ThemeScene"), { ssr: false });
 
 interface Props {
   username: string;

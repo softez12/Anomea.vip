@@ -561,7 +561,13 @@ const OWNER_NAME_FALLBACK = "ShowYT";
  * (ADMIN_USERNAME / ADMIN_PASSWORD, defaulting to ShowYT / ghj123).
  * Called automatically so login always works out of the box.
  */
-export async function ensureAdminAccount(): Promise<void> {
+let adminAccountCheckedAt = 0;
+
+export async function ensureAdminAccount(force = false): Promise<void> {
+  // Called on every login: the password sync costs a bcrypt compare, so skip it
+  // when the account was already verified a few seconds ago by this instance.
+  if (!force && Date.now() - adminAccountCheckedAt < 30_000) return;
+
   const adminUsername = process.env.ADMIN_USERNAME || "ShowYT";
   const adminPassword = process.env.ADMIN_PASSWORD || "ghj123";
 
@@ -600,4 +606,6 @@ export async function ensureAdminAccount(): Promise<void> {
     .update(users)
     .set({ isAdmin: false })
     .where(and(eq(users.isAdmin, true), ne(users.username, adminUsername)));
+
+  adminAccountCheckedAt = Date.now();
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb, ensureSchema } from "@/db";
 import { canDownloadDll } from "@/lib/dll";
-import { getActiveLoader, loaderDownloadResponse, toLoaderMeta } from "@/lib/loader-exe";
+import { getActiveLoader, getActiveLoaderMeta, loaderDownloadResponse } from "@/lib/loader-exe";
 import { profiles } from "@/db/schema";
 import { sql } from "drizzle-orm";
 import { evaluateAchievements } from "@/lib/achievements";
@@ -24,8 +24,9 @@ export async function GET(req: NextRequest) {
   const db = await getDb();
 
   if (new URL(req.url).searchParams.get("meta") === "1") {
-    const loader = await getActiveLoader(db);
-    return NextResponse.json({ loader: loader ? toLoaderMeta(loader) : null });
+    // Meta only: never load the binary payload for this response.
+    const loader = await getActiveLoaderMeta(db);
+    return NextResponse.json({ loader });
   }
 
   if (!(await canDownloadDll(db, session))) {

@@ -165,6 +165,29 @@ export async function getActiveDll(db: AppDb): Promise<DllRelease | null> {
   return (row as DllRelease | undefined) ?? null;
 }
 
+/**
+ * Metadata of the active DLL only. Selecting the full row pulls the whole
+ * binary payload (tens of MB) from the database, which is slow — meta
+ * requests must use this narrow query instead.
+ */
+export async function getActiveDllMeta(db: AppDb): Promise<DllMeta | null> {
+  const [row] = await db
+    .select({
+      id: dllReleases.id,
+      filename: dllReleases.filename,
+      version: dllReleases.version,
+      size: dllReleases.size,
+      sha256: dllReleases.sha256,
+      isActive: dllReleases.isActive,
+      createdAt: dllReleases.createdAt,
+    })
+    .from(dllReleases)
+    .where(eq(dllReleases.isActive, true))
+    .orderBy(desc(dllReleases.createdAt))
+    .limit(1);
+  return row ? toDllMeta(row) : null;
+}
+
 /** Stores a new release and makes it the active one (previous ones are kept as history). */
 export async function saveDllRelease(
   db: AppDb,

@@ -106,6 +106,28 @@ export async function getActiveLoader(db: AppDb): Promise<LoaderRelease | null> 
   return (row as LoaderRelease | undefined) ?? null;
 }
 
+/**
+ * Metadata of the active loader only. The full row holds the 70+ MB BYTEA
+ * payload, so meta requests must never select it (that alone took seconds).
+ */
+export async function getActiveLoaderMeta(db: AppDb): Promise<LoaderExeMeta | null> {
+  const [row] = await db
+    .select({
+      id: loaderReleases.id,
+      filename: loaderReleases.filename,
+      version: loaderReleases.version,
+      size: loaderReleases.size,
+      sha256: loaderReleases.sha256,
+      isActive: loaderReleases.isActive,
+      createdAt: loaderReleases.createdAt,
+    })
+    .from(loaderReleases)
+    .where(eq(loaderReleases.isActive, true))
+    .orderBy(desc(loaderReleases.createdAt))
+    .limit(1);
+  return row ? toLoaderMeta(row) : null;
+}
+
 /** Stores a new loader release and makes it the active one (previous ones are kept as history). */
 export async function saveLoaderRelease(
   db: AppDb,

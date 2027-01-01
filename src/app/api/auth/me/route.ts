@@ -40,26 +40,31 @@ export async function GET() {
       }
     }
 
-    const binding = await getHwidBinding(db, session.userId);
+    // All four lookups are independent — run them in one parallel batch.
+    const [binding, userRows, extraRoles, rows] = await Promise.all([
+      getHwidBinding(db, session.userId),
+      db
+        .select({ createdAt: users.createdAt, uid: users.uid })
+        .from(users)
+        .where(eq(users.id, session.userId)),
+      getUserRoles(db, session.userId),
+      db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, session.userId))
+        .orderBy(desc(subscriptions.createdAt)),
+    ]);
+
     hwid = binding?.hwid ?? null;
 
-    const [user] = await db
-      .select({ createdAt: users.createdAt, uid: users.uid })
-      .from(users)
-      .where(eq(users.id, session.userId));
+    const user = userRows[0];
     if (user) {
       createdAt = user.createdAt as unknown as string;
       uid = typeof user.uid === "number" ? user.uid : null;
     }
-    const extraRoles = await getUserRoles(db, session.userId);
     roles = displayRoles(session, extraRoles);
     manageTickets = canManageTickets(session, extraRoles);
 
-    const rows = await db
-      .select()
-      .from(subscriptions)
-      .where(eq(subscriptions.userId, session.userId))
-      .orderBy(desc(subscriptions.createdAt));
     const now = new Date();
     const active = rows.find((r: Subscription) => new Date(r.expiresAt) > now);
     if (active) {

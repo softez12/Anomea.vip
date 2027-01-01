@@ -1,4 +1,4 @@
-import { and, count, eq, ne } from "drizzle-orm";
+import { and, count, eq, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { badges, forumPosts, profileMessages, profiles, supportReplies, subscriptions, userBadges, userRoles, users } from "@/db/schema";
 
@@ -84,15 +84,28 @@ export interface BadgeOwner {
 
 /** Upsert the quest catalogue into the badges table (idempotent). */
 export async function seedBadgeCatalog(db: AppDb): Promise<void> {
-  for (const b of BADGE_CATALOG) {
-    await db
-      .insert(badges)
-      .values({ id: b.id, emoji: b.emoji, title: b.title, description: b.description, color: b.color, custom: false })
-      .onConflictDoUpdate({
-        target: badges.id,
-        set: { emoji: b.emoji, title: b.title, description: b.description, color: b.color },
-      });
-  }
+  // One bulk upsert instead of 25 sequential queries: this runs on every cold start.
+  await db
+    .insert(badges)
+    .values(
+      BADGE_CATALOG.map((b) => ({
+        id: b.id,
+        emoji: b.emoji,
+        title: b.title,
+        description: b.description,
+        color: b.color,
+        custom: false,
+      }))
+    )
+    .onConflictDoUpdate({
+      target: badges.id,
+      set: {
+        emoji: sql`excluded.emoji`,
+        title: sql`excluded.title`,
+        description: sql`excluded.description`,
+        color: sql`excluded.color`,
+      },
+    });
 }
 
 export async function getStats(db: AppDb, owner: BadgeOwner): Promise<AchievementStats | null> {

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, ensureSchema } from "@/db";
 import { getSession } from "@/lib/auth";
-import { canDownloadDll, dllDownloadResponse, getActiveDll, toDllMeta } from "@/lib/dll";
+import { canDownloadDll, dllDownloadResponse, getActiveDll, getActiveDllMeta } from "@/lib/dll";
 import {
   HWID_MISMATCH_MESSAGE,
   HWID_REQUIRED_MESSAGE,
@@ -54,13 +54,18 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  if (new URL(req.url).searchParams.get("meta") === "1") {
+    // Meta only: never load the binary payload for this response.
+    const meta = await getActiveDllMeta(db);
+    if (!meta) {
+      return NextResponse.json({ error: "DLL ещё не загружен на сервер" }, { status: 404 });
+    }
+    return NextResponse.json({ dll: meta });
+  }
+
   const dll = await getActiveDll(db);
   if (!dll) {
     return NextResponse.json({ error: "DLL ещё не загружен на сервер" }, { status: 404 });
-  }
-
-  if (new URL(req.url).searchParams.get("meta") === "1") {
-    return NextResponse.json({ dll: toDllMeta(dll) });
   }
 
   return dllDownloadResponse(dll);
