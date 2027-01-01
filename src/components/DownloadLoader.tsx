@@ -90,6 +90,7 @@ export default function DownloadLoader({ onDownload, filename, disabled, locked,
             style={pct === null ? undefined : { width: `${pct}%` }}
           />
         )}
+        {phase === "done" && <span aria-hidden className="dl-burst" />}
         <span className="relative z-10 inline-flex items-center justify-center gap-2.5">
           {phase === "loading" && <span className="dl-spinner" aria-hidden />}
           {phase === "done" && (

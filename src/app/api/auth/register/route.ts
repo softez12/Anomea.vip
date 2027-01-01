@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, ensureSchema } from "@/db";
+import { getDb, ensureSchema, nextUserUid } from "@/db";
 import { users, inviteCodes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -59,11 +59,15 @@ export async function POST(req: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
+    // UID grows with registration order: the earlier the account, the lower the number.
+    const uid = await nextUserUid();
+
     // Create user
     const [newUser] = await db
       .insert(users)
       .values({
         id: uuidv4(),
+        uid,
         username,
         password: hashedPassword,
         isAdmin: false,

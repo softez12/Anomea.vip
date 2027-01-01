@@ -18,6 +18,7 @@ interface InviteCode {
 
 interface User {
   id: string;
+  uid?: number | null;
   username: string;
   email: string;
   usernameChanges: number;
@@ -866,6 +867,12 @@ export default function AdminClient({ username }: { username: string }) {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm">{user.username}</p>
+                          <span
+                            title="UID: 0 — владелец, дальше по порядку регистрации"
+                            className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.08] px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#d1c9e0]"
+                          >
+                            UID {user.uid ?? "—"}
+                          </span>
                           {user.isAdmin && <span className="label text-[#b8a2ff]">владелец</span>}
                           {user.banned && <span className="label text-[#e9a4af]">заблокирован</span>}
                         </div>

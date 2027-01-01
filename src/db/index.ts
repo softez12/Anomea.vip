@@ -138,6 +138,7 @@ export async function getDb(): Promise<AppDb> {
 const SCHEMA_DDL = `
   CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    uid INTEGER,
     username TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
     email TEXT NOT NULL DEFAULT '',
@@ -145,6 +146,7 @@ const SCHEMA_DDL = `
     is_admin BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   );
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS uid INTEGER;
   CREATE TABLE IF NOT EXISTS invite_codes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT NOT NULL UNIQUE,
@@ -421,6 +423,7 @@ export function ensureSchema(): Promise<void> {
       }
       await seedDefaultUpdates();
       await seedBadgeCatalogSafe();
+      await assignUserUidsSafe();
     })().catch((err) => {
       schemaReady = null;
       throw err;
@@ -488,6 +491,72 @@ async function seedBadgeCatalogSafe(): Promise<void> {
 }
 
 /**
+ * Public numeric UID: 0 for the owner, 1, 2, 3… for members in registration
+ * order (oldest account gets the lowest number). Existing rows without a uid
+ * are filled in by created_at; assigned numbers never change.
+ */
+async function assignUserUidsSafe(): Promise<void> {
+  try {
+    await assignUserUids();
+  } catch (err) {
+    console.error("assignUserUids failed:", err);
+  }
+}
+
+interface UidRow {
+  id: string;
+  username: string;
+  uid: number | null;
+  createdAt: unknown;
+}
+
+export async function assignUserUids(): Promise<void> {
+  const ownerName = (process.env.ADMIN_USERNAME || OWNER_NAME_FALLBACK).trim().toLowerCase();
+  const db = await getDb();
+  const rows: UidRow[] = (await db
+    .select({ id: users.id, username: users.username, uid: users.uid, createdAt: users.createdAt })
+    .from(users)
+    .orderBy(users.createdAt)) as UidRow[];
+
+  // Owner always gets UID 0.
+  const owner = rows.find((r) => (r.username || "").trim().toLowerCase() === ownerName);
+  if (owner && owner.uid !== 0) {
+    // If somebody else accidentally holds 0, free it first.
+    const holder = rows.find((r) => r.uid === 0 && r.id !== owner.id);
+    if (holder) {
+      await db.update(users).set({ uid: null }).where(eq(users.id, holder.id));
+      holder.uid = null;
+    }
+    await db.update(users).set({ uid: 0 }).where(eq(users.id, owner.id));
+    owner.uid = 0;
+  }
+
+  const taken = new Set<number>();
+  for (const r of rows) if (typeof r.uid === "number" && r.uid > 0) taken.add(r.uid);
+
+  let next = 1;
+  for (const r of rows) {
+    if (r.id === owner?.id) continue;
+    if (typeof r.uid === "number" && r.uid > 0) continue;
+    while (taken.has(next)) next++;
+    await db.update(users).set({ uid: next }).where(eq(users.id, r.id));
+    taken.add(next);
+    next++;
+  }
+}
+
+/** Next free UID for a newly registered member (never 0 — that is the owner's). */
+export async function nextUserUid(): Promise<number> {
+  const db = await getDb();
+  const rows = (await db.select({ uid: users.uid }).from(users)) as { uid: number | null }[];
+  let max = 0;
+  for (const r of rows) if (typeof r.uid === "number" && r.uid > max) max = r.uid;
+  return Math.max(1, max + 1);
+}
+
+const OWNER_NAME_FALLBACK = "ShowYT";
+
+/**
  * Ensures the admin account exists with the configured credentials
  * (ADMIN_USERNAME / ADMIN_PASSWORD, defaulting to ShowYT / ghj123).
  * Called automatically so login always works out of the box.
@@ -505,6 +574,7 @@ export async function ensureAdminAccount(): Promise<void> {
   if (!existing) {
     await db.insert(users).values({
       id: uuidv4(),
+      uid: 0,
       username: adminUsername,
       password: await bcrypt.hash(adminPassword, 12),
       isAdmin: true,
@@ -513,6 +583,9 @@ export async function ensureAdminAccount(): Promise<void> {
     // Keep the owner account as admin with the configured credentials.
     if (!existing.isAdmin) {
       await db.update(users).set({ isAdmin: true }).where(eq(users.username, adminUsername));
+    }
+    if (existing.uid !== 0) {
+      await db.update(users).set({ uid: 0 }).where(eq(users.username, adminUsername));
     }
     if (!(await bcrypt.compare(adminPassword, existing.password))) {
       await db

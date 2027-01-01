@@ -278,6 +278,7 @@ export async function getPublicProfile(db: AppDb, username: string) {
   return {
     user: {
       id: user.id,
+      uid: typeof user.uid === "number" ? user.uid : null,
       username: user.username,
       createdAt: user.createdAt as unknown as string,
       isOwner: Boolean(user.isAdmin),

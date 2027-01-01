@@ -11,7 +11,7 @@ import type { OwnedBadge } from "@/lib/achievements";
 import { SocialChips } from "./SocialLinks";
 
 export interface PublicProfileData {
-  user: { id: string; username: string; createdAt: string; isOwner: boolean };
+  user: { id: string; uid?: number | null; username: string; createdAt: string; isOwner: boolean };
   roles: string[];
   profile: ProfileData;
   badges: OwnedBadge[];
@@ -178,6 +178,14 @@ export default function ProfileView({ data }: { data: PublicProfileData }) {
 
             {profile.showStats && (
               <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-[#958ea5]">
+                {typeof user.uid === "number" && (
+                  <span
+                    title="UID: 0 — владелец, дальше по порядку регистрации"
+                    className="rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.08] px-3.5 py-1.5 font-mono tracking-[0.08em] text-[#d1c9e0]"
+                  >
+                    UID {user.uid}
+                  </span>
+                )}
                 <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">В круге с {fmtDate(user.createdAt)}</span>
                 <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Онлайн: {onlineHours} ч</span>
                 <span className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5">Значков: {badges.length}</span>

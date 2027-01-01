@@ -131,6 +131,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
   const [updatesLoading, setUpdatesLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
+  const [uid, setUid] = useState<number | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [loader, setLoader] = useState<LoaderInfo | null>(null);
   const [hwid, setHwid] = useState<string | null>(null);
@@ -195,6 +196,7 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
         const me = await meRes.json();
         setSubscription(me.subscription || null);
         setMemberSince(me.createdAt || null);
+        setUid(typeof me.uid === "number" ? me.uid : null);
         setRoles(me.roles || []);
         setMeCanManage(Boolean(me.canManageTickets) || (me.roles || []).includes("beta"));
         setHwid(me.hwid || null);
@@ -354,8 +356,17 @@ export default function DashboardClient({ username, isAdmin, canManageTickets: s
           <div>
             <p className="label mb-3">Личный кабинет</p>
             <h1 className="text-3xl font-semibold tracking-[-0.035em] md:text-4xl">Здравствуйте, {username}</h1>
-            <p className="mt-2 text-sm text-[#958ea5]">
-              {memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[#958ea5]">
+              {uid !== null && (
+                <span
+                  title="Ваш номер в круге: 0 — владелец, дальше по порядку регистрации"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#b8a2ff]/25 bg-[#b8a2ff]/[0.08] px-2.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[#d1c9e0]"
+                >
+                  <span className="text-[#b8a2ff]/80">UID</span>
+                  <span className="font-semibold text-[#f5f2fb]">{uid}</span>
+                </span>
+              )}
+              <span>{memberSince ? `В круге с ${fmtDate(memberSince)}` : "Добро пожаловать в круг"}</span>
             </p>
             {roles.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">

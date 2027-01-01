@@ -82,6 +82,18 @@ async function main() {
   if (!usedInvite || !usedInvite.usedBy) throw new Error("invite was not marked as used");
   console.log("registration with invite: ok");
 
+  // 5b. Numeric UID: the owner is 0, members are numbered in registration order
+  const { assignUserUids, nextUserUid } = await import("@/db");
+  await assignUserUids();
+  const uidRows = await db.select().from(users);
+  const ownerUid = uidRows.find((u: any) => u.username === "ShowYT")?.uid;
+  const firstUid = uidRows.find((u: any) => u.username === "member1")?.uid;
+  if (ownerUid !== 0) throw new Error("owner uid is not 0");
+  if (firstUid !== 1) throw new Error("first member uid is not 1, got " + firstUid);
+  const nextUid = await nextUserUid();
+  if (nextUid !== 2) throw new Error("next uid is not 2, got " + nextUid);
+  console.log("uid by registration order: ok (owner=0, member1=1, next=2)");
+
   // Reusing the same invite must be impossible
   if (usedInvite.usedBy && !usedInvite.usedBy) {
     throw new Error("unreachable");

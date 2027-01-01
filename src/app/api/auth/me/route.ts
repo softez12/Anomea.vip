@@ -15,6 +15,7 @@ export async function GET() {
   }
 
   let createdAt: string | null = null;
+  let uid: number | null = null;
   let roles: string[] = displayRoles(session, []);
   let manageTickets = false;
   let subscription: { plan: string; expiresAt: string; daysLeft: number } | null = null;
@@ -43,10 +44,13 @@ export async function GET() {
     hwid = binding?.hwid ?? null;
 
     const [user] = await db
-      .select({ createdAt: users.createdAt })
+      .select({ createdAt: users.createdAt, uid: users.uid })
       .from(users)
       .where(eq(users.id, session.userId));
-    if (user) createdAt = user.createdAt as unknown as string;
+    if (user) {
+      createdAt = user.createdAt as unknown as string;
+      uid = typeof user.uid === "number" ? user.uid : null;
+    }
     const extraRoles = await getUserRoles(db, session.userId);
     roles = displayRoles(session, extraRoles);
     manageTickets = canManageTickets(session, extraRoles);
@@ -76,6 +80,7 @@ export async function GET() {
     userId: session.userId,
     username: session.username,
     isAdmin: session.isAdmin,
+    uid,
     createdAt,
     subscription,
     roles,

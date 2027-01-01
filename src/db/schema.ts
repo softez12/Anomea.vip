@@ -12,6 +12,8 @@ const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** Public numeric id: 0 for the owner, 1, 2, 3… for members in registration order. */
+  uid: integer("uid"),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   email: text("email").notNull().default(""),

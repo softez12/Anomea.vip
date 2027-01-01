@@ -18,6 +18,7 @@ export async function GET() {
   const allUsers = await db
     .select({
       id: users.id,
+      uid: users.uid,
       username: users.username,
       email: users.email,
       usernameChanges: users.usernameChanges,
